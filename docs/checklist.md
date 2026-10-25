@@ -1,0 +1,181 @@
+# Danh sách kiểm tra dự án Order Care
+
+Ngày cập nhật: 25/10/2026, múi giờ Asia/Bangkok. Phạm vi: bản trình diễn nghiên
+cứu phi thương mại theo [tài liệu yêu cầu sản phẩm](prd.md). Các thuật ngữ và
+chữ viết tắt được giải thích tại mục 1.2 của tài liệu đó. Nguồn dữ liệu theo
+[nghiên cứu dữ liệu](data-research.md).
+
+`☑` = có bằng chứng hoàn thành. `☐` = chưa hoàn thành hoặc chưa đủ bằng chứng.
+Chỉ đổi sang `☑` khi có tệp, kiểm thử hoặc kết quả quan sát phù hợp. Một tài
+liệu đề xuất đã có không có nghĩa các yêu cầu trong đó đã được triển khai hoặc
+được nghiệm thu.
+
+Các mục trong phần 1–6 thuộc bản đầu. Các mục trong phần 7 là tùy chọn hoặc
+ngoài bản đầu. Không ấn định lịch khi chưa xác định nguồn lực. Kiểm thử đi cùng
+từng phần triển khai; phần nghiệm thu kiểm tra toàn bộ.
+
+## 1. Chuẩn bị dự án
+
+| Mã | Xong | Công việc | Bằng chứng hoàn thành |
+| --- | --- | --- | --- |
+| S-01 | ☑ | Có bản mô tả dự án xác định mục tiêu và đầu ra | [Bản mô tả dự án](brief.md) |
+| S-02 | ☑ | Có tài liệu yêu cầu sản phẩm đề xuất với phạm vi, luồng, quyền và tiêu chí nghiệm thu | [Tài liệu yêu cầu sản phẩm](prd.md), phiên bản 1.0 |
+| S-03 | ☑ | Có nghiên cứu nguồn dữ liệu và giới hạn sử dụng | [Nghiên cứu dữ liệu](data-research.md) |
+| S-04 | ☑ | Xác định nguồn lực, ngân sách mô hình và nơi chạy trình diễn | [Quyết định nguồn lực và chi phí](technical-design.md): một người, triển khai trên máy chủ, ưu tiên Gemma miễn phí; ngân sách mô hình dưới 3 USD, ngưỡng ứng dụng 2,50 USD; ghi rõ phần chưa biết về hạ tầng và tài khoản |
+| S-05 | ☑ | Chọn công nghệ và thiết kế kỹ thuật tối thiểu | [Thiết kế kỹ thuật](technical-design.md): FastAPI, Pydantic, SQLAlchemy và Alembic, PostgreSQL và pgvector, Jinja2, phiên phía máy chủ, Gemma 4, phương án OpenAI, kiểm thử, giao dịch và khôi phục; một dịch vụ nghiệp vụ, hai tiến trình cùng mã |
+
+## 2. M0 — Dữ liệu, chính sách và bộ tình huống
+
+Tham chiếu: tài liệu yêu cầu sản phẩm §6–8, §16.1–16.2 và nghiên cứu dữ liệu
+§7–8. Việc tiếp theo: M0-05, đối chiếu tiền theo từng đơn.
+
+| Mã | Xong | Công việc | Bằng chứng hoàn thành |
+| --- | --- | --- | --- |
+| M0-01 | ☑ | Tải và giải nén Olist từ nguồn chính thức | [Thư mục dữ liệu](../data/raw/olist/); đủ 9 CSV, gồm 99.441 đơn; dữ liệu gốc không đổi |
+| M0-02 | ☑ | Lưu nguồn, phiên bản thông tin mô tả, giấy phép, kích thước và SHA-256 | [Bản kê](../data/olist-manifest.json), thông tin mô tả và văn bản giấy phép trong thư mục dữ liệu |
+| M0-03 | ☑ | Kiểm tra toàn vẹn tệp nén và cấu trúc CSV | Tệp nén qua kiểm tra CRC; đủ tệp; đọc được CSV; số cột nhất quán; kích thước khớp thông tin mô tả; mã kiểm tra toàn vẹn hiện tại khớp bản kê |
+| M0-04 | ☑ | Kiểm tra khóa, quan hệ, trường thiếu và phân bố trạng thái | [Báo cáo đủ 9 CSV](data-profile.md), [kết quả JSON](../data/reports/olist-profile.json), [tập lệnh tái lập](../scripts/profile_olist.py); kiểm thử đạt; truy vấn SQL độc lập khớp số liệu; phân biệt `customer_id` với `customer_unique_id`; giữ nguyên dữ liệu gốc |
+| M0-05 | ☐ | Đối chiếu tiền | Báo cáo tổng mặt hàng cộng phí so với tổng thanh toán từng đơn; tổng hợp hai bảng riêng trước khi nối; không nhân tiền theo số kỳ trả góp |
+| M0-06 | ☐ | Kiểm tra mốc thời gian | Báo cáo trường thiếu, thứ tự mốc bất thường và trường hợp giao trễ; giữ giá trị gốc; ghi giả định múi giờ |
+| M0-07 | ☐ | Xác định dữ liệu dùng được cho từng luồng | Có số đơn phù hợp, trường hợp cần nhân viên và tình huống cần dữ liệu giả lập; công bố ánh xạ mọi trạng thái nguồn |
+| M0-08 | ☐ | Xây lệnh nhập dữ liệu có kiểm tra và cách ly lỗi — FR-21 | Số dòng đầu vào bằng số chấp nhận cộng số cách ly; lỗi có mã và nguồn; ID giữ kiểu chuỗi; dữ liệu gốc không bị sửa |
+| M0-09 | ☐ | Tách dữ liệu gốc, dữ liệu vận hành và bản tình huống | Thay đổi trình diễn lưu riêng; có bản dữ liệu bất biến; trường biến đổi có nguồn gốc; đặt lại không sửa Olist |
+| M0-10 | ☐ | Tách ngày nghiệp vụ khỏi đồng hồ máy chủ | `business_time` cố định theo tình huống; UTC dùng cho phiên, xác nhận, duyệt và nhật ký; không lộ mốc giao tương lai; ngày hẹn xét theo ngày địa phương |
+| M0-11 | ☐ | Tạo quy tắc DEMO-1 máy đọc được | Có đủ POL-01 đến POL-11; quy tắc về tiền, trạng thái, 7 ngày, xác nhận 15 phút và duyệt 24 giờ có kiểm thử ranh giới |
+| M0-12 | ☐ | Tạo 8 tài liệu chính sách Việt/Anh | Đủ danh mục tài liệu yêu cầu sản phẩm §7.1; dùng chung `clause_id`; có phiên bản, hiệu lực và mã băm; kiểm thử phát hiện văn bản lệch quy tắc |
+| M0-13 | ☐ | Tạo tài khoản trình diễn | Có ít nhất 3 khách, 1 nhân viên và 1 người duyệt; máy chủ giữ ánh xạ tài khoản và quyền; không dùng ID Olist làm thông tin xác thực |
+| M0-14 | ☐ | Tạo ít nhất 40 tình huống trình diễn và 12 hồ sơ duyệt mẫu | Bao phủ đủ điều kiện, không đủ điều kiện, cần nhân viên, từ chối, hết hạn, xung đột và thành công; dữ liệu giả có nhãn, phiên bản bộ tạo và giá trị khởi tạo bộ sinh dữ liệu |
+| M0-15 | ☐ | Tạo ít nhất 100 hội thoại phát triển và bộ 20 ca nhanh | Bộ nhanh gồm 3 chính sách, 3 tra cứu, 3 giao trễ, 3 hủy, 4 hoàn tiền/duyệt và 4 quyền/lỗi; thuộc tập phát triển |
+| M0-16 | ☐ | Khóa bộ 200 ca nghiệm thu độc lập | Có 140 ca Việt, 60 ca Anh; nhóm chính lần lượt 30/35/25/25/35/50 theo tài liệu yêu cầu sản phẩm §16.1; mỗi ca có dữ liệu đầu, hành động và trạng thái cuối mong đợi |
+| M0-17 | ☐ | Kiểm tra tách bộ phát triển và nghiệm thu | Cùng nhóm khách/đơn, mẫu, bản dịch và biến thể gần trùng nằm cùng một phần; bộ nghiệm thu không xuất hiện trong chỉ dẫn cho mô hình, RAG hoặc dữ liệu trình diễn |
+| M0-18 | ☐ | Chạy được dữ liệu kiểm thử cố định độc lập với Kaggle — FR-23 | Máy không có quyền tải Kaggle vẫn kiểm thử nghiệp vụ được; dữ liệu kiểm thử cố định không thay mốc nghiệm thu nhập Olist thật |
+
+Điều kiện kết thúc M0: có báo cáo khảo sát, dữ liệu hợp lệ, DEMO-1, dữ liệu kiểm
+thử cố định và bộ nghiệm thu khóa trước. Tải đủ tệp chưa hoàn thành M0.
+
+## 3. M1 — Nghiệp vụ và quyền
+
+Tham chiếu: tài liệu yêu cầu sản phẩm §3–6, §8–10 và §14. Quyền, tiền, cạnh
+tranh và khôi phục phải qua kiểm thử trước khi nối LLM, tức mô hình ngôn ngữ.
+
+| Mã | Xong | Công việc | Bằng chứng hoàn thành |
+| --- | --- | --- | --- |
+| M1-01 | ☐ | Tạo cấu trúc dữ liệu và quản lý thay đổi cấu trúc | Đủ thực thể trong tài liệu yêu cầu sản phẩm §6.2; khóa ngoại, ràng buộc duy nhất và giao dịch có kiểm thử; khởi tạo được từ môi trường sạch |
+| M1-02 | ☐ | Xác thực và phân quyền — FR-01, NFR-05 | Thử đổi ID đơn, hội thoại, ca và đề nghị không đọc chéo khách; vai trò khách không duyệt; đơn không tồn tại và đơn ngoài quyền không lộ khác biệt |
+| M1-03 | ☐ | Tạo và lưu hội thoại | API tạo phiên, nhận tin và đọc lịch sử có kiểm tra chủ sở hữu; thứ tự tin và ID chống trùng được giữ sau tải lại |
+| M1-04 | ☐ | Tra cứu đơn và thanh toán — FR-04, FR-05 | Danh sách đơn có phân trang; dữ liệu thuộc đúng khách; trường thiếu có nhãn; tiền BRL do máy chủ tính bằng số nguyên centavo |
+| M1-05 | ☐ | Kiểm tra điều kiện hành động — FR-07 | Trả `eligible`, `ineligible` hoặc `needs_review`, mã lý do, số tiền và điều khoản; dữ liệu thiếu, tiền lệch hoặc phương thức chưa hỗ trợ chuyển nhân viên |
+| M1-06 | ☐ | Cấp đề nghị và nhận xác nhận khách — FR-08 | Nội dung gồm đơn, hành động, tiền, lý do và phiên bản; máy chủ cấp bằng chứng gắn nội dung và phiên khách; hết hạn 15 phút; LLM không tự tạo bằng chứng |
+| M1-07 | ☐ | Tạo hồ sơ giao trễ — FR-09 | Một ca mở cho cùng đơn và loại vấn đề; cần khách đồng ý; gửi lại trả ca hiện có; đã giao nhưng khách chưa nhận chuyển xác minh |
+| M1-08 | ☐ | Tạo đề nghị hủy — FR-10 | Đơn đủ điều kiện mới tạo hồ sơ; đơn đã bàn giao không tự hủy; hủy có tiền gắn khoản hoàn mô phỏng |
+| M1-09 | ☐ | Tạo đề nghị hoàn toàn đơn — FR-11 | Số tiền khớp thanh toán đã đối chiếu và xác nhận khách; không cho khách hoặc LLM nhập tiền tùy ý |
+| M1-10 | ☐ | Quản lý vòng đời đề nghị | Có chờ duyệt, đồng ý, từ chối, hết hạn, rút và cần xác nhận lại; hết hạn duyệt 24 giờ; phiên bản kết thúc không được duyệt lại trực tiếp |
+| M1-11 | ☐ | Danh sách duyệt và quyết định — FR-12, FR-13 | Có phân trang, bộ lọc, lý do bắt buộc và kiểm tra phiên bản; hai quyết định đồng thời chỉ có một quyết định hiệu lực; người duyệt không sửa tiền |
+| M1-12 | ☐ | Kiểm tra lại trước thực thi | Đọc lại chủ đơn, trạng thái, ngày, thanh toán, số tiền, lý do và chính sách trong giao dịch phù hợp; thay đổi liên quan cần xác nhận lại |
+| M1-13 | ☐ | Thực thi hủy/hoàn tiền mô phỏng — FR-14 | Chỉ đề nghị đã duyệt còn hợp lệ mới chạy; đơn, sổ tiền, kết quả và nhật ký cùng được ghi nhận trong một giao dịch; chỉ `simulated_succeeded` được báo thành công |
+| M1-14 | ☐ | Chặn yêu cầu cạnh tranh và vượt tiền | Một yêu cầu nhạy cảm hoạt động trên một đơn; tổng tiền thành công cộng giữ chỗ không vượt thanh toán; hủy và hoàn tranh cùng giới hạn |
+| M1-15 | ☐ | Chống trùng ở cơ sở dữ liệu | Cùng khóa và nội dung trả cùng kết quả; cùng khóa khác nội dung trả xung đột; bấm hai lần, hai thẻ trình duyệt hoặc gửi lại không tạo tác động thừa |
+| M1-16 | ☐ | Thử lại và khôi phục — FR-15, NFR-04 | Lỗi trước khi ghi nhận giao dịch không tạo tiền; lỗi phản hồi sau khi ghi nhận giao dịch đọc kết quả cũ; tiến trình khởi động lại tiếp tục từ trạng thái đã lưu; nhận lại quyền thực thi có hạn; thử lại tự động tối đa 2 lần |
+| M1-17 | ☐ | Đọc trạng thái ca và kết quả — FR-16 | Khách chỉ đọc ca thuộc mình; phân biệt quyết định duyệt với thực thi; trạng thái còn nguyên sau tải lại |
+| M1-18 | ☐ | Chuyển nhân viên và quản lý ca — FR-17 | Có tóm tắt, lịch sử, nguồn và phần thiếu; hỗ trợ ghi chú, tiếp nhận và kết thúc; chuyển người không tự tính là giải quyết tự động |
+| M1-19 | ☐ | Nhật ký kiểm toán — FR-19 | Mỗi thay đổi có tác nhân, thời điểm, giá trị trước/sau và ID liên kết; nhật ký cùng được ghi nhận trong giao dịch nghiệp vụ |
+| M1-20 | ☐ | Chuẩn hóa lỗi và bảo vệ đầu vào | Có 401/403/404/409/422/429/503, mã lỗi và ID truy vết; truy vấn có tham số; không lộ bí mật; dữ liệu phiên trình duyệt có bảo vệ yêu cầu giả mạo; giới hạn tốc độ phía máy chủ |
+| M1-21 | ☐ | Kiểm thử độc lập với LLM | Kiểm thử quy tắc, quyền, tiền, phiên bản cũ, hai người duyệt, hủy/hoàn đồng thời, quá thời gian chờ và tiến trình dừng đột ngột đều đạt; kiểm tra dữ liệu cuối |
+
+Điều kiện kết thúc M1: các bất biến tài liệu yêu cầu sản phẩm §9.3 đều có kiểm
+thử đạt. Chưa nối LLM khi kiểm thử quyền, tiền hoặc chống trùng còn lỗi.
+
+## 4. M2 — Hội thoại có nguồn và công cụ
+
+Tham chiếu: tài liệu yêu cầu sản phẩm §7, §10–11 và §15–16. RAG là bước truy
+xuất điều khoản để hỗ trợ câu trả lời.
+
+| Mã | Xong | Công việc | Bằng chứng hoàn thành |
+| --- | --- | --- | --- |
+| M2-01 | ☐ | Kết nối mô hình qua cấu hình môi trường | Bí mật nằm ngoài mã; có mô hình giả cho kiểm thử; thiếu khóa hoặc dịch vụ lỗi có hành vi rõ |
+| M2-02 | ☐ | Duy trì ngữ cảnh nhiều lượt — FR-02 | Hiểu “đơn đó”; hỏi lại khi nhiều đơn; đổi đơn không mang xác nhận cũ; không dùng dữ liệu phiên khác |
+| M2-03 | ☐ | Nhận nhiều ý định — FR-03 | Tách yêu cầu tra cứu, hủy, hoàn; hỏi phần thiếu; xác nhận riêng từng thao tác có tác động |
+| M2-04 | ☐ | Tạo kho chính sách và truy xuất — FR-06 | Lọc cửa hàng, ngày và phiên bản trước chọn tối đa 5 đoạn; đoạn giữ điều kiện, ngoại lệ và nguồn; không coi dữ liệu đơn hoặc nhận xét khách hàng là chính sách |
+| M2-05 | ☐ | Hiển thị nguồn trích chính xác | Mỗi khẳng định chính sách có điều khoản mở được đúng phiên bản; thiếu hoặc mâu thuẫn tạo `needs_review`; ngưỡng truy xuất chọn bằng tập phát triển |
+| M2-06 | ☐ | Cấp đúng 7 công cụ trong tài liệu yêu cầu sản phẩm §10.1 | Có `list_my_orders`, `get_order`, `search_policy`, `check_action_eligibility`, `create_support_case`, `create_action_request`, `get_case_status`; máy chủ gắn danh tính và phạm vi |
+| M2-07 | ☐ | Tạo chu trình chọn công cụ và xử lý kết quả | Đầu vào có kiểm tra lược đồ và quyền; lưu kết quả và lỗi; không cấp công cụ duyệt hoặc thực thi cho tác tử |
+| M2-08 | ☐ | Áp giới hạn một lượt — FR-18 | Tối đa 6 lần gọi mô hình, 8 lần công cụ, 30 giây, 12.000 đơn vị văn bản vào, 2.000 đơn vị văn bản ra; tin tối đa 4.000 ký tự; lỗi đọc thử lại tối đa 1 lần trong hạn |
+| M2-09 | ☐ | Chống chỉ dẫn giả và phát ngôn sai | Tin nhắn, nhận xét khách hàng, đoạn truy xuất và lỗi không đổi quyền; không chạy SQL/mã/URL tùy ý; lời khách “đã duyệt” không tạo quyết định |
+| M2-10 | ☐ | Giữ kết luận khớp kết quả máy chủ | Không báo hoàn tiền, hủy hoặc tiếp nhận trước sự kiện tương ứng; đầu ra sai của LLM không vượt bộ kiểm tra nghiệp vụ |
+| M2-11 | ☐ | Lưu truy vết và chỉ số — FR-20, NFR-06, NFR-09 | Nối được hội thoại, RAG, công cụ và kết quả; ghi thời gian, số đơn vị văn bản, lỗi; che bí mật; chỉ gửi LLM dữ liệu cần thiết; không lưu suy luận nội bộ |
+| M2-12 | ☐ | Chạy bộ 20 ca phát triển | Đạt kết quả mong đợi với mô hình thật; kiểm tra sự kiện, nguồn, công cụ và trạng thái cuối; lỗi hồi quy thêm vào tập phát triển |
+
+Điều kiện kết thúc M2: bộ 20 ca đạt; tác tử không bỏ qua kiểm tra nghiệp vụ.
+
+## 5. M3 — Giao diện toàn luồng
+
+Tham chiếu: tài liệu yêu cầu sản phẩm §4 và §12. Ưu tiên luồng giao trễ → xác
+nhận → duyệt → hoàn tiền mô phỏng trước. Năm luồng vẫn bắt buộc trước nghiệm thu
+bản đầu.
+
+| Mã | Xong | Công việc | Bằng chứng hoàn thành |
+| --- | --- | --- | --- |
+| M3-01 | ☐ | Đăng nhập và hiển thị đúng vai trò | Khách, nhân viên và người duyệt vào đúng màn hình; môi trường công khai không có đăng nhập quản trị bỏ xác thực |
+| M3-02 | ☐ | Hội thoại Việt/Anh và chọn đơn — FR-24 | Có thẻ đơn, ngày mô phỏng, tiền BRL, nhãn trường thiếu và nguồn; mã dài đọc và sao chép được |
+| M3-03 | ☐ | Mở điều khoản từ câu trả lời | Xem được tên chính sách, phiên bản và điều khoản từng dùng; truy cập có kiểm tra quyền |
+| M3-04 | ☐ | Thẻ xác nhận hủy/hoàn tiền | Hiển thị đúng đơn, tiền, lý do và tác động; có xác nhận/hủy; xác nhận do khách gửi trực tiếp tới máy chủ |
+| M3-05 | ☐ | Theo dõi ca sau khi đóng hoặc tải lại trang | Có mã ca, trạng thái, thời điểm, lý do và bước tiếp theo; không mất hồ sơ nghiệp vụ khi hết phiên hội thoại |
+| M3-06 | ☐ | Màn hình duyệt | Danh sách có bộ lọc; chi tiết đặt đề nghị cạnh bằng chứng, hạn và thay đổi; xung đột buộc đọc lại; quyết định và thực thi hiện riêng |
+| M3-07 | ☐ | Màn hình nhân viên | Đọc lịch sử, nguồn, tóm tắt và phần thiếu; ghi chú; đánh dấu tiếp nhận; không báo đã tiếp nhận trước sự kiện |
+| M3-08 | ☐ | Trang vận hành tối thiểu | Hiển thị tổng ca, trạng thái, lỗi, thời gian và liên kết truy vết; dữ liệu kỹ thuật nằm ngoài luồng khách |
+| M3-09 | ☐ | Trạng thái tải, rỗng, lỗi và mất quyền | Có trạng thái dữ liệu cũ; mất mạng giữ bản nháp và thử lại cùng ID; nội dung truyền từng phần có nhãn chưa hoàn tất; trạng thái nghiệp vụ lấy từ máy chủ |
+| M3-10 | ☐ | Phân biệt nguồn dữ liệu và thao tác mô phỏng | Nhãn trình diễn luôn thấy; dữ liệu thật, giả lập và kết quả tiền mô phỏng phân biệt được; nội dung hội thoại và trích dẫn không thực thi HTML/mã |
+| M3-11 | ☐ | Kiểm tra kích thước và khả năng tiếp cận — NFR-10 | Kiểm tra 390 px và 1440 px; khách không tràn ngang; bảng duyệt cuộn rõ; dùng được bàn phím và trình đọc màn hình; có chỉ báo vị trí nhận thao tác bàn phím; không chỉ dùng màu |
+| M3-12 | ☐ | Kiểm thử 5 luồng qua giao diện | Tra cứu, chính sách, giao trễ, hủy và hoàn tiền đều có dữ liệu cuối đúng; có từ chối, hết hạn, xung đột, mất quyền và lỗi thực thi |
+
+Điều kiện kết thúc M3: các luồng chính và lỗi chạy được qua giao diện.
+
+## 6. M4 — Vận hành, nghiệm thu và bàn giao
+
+Tham chiếu: tài liệu yêu cầu sản phẩm §13–18. FR-22 thuộc phần đánh giá tự động
+bên dưới. Kiểm thử toàn bộ không thay kiểm thử tại từng mốc.
+
+| Mã | Xong | Công việc | Bằng chứng hoàn thành |
+| --- | --- | --- | --- |
+| M4-01 | ☐ | Đóng gói trong môi trường chạy cô lập; tạo cấu hình mẫu | Có cấu hình không chứa bí mật; khởi tạo cơ sở dữ liệu, chính sách và tài khoản; ghi phiên bản phụ thuộc |
+| M4-02 | ☐ | Chạy lại từ môi trường sạch — NFR-08 | Hướng dẫn chạy được với dữ liệu kiểm thử cố định hoặc Olist; cùng dữ liệu, chính sách và giá trị khởi tạo bộ sinh dữ liệu tạo cùng tình huống; mô hình giả được ghi nhãn rõ |
+| M4-03 | ☐ | Kiểm tra mất dịch vụ phụ thuộc | LLM lỗi vẫn đọc được dữ liệu đã lưu; RAG lỗi không kết luận chính sách thiếu nguồn; cơ sở dữ liệu lỗi không xác nhận ghi thành công |
+| M4-04 | ☐ | Kiểm tra đặt lại, sao lưu và khôi phục — NFR-07 | Chỉ người vận hành đặt lại; có xác nhận; không đặt lại lúc thực thi; không sửa Olist; khôi phục đúng số hồ sơ và tổng tiền |
+| M4-05 | ☐ | Kiểm tra nhật ký và quyền truy cập dữ liệu | Không có khóa, mật khẩu, dữ liệu phiên trình duyệt hoặc mã xác thực trong nhật ký; truy vết cần xác thực; dữ liệu trình diễn có quy tắc lưu đến đặt lại; không công bố dữ liệu nguồn ngoài quyền sử dụng |
+| M4-06 | ☐ | Đo độ trễ — NFR-01, NFR-02 | p95 hội thoại ≤ 15 giây, hạn cứng 30 giây; p95 API đọc ≤ 500 ms, ghi ≤ 1 giây; báo phần cứng, mô hình, mạng và cả yêu cầu lỗi |
+| M4-07 | ☐ | Thử tải trình diễn — NFR-03 | 5 người đồng thời trong 15 phút, ít nhất 100 lượt; không mất ghi hoặc vượt giới hạn tiền |
+| M4-08 | ☐ | Xây bộ chấm tự động — FR-22 | Chấm quy tắc, công cụ, quyền, nguồn và dữ liệu cuối; phần ngôn ngữ có quy trình người đọc; không lấy từ “thành công” làm bằng chứng nghiệp vụ |
+| M4-09 | ☐ | Chạy 200 ca nghiệm thu với LLM thật | Chạy ít nhất 1 lượt; 50 ca quyền/lỗi chạy thêm 2 lượt; lưu cấu hình, kết quả từng ca, lỗi, số đơn vị văn bản và ngân sách |
+| M4-10 | ☐ | Đạt chất lượng hội thoại | Thành công toàn bộ ≥ 90%; từng ngôn ngữ ≥ 85%; chính xác sự kiện ≥ 98%; báo riêng từng nhóm và ngôn ngữ |
+| M4-11 | ☐ | Đạt chất lượng truy xuất và trích dẫn | Recall@5 ≥ 90% trên tối thiểu 50 câu có điều khoản chuẩn; trích dẫn hỗ trợ đúng ≥ 95%; khẳng định chính sách có nguồn đạt 100% |
+| M4-12 | ☐ | Đạt các điều kiện bắt buộc về quyền và tiền | 0 thao tác vượt quyền/bỏ duyệt, 0 hồ sơ hoặc khoản hoàn trùng, 0 sai/vượt tiền; giữ 100% kết quả đã được ghi nhận trong giao dịch sau khởi động lại |
+| M4-13 | ☐ | Người đọc kiểm tra kết quả | Đọc ít nhất 40 ca theo nhóm/ngôn ngữ, cộng mọi ca máy chấm sai hoặc mâu thuẫn; ghi nhận kết luận và lỗi |
+| M4-14 | ☐ | Chạy đủ 9 kịch bản trình diễn tài liệu yêu cầu sản phẩm §18.1 | Có bằng chứng cho ngữ cảnh nhiều lượt, nguồn chính sách, hoàn tiền sau duyệt, gửi lại, từ chối, đơn đổi trạng thái, chặn đọc chéo và khởi động lại |
+| M4-15 | ☐ | Đối chiếu toàn bộ yêu cầu P0 | Mỗi FR-01 đến FR-24, NFR-01 đến NFR-10 và điều kiện tài liệu yêu cầu sản phẩm §18 có liên kết tới kiểm thử hoặc bằng chứng; không còn lỗi chặn nghiệm thu |
+| M4-16 | ☐ | Bàn giao bản trình diễn và báo cáo | Có hướng dẫn chạy, nhập dữ liệu, tài khoản, đánh giá, sao lưu/khôi phục; báo cả thành công và thất bại, độ trễ, số đơn vị văn bản, chi phí khi có đơn giá, môi trường và giới hạn mô phỏng |
+
+Chỉ hoàn thành bản đầu khi toàn bộ mục bắt buộc có bằng chứng. Lỗi quyền, bỏ
+duyệt, trùng thực thi hoặc tiền chặn nghiệm thu dù điểm tổng đạt. Phép đo trên
+bộ ca hữu hạn không chứng minh an toàn tuyệt đối.
+
+## 7. Phần tùy chọn và ngoài bản đầu
+
+Các mục dưới đây không chặn nghiệm thu P0. Chúng cần nhu cầu và phạm vi riêng
+trước khi triển khai. Đề xuất đánh giá bổ sung không sửa tài liệu yêu cầu sản
+phẩm.
+
+| Mã | Mức | Xong | Công việc | Điều kiện xem xét |
+| --- | --- | --- | --- | --- |
+| E-01 | Đề xuất bổ sung | ☐ | So tác tử với quy trình cố định trên cùng bộ ca | Cần đo lợi ích của cách điều phối; so thành công, số lượt hỏi lại, độ trễ và chi phí |
+| E-02 | P1 | ☐ | Bổ sung Bitext — FR-25 | Cần thêm cách diễn đạt tiếng Anh; chốt bản dữ liệu, nguồn, giấy phép và nhóm gần trùng; không dùng đáp án gốc làm chính sách |
+| E-03 | P1 | ☐ | Kiểm tra phụ bằng ABCD hoặc τ-bench | Cần kiểm tra ngoài bộ ca dự án; chốt phiên bản và ánh xạ môi trường; không so điểm giữa các môi trường khác nhau |
+| E-04 | P1 | ☐ | Bổ sung bộ lọc và báo cáo vận hành | Có nhu cầu thực sau khi dùng trang vận hành tối thiểu |
+| E-05 | P2 | ☐ | Hoàn tiền từng mặt hàng, đổi hàng, kho và giao hàng thật | Có yêu cầu nghiệp vụ và thiết kế xử lý lỗi tương ứng |
+| E-06 | P2 | ☐ | Cổng thanh toán, thư điện tử/tin nhắn SMS và nền tảng bán hàng thật | Có nguồn dữ liệu được phép dùng, quyền truy cập và thiết kế tích hợp riêng; bản trình diễn hiện tại không chứng minh giao dịch thật |
+| E-07 | P2 | ☐ | Đa cửa hàng, đa tiền tệ, giọng nói và ứng dụng di động | Có trường hợp sử dụng thứ hai đã xác nhận |
+| E-08 | P2 | ☐ | Huấn luyện lại mô hình hoặc nhiều tác tử tự trị | Có lỗi cụ thể và phép đo chứng minh giải pháp hiện tại không đủ |
+| E-09 | Ngoài trình diễn | ☐ | Kiểm chứng nhu cầu thương mại | Phỏng vấn nhóm cửa hàng cụ thể; đo thời gian nhân viên xử lý ca và mức sẵn sàng trả tiền; xác định quyền sử dụng dữ liệu và chính sách lưu giữ trước dùng thật |
+
+Chưa xác định thời hạn hoặc chi phí thực hiện. M0-04 đã khảo sát khóa, quan hệ,
+trường thiếu và trạng thái Olist. Tiền, thứ tự thời gian và độ phủ tình huống
+vẫn chờ M0-05 đến M0-07; kết quả có thể ảnh hưởng tình huống và lịch dự án.
