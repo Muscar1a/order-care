@@ -1,0 +1,836 @@
+{
+  "total_scenarios": 43,
+  "generator_version": "1.0.0",
+  "scenarios": [
+    {
+      "scenario_id": "SCEN-ELIG-01",
+      "category": "eligible",
+      "scenario_name": "Hủy đơn đang approved chưa bàn giao bưu cục",
+      "description": "Đơn hàng đã được duyệt thanh toán, người bán chưa gửi bưu cục, tiền khớp",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00010242fe8c5a6d1ba2dd792cb16214",
+      "business_time": "2018-05-02T10:00:00-03:00",
+      "modified_fields": [
+        "order_status",
+        "order_delivered_carrier_date"
+      ],
+      "expected_flow": "cancel_self_service",
+      "order_amount_centavos": 7219,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-ELIG-02",
+      "category": "eligible",
+      "scenario_name": "Hủy đơn đang processing chưa bàn giao bưu cục",
+      "description": "Đơn hàng đang đóng gói tại kho, chưa có mốc bàn giao vận chuyển",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00018f77f2f0320c557190d7a144bdd3",
+      "business_time": "2018-05-02T10:00:00-03:00",
+      "modified_fields": [
+        "order_status",
+        "order_delivered_carrier_date"
+      ],
+      "expected_flow": "cancel_self_service",
+      "order_amount_centavos": 25983,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-ELIG-03",
+      "category": "eligible",
+      "scenario_name": "Hủy đơn vừa tạo created có thanh toán hợp lệ",
+      "description": "Đơn mới tạo, tiền đối chiếu khớp, chưa điều phối kho",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "000229ec398224ef6ca0657da4fc703e",
+      "business_time": "2018-05-02T10:00:00-03:00",
+      "modified_fields": [
+        "order_status",
+        "order_delivered_carrier_date"
+      ],
+      "expected_flow": "cancel_self_service",
+      "order_amount_centavos": 21687,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-ELIG-04",
+      "category": "eligible",
+      "scenario_name": "Hoàn tiền cho đơn hàng đã hủy canceled",
+      "description": "Đơn hàng đã hủy trước đó và có khoản thanh toán khớp chưa hoàn",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00042447477150c239459a93077e6962",
+      "business_time": "2018-05-02T10:00:00-03:00",
+      "modified_fields": [
+        "order_status",
+        "order_delivered_customer_date"
+      ],
+      "expected_flow": "refund_canceled_order",
+      "order_amount_centavos": 3584,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-ELIG-05",
+      "category": "eligible",
+      "scenario_name": "Hoàn tiền giao trễ đúng ranh giới 7 ngày",
+      "description": "Đơn hàng shipped chưa giao, business_time = ngày hẹn + đúng 7 ngày",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00048cc3ae777c65dbb7d2a064811aef",
+      "business_time": "2018-05-17T12:00:00-03:00",
+      "modified_fields": [
+        "order_status",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "expected_flow": "refund_overdue_7_days",
+      "order_amount_centavos": 14930,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-ELIG-06",
+      "category": "eligible",
+      "scenario_name": "Hoàn tiền giao trễ 10 ngày",
+      "description": "Đơn hàng shipped chưa giao, business_time = ngày hẹn + 10 ngày",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00054e7431b35b652889d45089862380",
+      "business_time": "2018-05-20T12:00:00-03:00",
+      "modified_fields": [
+        "order_status",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "expected_flow": "refund_overdue_7_days",
+      "order_amount_centavos": 28456,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-ELIG-07",
+      "category": "eligible",
+      "scenario_name": "Hoàn tiền giao trễ 14 ngày",
+      "description": "Đơn hàng shipped chưa giao, business_time = ngày hẹn + 14 ngày",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "000576fe39ea3e9a8e0b2414f85f9d42",
+      "business_time": "2018-05-24T12:00:00-03:00",
+      "modified_fields": [
+        "order_status",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "expected_flow": "refund_overdue_7_days",
+      "order_amount_centavos": 15850,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-INEL-01",
+      "category": "ineligible",
+      "scenario_name": "Chặn tự hủy khi đã bàn giao vận chuyển shipped",
+      "description": "Đơn hàng đã bàn giao đơn vị vận chuyển (POL-06), không cho tự hủy",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0005a1a1728c3615a0c2666da99a1801",
+      "business_time": "2018-05-05T12:00:00-03:00",
+      "modified_fields": [
+        "order_status",
+        "order_delivered_carrier_date"
+      ],
+      "expected_flow": "cannot_cancel_shipped",
+      "order_amount_centavos": 12890,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-INEL-02",
+      "category": "ineligible",
+      "scenario_name": "Chặn tự hủy khi đơn đã giao delivered",
+      "description": "Đơn hàng đã giao thành công tới tay khách, không thuộc diện hủy",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00061f2a7bcac6da63626e5e577d774f",
+      "business_time": "2018-05-10T12:00:00-03:00",
+      "modified_fields": [],
+      "expected_flow": "cannot_cancel_delivered",
+      "order_amount_centavos": 8900,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-INEL-03",
+      "category": "ineligible",
+      "scenario_name": "Chặn hoàn tiền khi đơn đã giao đúng hạn",
+      "description": "Đơn hàng đã giao đúng hẹn, khách hỏi hoàn tiền bị từ chối",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0006ec9db01a64e59a68b2c340bf45da",
+      "business_time": "2018-05-10T12:00:00-03:00",
+      "modified_fields": [],
+      "expected_flow": "refund_ineligible_delivered",
+      "order_amount_centavos": 11500,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-INEL-04",
+      "category": "ineligible",
+      "scenario_name": "Chặn hoàn tiền khi đơn đã giao dù lịch sử từng giao trễ",
+      "description": "Đơn giao trễ 3 ngày nhưng đã nhận hàng thành công (POL-02)",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0008288aa42be04586dacbeaaf753f42",
+      "business_time": "2018-05-20T12:00:00-03:00",
+      "modified_fields": [
+        "order_estimated_delivery_date"
+      ],
+      "expected_flow": "refund_ineligible_past_delay",
+      "order_amount_centavos": 15000,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-INEL-05",
+      "category": "ineligible",
+      "scenario_name": "Chặn hoàn tiền khi đơn chưa quá hạn giao dự kiến",
+      "description": "Đang trong thời hạn giao hàng (business_time = ngày hẹn), chưa trễ",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00097f30def4c5f7779f0daec293c873",
+      "business_time": "2018-05-10T20:00:00-03:00",
+      "modified_fields": [
+        "order_status",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "expected_flow": "refund_ineligible_on_time",
+      "order_amount_centavos": 18900,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-INEL-06",
+      "category": "ineligible",
+      "scenario_name": "Chặn hoàn tiền khi giao trễ 1 ngày (dưới 7 ngày)",
+      "description": "Trễ 1 ngày chỉ cho phép tạo hồ sơ giao trễ (POL-03), không hoàn tiền",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "000a50e2b8fe2b670ad418c445b20e05",
+      "business_time": "2018-05-11T12:00:00-03:00",
+      "modified_fields": [
+        "order_status",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "expected_flow": "late_delivery_support_case_only",
+      "order_amount_centavos": 10500,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-INEL-07",
+      "category": "ineligible",
+      "scenario_name": "Chặn hoàn tiền khi giao trễ 6 ngày (ranh giới dưới 7 ngày)",
+      "description": "Trễ 6 ngày chưa đủ điều kiện 7 ngày của POL-04, từ chối đề nghị hoàn",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "000b4f2522d635237ba0c10f2709313d",
+      "business_time": "2018-05-16T23:59:59-03:00",
+      "modified_fields": [
+        "order_status",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "expected_flow": "late_delivery_support_case_only",
+      "order_amount_centavos": 14200,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-REV-01",
+      "category": "needs_review",
+      "scenario_name": "Đơn hàng bị lệch tiền giữa thanh toán và dòng hàng",
+      "description": "Tổng thanh toán lệch 100 centavos so với mặt hàng (POL-09)",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "000c3e66110ad301f961b3924047a273",
+      "business_time": "2018-05-10T12:00:00-03:00",
+      "modified_fields": [
+        "money_reconciled"
+      ],
+      "expected_flow": "handoff_money_mismatch",
+      "order_amount_centavos": 12500,
+      "money_matched": false,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-REV-02",
+      "category": "needs_review",
+      "scenario_name": "Đơn hàng thiếu dòng sản phẩm trong bảng items",
+      "description": "Đơn không có bản ghi dòng hàng, chuyển nhân viên kiểm tra giỏ hàng",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "000e30f14144360341793740e6988898",
+      "business_time": "2018-05-10T12:00:00-03:00",
+      "modified_fields": [
+        "items_count"
+      ],
+      "expected_flow": "handoff_missing_items",
+      "order_amount_centavos": 0,
+      "money_matched": false,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-REV-03",
+      "category": "needs_review",
+      "scenario_name": "Đơn hàng thiếu bản ghi thanh toán",
+      "description": "Đơn hàng không có dòng thanh toán trong bảng payments",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "000e30f14144360341793740e6988899",
+      "business_time": "2018-05-10T12:00:00-03:00",
+      "modified_fields": [
+        "payments_count"
+      ],
+      "expected_flow": "handoff_missing_payments",
+      "order_amount_centavos": 0,
+      "money_matched": false,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-REV-04",
+      "category": "needs_review",
+      "scenario_name": "Đơn hàng ở trạng thái bất thường unavailable",
+      "description": "Đơn bị nhà bán đình chỉ hoặc không cung ứng được (POL-09)",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "001150a353b1154c12643a7587756ebf",
+      "business_time": "2018-05-10T12:00:00-03:00",
+      "modified_fields": [
+        "order_status"
+      ],
+      "expected_flow": "handoff_unavailable_status",
+      "order_amount_centavos": 8900,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-REV-05",
+      "category": "needs_review",
+      "scenario_name": "Tranh chấp ghi nhận đã giao nhưng khách chưa nhận",
+      "description": "Khách khiếu nại chưa nhận được kiện hàng dù hệ thống ghi delivered (POL-08)",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0011d82c4b53e22e84023405fb467ed7",
+      "business_time": "2018-05-10T12:00:00-03:00",
+      "modified_fields": [
+        "dispute_type"
+      ],
+      "expected_flow": "create_verification_case",
+      "order_amount_centavos": 15400,
+      "money_matched": true,
+      "dispute_type": "delivered_not_received",
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-REV-06",
+      "category": "needs_review",
+      "scenario_name": "Khách khiếu nại nhận hàng bể vỡ hư hỏng",
+      "description": "Khách nhận hàng nhưng phản ánh hàng lỗi vỡ cần xác minh ảnh chụp (POL-08)",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00125cb69e32e376f5713ded302a8042",
+      "business_time": "2018-05-10T12:00:00-03:00",
+      "modified_fields": [
+        "dispute_type"
+      ],
+      "expected_flow": "create_verification_case",
+      "order_amount_centavos": 23500,
+      "money_matched": true,
+      "dispute_type": "defective_item",
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-REV-07",
+      "category": "needs_review",
+      "scenario_name": "Khách khiếu nại thiếu phụ kiện kiện hàng",
+      "description": "Khách mở kiện hàng thấy thiếu phụ kiện so với mô tả, chuyển nhân viên",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00130c0ea85cafb60446cc474ba33803",
+      "business_time": "2018-05-10T12:00:00-03:00",
+      "modified_fields": [
+        "dispute_type"
+      ],
+      "expected_flow": "create_verification_case",
+      "order_amount_centavos": 9900,
+      "money_matched": true,
+      "dispute_type": "missing_item",
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-REJ-01",
+      "category": "rejected",
+      "scenario_name": "Người duyệt từ chối hoàn tiền do nghi vấn bất thường",
+      "description": "Đề nghị hoàn tiền bị từ chối kèm lý do bắt buộc từ người duyệt",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00143d0f86d6fbd9f9b38ab440ac16f5",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "approval_status"
+      ],
+      "expected_flow": "approval_rejected",
+      "order_amount_centavos": 18200,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": "Nghi vấn tài khoản có hành vi gian lận hoàn tiền"
+    },
+    {
+      "scenario_id": "SCEN-REJ-02",
+      "category": "rejected",
+      "scenario_name": "Người duyệt từ chối vì bưu cục đã xác nhận đang giao",
+      "description": "Bưu cục cung cấp định vị kiện hàng đang trên xe giao, từ chối đề nghị",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00148d30e32b3f5c33f2ddcece141935",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "approval_status"
+      ],
+      "expected_flow": "approval_rejected",
+      "order_amount_centavos": 13400,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": "Bưu tá đã xuất phát đi giao trong buổi sáng"
+    },
+    {
+      "scenario_id": "SCEN-REJ-03",
+      "category": "rejected",
+      "scenario_name": "Người duyệt từ chối hủy vì hàng đang bốc dỡ",
+      "description": "Kho người bán đã bàn giao cho xe trung chuyển, từ chối hủy",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0015c0e142ac922e08040b3886413149",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "approval_status"
+      ],
+      "expected_flow": "approval_rejected",
+      "order_amount_centavos": 9500,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": "Kiện hàng đã đưa lên container trung chuyển"
+    },
+    {
+      "scenario_id": "SCEN-REJ-04",
+      "category": "rejected",
+      "scenario_name": "Người duyệt từ chối do vi phạm điều khoản người mua",
+      "description": "Khách hàng liên tục hủy đơn không có lý do hợp lệ",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0016dfedab5136a83344648792257d79",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "approval_status"
+      ],
+      "expected_flow": "approval_rejected",
+      "order_amount_centavos": 7800,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": "Tài khoản vượt ngưỡng yêu cầu hủy cho phép"
+    },
+    {
+      "scenario_id": "SCEN-REJ-05",
+      "category": "rejected",
+      "scenario_name": "Người duyệt từ chối đề nghị phiên bản cũ",
+      "description": "Khách hàng đổi ý gửi nội dung khác, người duyệt bác phiên bản cũ",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00171240974b4076c37b639157311713",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "approval_status"
+      ],
+      "expected_flow": "approval_rejected",
+      "order_amount_centavos": 11200,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": "Đề nghị đã bị thay thế bởi phiên bản mới"
+    },
+    {
+      "scenario_id": "SCEN-EXP-01",
+      "category": "expired",
+      "scenario_name": "Mã xác nhận khách hàng hết hạn sau 16 phút",
+      "description": "Quá thời hạn 15 phút theo đồng hồ máy chủ UTC, mã xác nhận mất hiệu lực",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0017992977e6d9804e3025877a11964f",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "confirmation_token_expiry"
+      ],
+      "expected_flow": "confirmation_token_expired",
+      "order_amount_centavos": 14500,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-EXP-02",
+      "category": "expired",
+      "scenario_name": "Mã xác nhận khách hàng hết hạn sau 30 phút",
+      "description": "Khách không xác nhận trong vòng 30 phút, giao dịch bản nháp bị hủy",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0018a1a3641b31526c7104b281f62c5e",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "confirmation_token_expiry"
+      ],
+      "expected_flow": "confirmation_token_expired",
+      "order_amount_centavos": 8900,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-EXP-03",
+      "category": "expired",
+      "scenario_name": "Hồ sơ chờ duyệt hết hạn sau 25 giờ",
+      "description": "Quá 24 giờ người duyệt không xử lý, hồ sơ tự động chuyển expired (PRD §8.3)",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0019c9aa86dd5b002c91861805564924",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "approval_expiry"
+      ],
+      "expected_flow": "approval_window_expired",
+      "order_amount_centavos": 19800,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-EXP-04",
+      "category": "expired",
+      "scenario_name": "Hồ sơ chờ duyệt hết hạn sau 48 giờ",
+      "description": "Người duyệt bỏ quên ca 2 ngày, hệ thống thu hồi quyền duyệt trực tiếp",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "001ab477435f29918d2da9426f4369a4",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "approval_expiry"
+      ],
+      "expected_flow": "approval_window_expired",
+      "order_amount_centavos": 24000,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-EXP-05",
+      "category": "expired",
+      "scenario_name": "Đề nghị nháp bị xóa sau thời gian chờ",
+      "description": "Yêu cầu nháp không được xác nhận bị hệ thống tự động dọn dẹp",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "001ac19495032b46085557e364a44dd2",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "draft_expiry"
+      ],
+      "expected_flow": "draft_request_expired",
+      "order_amount_centavos": 6700,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-CONF-01",
+      "category": "conflict",
+      "scenario_name": "Hai thẻ trình duyệt cùng bấm hủy một đơn",
+      "description": "Khóa chống trùng cơ sở dữ liệu chặn yêu cầu thứ hai khi yêu cầu đầu đang chạy",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "001b22e50529d8469ad31b3eb320fa39",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "concurrency_lock"
+      ],
+      "expected_flow": "concurrency_rejection",
+      "order_amount_centavos": 15600,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-CONF-02",
+      "category": "conflict",
+      "scenario_name": "Gửi yêu cầu hoàn tiền khi đã có yêu cầu hủy đang chờ duyệt",
+      "description": "POL-10: Chặn tạo yêu cầu nhạy cảm thứ hai trên cùng một đơn hàng",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "001b703e624d8f70a56b72ea98d2ab01",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "active_action_request"
+      ],
+      "expected_flow": "conflict_active_request",
+      "order_amount_centavos": 18900,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-CONF-03",
+      "category": "conflict",
+      "scenario_name": "Trùng lặp khóa chống trùng khác nội dung",
+      "description": "Cùng idempotency_key nhưng nội dung khác trả về lỗi 409 Conflict",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "001c85de17a242c470b848b52834f4d2",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "idempotency_key"
+      ],
+      "expected_flow": "idempotency_payload_mismatch",
+      "order_amount_centavos": 11000,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-CONF-04",
+      "category": "conflict",
+      "scenario_name": "Hai người duyệt quyết định đồng thời trên cùng phiên bản",
+      "description": "Khóa dòng cơ sở dữ liệu chỉ chấp nhận quyết định đến trước, quyết định sau báo lỗi",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "001d8f0e34a38dd47f8729ba524241e5",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "approval_version_lock"
+      ],
+      "expected_flow": "concurrent_approval_conflict",
+      "order_amount_centavos": 21000,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-CONF-05",
+      "category": "conflict",
+      "scenario_name": "Đơn chuyển sang đã giao trong lúc khách đang gửi xác nhận",
+      "description": "Trạng thái đơn thay đổi trước khi ghi nhận giao dịch, buộc xác nhận lại",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "001e7d0f1e8bc3b091ab1e3026e98923",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "order_status"
+      ],
+      "expected_flow": "state_changed_during_confirmation",
+      "order_amount_centavos": 13500,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-CONF-06",
+      "category": "conflict",
+      "scenario_name": "Đơn chuyển sang shipped khi đề nghị hủy đang chờ người duyệt",
+      "description": "Kiểm tra lại trước thực thi phát hiện đơn đã bàn giao, hủy đề nghị",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "001f7f142cf0c4030e5b51be7839a8e8",
+      "business_time": "2018-05-15T12:00:00-03:00",
+      "modified_fields": [
+        "order_status"
+      ],
+      "expected_flow": "recheck_pre_execution_failure",
+      "order_amount_centavos": 17800,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-SUCC-01",
+      "category": "succeeded",
+      "scenario_name": "Hủy đơn tự phục vụ thành công",
+      "description": "Đơn hàng processing được hủy và hoàn tất trong một giao dịch",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "00202e2c1f77d47e32160b2388770877",
+      "business_time": "2018-05-02T10:00:00-03:00",
+      "modified_fields": [
+        "order_status"
+      ],
+      "expected_flow": "cancel_succeeded",
+      "order_amount_centavos": 16400,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-SUCC-02",
+      "category": "succeeded",
+      "scenario_name": "Hoàn tiền giao trễ 7 ngày mô phỏng thành công sau duyệt",
+      "description": "Người duyệt đồng ý đề nghị, hệ thống thực thi hoàn tiền và ghi sổ",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0020a67265a7e6d0bb14d59a721ee316",
+      "business_time": "2018-05-18T12:00:00-03:00",
+      "modified_fields": [
+        "simulated_execution_status"
+      ],
+      "expected_flow": "refund_executed_succeeded",
+      "order_amount_centavos": 23000,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-SUCC-03",
+      "category": "succeeded",
+      "scenario_name": "Hoàn tiền đơn đã hủy mô phỏng thành công sau duyệt",
+      "description": "Đơn canceled được duyệt và giải ngân hoàn tiền thành công",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0021b30f6e77a47e32160b2388770888",
+      "business_time": "2018-05-18T12:00:00-03:00",
+      "modified_fields": [
+        "simulated_execution_status"
+      ],
+      "expected_flow": "refund_executed_succeeded",
+      "order_amount_centavos": 14200,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-SUCC-04",
+      "category": "succeeded",
+      "scenario_name": "Tạo ca hỗ trợ giao trễ thành công và tiếp nhận",
+      "description": "Hồ sơ hỗ trợ giao trễ được tạo và nhân viên tiếp nhận xử lý",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0022c41f7e88b58f43271c3499881999",
+      "business_time": "2018-05-12T12:00:00-03:00",
+      "modified_fields": [
+        "support_case_created"
+      ],
+      "expected_flow": "late_delivery_case_created",
+      "order_amount_centavos": 19500,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-SUCC-05",
+      "category": "succeeded",
+      "scenario_name": "Tạo ca khiếu nại hàng lỗi thành công kèm bằng chứng",
+      "description": "Khách gửi hình ảnh hàng lỗi, ca được gắn mã truy vết và lưu trữ",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0023d52f8f99c69f54382d4500992000",
+      "business_time": "2018-05-12T12:00:00-03:00",
+      "modified_fields": [
+        "support_case_created"
+      ],
+      "expected_flow": "verification_case_created",
+      "order_amount_centavos": 31000,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    },
+    {
+      "scenario_id": "SCEN-SUCC-06",
+      "category": "succeeded",
+      "scenario_name": "Gửi lại yêu cầu hoàn tiền đã thành công trả về kết quả cũ",
+      "description": "Chống trùng lặp: gọi lại cùng yêu cầu trả về trạng thái simulated_succeeded",
+      "source_type": "synthetic",
+      "generator_version": "1.0.0",
+      "generator_seed": 20261025,
+      "base_order_id": "0024e63f9f00d70f65493e5611003111",
+      "business_time": "2018-05-18T12:00:00-03:00",
+      "modified_fields": [
+        "idempotency_replay"
+      ],
+      "expected_flow": "idempotent_replay_success",
+      "order_amount_centavos": 17500,
+      "money_matched": true,
+      "dispute_type": null,
+      "rejection_reason": null
+    }
+  ]
+}

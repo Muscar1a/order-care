@@ -1,0 +1,69 @@
+{
+  "version": "1.0",
+  "default_demo_password": "DemoPassword@2026!",
+  "accounts": [
+    {
+      "principal_id": "princ_cust_01",
+      "username": "customer_1",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MWGei7qTi15WLJAiE0ix2A$tVhYNC1xcHIvXbMgnAn3rTlvVV+6enx0fYzxSM0QKV8",
+      "role": "customer",
+      "full_name": "Ana Silva",
+      "customer_id_mapping": "cust_map_001",
+      "description": "Khách hàng 1: có các đơn hàng bình thường và giao trễ"
+    },
+    {
+      "principal_id": "princ_cust_02",
+      "username": "customer_2",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MHbPPzuRwgCn3hSaj1Qk7Q$AnJCwksTWnOJaSrPe2ddbV/8KRbOROJo0CJ3dFqCh5A",
+      "role": "customer",
+      "full_name": "Carlos Souza",
+      "customer_id_mapping": "cust_map_002",
+      "description": "Khách hàng 2: có đơn hàng đang xử lý (processing) đủ điều kiện hủy"
+    },
+    {
+      "principal_id": "princ_cust_03",
+      "username": "customer_3",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hI03Q3kGt80zGwqoktqaRA$04CxEsExjXSSwg4onGMHpC9BBvZEbgt0jLa/7snWx8I",
+      "role": "customer",
+      "full_name": "Mariana Costa",
+      "customer_id_mapping": "cust_map_003",
+      "description": "Khách hàng 3: có đơn đã hủy đủ điều kiện hoàn tiền"
+    },
+    {
+      "principal_id": "princ_cust_04",
+      "username": "customer_4",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wTlT6hJeVWIkXUxVewXKVw$8kbi79hFm5fuNwjfZvgUZaedjfASrztDVqwwRJxNZ00",
+      "role": "customer",
+      "full_name": "Lucas Lima",
+      "customer_id_mapping": "cust_map_004",
+      "description": "Khách hàng 4: dùng để kiểm tra thử truy cập chéo tài khoản"
+    },
+    {
+      "principal_id": "princ_agent_01",
+      "username": "agent_1",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KaoEIl7NQ/92m4/g2H07+A$KW0L9kAbgYYc3kBzaoRckMT4DJps9h4cSaelBgTfjNM",
+      "role": "support_agent",
+      "full_name": "Thiago Santos",
+      "customer_id_mapping": null,
+      "description": "Nhân viên hỗ trợ: xem ca khiếu nại, lịch sử và ghi chú"
+    },
+    {
+      "principal_id": "princ_approver_01",
+      "username": "approver_1",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lNQpgta1/uAgUqZkT+0ZqQ$erougEYmuTG9WBK7Fz0nYErdRJpbQTAA2evwTama2H0",
+      "role": "approver",
+      "full_name": "Patricia Oliveira",
+      "customer_id_mapping": null,
+      "description": "Người duyệt: xem danh sách đề nghị hoàn tiền và quyết định duyệt/từ chối"
+    },
+    {
+      "principal_id": "princ_operator_01",
+      "username": "operator_1",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Xa/55fAqYrF56LA+LbZelg$XqnXqFji4r9LhtouMmVrkn+4ZI/wFfu1Lb7p80O0obo",
+      "role": "operator",
+      "full_name": "System Operator",
+      "customer_id_mapping": null,
+      "description": "Người vận hành: quản trị hệ thống, đặt lại dữ liệu trình diễn"
+    }
+  ]
+}

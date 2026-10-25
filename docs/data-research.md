@@ -31,7 +31,10 @@ Nguồn cho số liệu:
 
 Phần này ghi tình trạng tại lượt tra cứu nguồn. Khảo sát tệp Olist sau đó
 được ghi riêng trong [báo cáo M0-04](data-profile.md), gồm khóa, quan hệ,
-trường thiếu và phân bố trạng thái.
+trường thiếu và phân bố trạng thái. [Báo cáo M0-05](data-money.md) bổ sung
+đối chiếu tiền theo từng đơn. [Báo cáo M0-06](data-time.md) bổ sung trường
+thời gian thiếu, thứ tự mốc và giao trễ theo ngày hẹn; giả định múi giờ
+được ghi riêng, chưa được nguồn xác nhận.
 
 - **Đã xác nhận từ nguồn:** mô tả, giấy phép công bố, danh sách tệp và cấu trúc
   mà trang nguồn hiển thị.
@@ -224,8 +227,10 @@ giấy phép của dữ liệu nguồn.
 Đầu ra khảo sát bắt buộc: số đơn sử dụng được, số đơn thiếu thanh toán, sai lệch
 tiền, trạng thái không hỗ trợ, mốc thời gian bất thường và mức phủ từng tình
 huống. [Báo cáo M0-04](data-profile.md) xác định số đơn thiếu bản ghi thanh
-toán và các vấn đề về khóa, quan hệ, trường thiếu. Sai lệch tiền, thứ tự
-thời gian và độ phủ tình huống vẫn chờ các bước M0-05 đến M0-07.
+toán và các vấn đề về khóa, quan hệ, trường thiếu. [Báo cáo M0-05](data-money.md)
+xác định sai lệch tiền. [Báo cáo M0-06](data-time.md) xác định trường thời
+gian thiếu, các mốc cần xem xét và giao trễ theo ngày hẹn. Độ phủ tình
+huống và dữ liệu dùng được theo luồng vẫn chờ M0-07.
 
 ## 8. Điều kiện để bắt đầu triển khai
 

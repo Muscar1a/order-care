@@ -1,0 +1,154 @@
+{
+  "generated_at": "2026-10-25T14:22:31.165656",
+  "total_orders": 99441,
+  "status_distribution": {
+    "delivered": 96478,
+    "invoiced": 314,
+    "shipped": 1107,
+    "processing": 301,
+    "unavailable": 609,
+    "canceled": 625,
+    "created": 5,
+    "approved": 2
+  },
+  "status_mapping": {
+    "created": {
+      "normalized": "created",
+      "description": "Đơn vừa tạo, chưa ghi nhận thanh toán đầy đủ hoặc chưa xuất kho",
+      "lifecycle_stage": "pre_fulfillment",
+      "default_eligibility": "needs_review",
+      "rationale": "Cả 5 đơn created trong Olist đều thiếu dòng hàng nên cần nhân viên xem xét"
+    },
+    "approved": {
+      "normalized": "approved",
+      "description": "Thanh toán đã được xác nhận, đơn đang chờ xử lý",
+      "lifecycle_stage": "pre_fulfillment",
+      "default_eligibility": "cancel_eligible",
+      "rationale": "Chưa bàn giao đơn vị vận chuyển, tiền đối chiếu khớp (POL-05)"
+    },
+    "invoiced": {
+      "normalized": "invoiced",
+      "description": "Đã xuất hóa đơn, đang chuẩn bị đóng gói",
+      "lifecycle_stage": "pre_fulfillment",
+      "default_eligibility": "cancel_eligible_or_review",
+      "rationale": "Nếu chưa bàn giao vận chuyển và tiền khớp thì thuộc diện hủy tự phục vụ"
+    },
+    "processing": {
+      "normalized": "processing",
+      "description": "Đang đóng gói và xử lý tại kho người bán",
+      "lifecycle_stage": "pre_fulfillment",
+      "default_eligibility": "cancel_eligible",
+      "rationale": "Chưa bàn giao vận chuyển, tiền đối chiếu khớp (POL-05)"
+    },
+    "shipped": {
+      "normalized": "shipped",
+      "description": "Đã bàn giao cho đơn vị vận chuyển, đang giao hàng",
+      "lifecycle_stage": "in_transit",
+      "default_eligibility": "cannot_cancel",
+      "rationale": "Đã bàn giao vận chuyển; không thuộc hủy tự phục vụ (POL-06); có thể xét giao trễ"
+    },
+    "delivered": {
+      "normalized": "delivered",
+      "description": "Hàng đã được giao tới tay khách hàng",
+      "lifecycle_stage": "completed",
+      "default_eligibility": "delivered_completed",
+      "rationale": "Mặc định hoàn tất giao hàng (POL-02); nếu khách báo chưa nhận/lỗi thì chuyển xác minh (POL-08)"
+    },
+    "canceled": {
+      "normalized": "canceled",
+      "description": "Đơn đã bị hủy",
+      "lifecycle_stage": "canceled",
+      "default_eligibility": "refund_eligible_if_paid",
+      "rationale": "Đã hủy và có thanh toán hợp lệ thì đủ điều kiện hoàn tiền (POL-07)"
+    },
+    "unavailable": {
+      "normalized": "unavailable",
+      "description": "Hàng không sẵn có, đơn bị đình chỉ hoặc hủy từ phía nhà bán",
+      "lifecycle_stage": "unfulfillable",
+      "default_eligibility": "needs_review",
+      "rationale": "Dữ liệu thiếu dòng hàng hoặc không rõ trạng thái giao dịch (POL-09)"
+    }
+  },
+  "flow_counts": {
+    "lookup_all": 99441,
+    "lookup_clean": 98083,
+    "self_service_cancel_eligible": 303,
+    "cannot_self_cancel": 97585,
+    "canceled_refund_eligible": 459,
+    "shipped_in_transit": 1107,
+    "delivered_standard": 95908,
+    "needs_review_total": 1358,
+    "needs_review_money_mismatch": 576,
+    "needs_review_missing_items": 775,
+    "needs_review_missing_payments": 1,
+    "needs_review_status_unavailable": 609
+  },
+  "synthetic_scenario_requirements": [
+    {
+      "scenario_type": "active_late_delivery_sla",
+      "description": "Giao trễ đang xảy ra với các mốc ranh giới ngày hẹn",
+      "boundaries": [
+        "business_time = est_date",
+        "business_time = est_date + 1",
+        "business_time = est_date + 6",
+        "business_time = est_date + 7"
+      ],
+      "why_synthetic": "Olist là tập dữ liệu lịch sử đóng năm 2018; cần ngày nghiệp vụ giả lập để kiểm thử SLA giao trễ"
+    },
+    {
+      "scenario_type": "disputed_delivery",
+      "description": "Đơn ghi đã giao nhưng khách báo chưa nhận hàng (POL-08)",
+      "boundaries": [
+        "status = delivered",
+        "delivered_customer_date present",
+        "customer_claim = not_received"
+      ],
+      "why_synthetic": "Olist không có luồng khiếu nại chưa nhận hàng theo thời gian thực"
+    },
+    {
+      "scenario_type": "defective_or_missing_items",
+      "description": "Khách báo hàng lỗi, bể vỡ hoặc thiếu mặt hàng sau khi giao (POL-08)",
+      "boundaries": [
+        "status = delivered",
+        "customer_claim = defective_item"
+      ],
+      "why_synthetic": "Olist reviews chỉ có điểm số và nhận xét sau mua, không có hội thoại xử lý khiếu nại trực tiếp"
+    },
+    {
+      "scenario_type": "concurrency_and_race_condition",
+      "description": "Hai yêu cầu hủy/hoàn cạnh tranh từ hai thẻ trình duyệt trên cùng một đơn (POL-10)",
+      "boundaries": [
+        "two simultaneous action requests",
+        "idempotency key clash"
+      ],
+      "why_synthetic": "Dữ liệu tĩnh Olist không thể kích hoạt hành vi cạnh tranh tại tầng cơ sở dữ liệu"
+    },
+    {
+      "scenario_type": "confirmation_and_approval_timeouts",
+      "description": "Hết hạn xác nhận khách 15 phút và hết hạn duyệt 24 giờ",
+      "boundaries": [
+        "confirmation_window = 15m",
+        "approval_window = 24h"
+      ],
+      "why_synthetic": "Cần đồng hồ máy chủ UTC và tiến trình kích hoạt kiểm tra thời hạn"
+    },
+    {
+      "scenario_type": "approver_rejection",
+      "description": "Người duyệt từ chối đề nghị với lý do bắt buộc",
+      "boundaries": [
+        "decision = rejected",
+        "reason != empty"
+      ],
+      "why_synthetic": "Olist không có dữ liệu duyệt nội bộ của nhân viên"
+    },
+    {
+      "scenario_type": "execution_failure_and_rollback",
+      "description": "Lỗi trong quá trình mô phỏng thực thi thanh toán và khôi phục giao dịch",
+      "boundaries": [
+        "simulated_failure",
+        "rollback_verification"
+      ],
+      "why_synthetic": "Olist không có cổng thanh toán thử nghiệm để giả lập lỗi"
+    }
+  ]
+}

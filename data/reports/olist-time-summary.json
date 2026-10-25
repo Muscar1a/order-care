@@ -1,0 +1,429 @@
+{
+  "scope": "M0-06",
+  "python": "3.11.9",
+  "time_assumption": {
+    "timezone": "America/Sao_Paulo",
+    "verified": false,
+    "scope": "Các cột thời gian trong CSV Olist",
+    "basis": "Giả định tại PRD mục 6.4; nguồn không ghi độ lệch UTC",
+    "converted_to_utc": false,
+    "original_values_preserved": true
+  },
+  "source_rows": {
+    "orders": 99441,
+    "items": 112650,
+    "reviews": 99224
+  },
+  "fields": {
+    "orders.order_purchase_timestamp": {
+      "rows": 99441,
+      "valid": 99441,
+      "missing": 0,
+      "invalid": 0,
+      "minimum": "2016-09-04 21:15:19",
+      "maximum": "2018-10-17 17:30:18",
+      "missing_by_state": {}
+    },
+    "orders.order_approved_at": {
+      "rows": 99441,
+      "valid": 99281,
+      "missing": 160,
+      "invalid": 0,
+      "minimum": "2016-09-15 12:16:38",
+      "maximum": "2018-09-03 17:40:06",
+      "missing_by_state": {
+        "canceled": 141,
+        "delivered": 14,
+        "created": 5
+      }
+    },
+    "orders.order_delivered_carrier_date": {
+      "rows": 99441,
+      "valid": 97658,
+      "missing": 1783,
+      "invalid": 0,
+      "minimum": "2016-10-08 10:34:01",
+      "maximum": "2018-09-11 19:48:28",
+      "missing_by_state": {
+        "invoiced": 314,
+        "processing": 301,
+        "unavailable": 609,
+        "canceled": 550,
+        "created": 5,
+        "approved": 2,
+        "delivered": 2
+      }
+    },
+    "orders.order_delivered_customer_date": {
+      "rows": 99441,
+      "valid": 96476,
+      "missing": 2965,
+      "invalid": 0,
+      "minimum": "2016-10-11 13:46:32",
+      "maximum": "2018-10-17 13:22:46",
+      "missing_by_state": {
+        "invoiced": 314,
+        "shipped": 1107,
+        "processing": 301,
+        "unavailable": 609,
+        "canceled": 619,
+        "delivered": 8,
+        "created": 5,
+        "approved": 2
+      }
+    },
+    "orders.order_estimated_delivery_date": {
+      "rows": 99441,
+      "valid": 99441,
+      "missing": 0,
+      "invalid": 0,
+      "minimum": "2016-09-30 00:00:00",
+      "maximum": "2018-11-12 00:00:00",
+      "missing_by_state": {}
+    },
+    "items.shipping_limit_date": {
+      "rows": 112650,
+      "valid": 112650,
+      "missing": 0,
+      "invalid": 0,
+      "minimum": "2016-09-19 00:15:34",
+      "maximum": "2020-04-09 22:35:08",
+      "missing_by_state": {}
+    },
+    "reviews.review_creation_date": {
+      "rows": 99224,
+      "valid": 99224,
+      "missing": 0,
+      "invalid": 0,
+      "minimum": "2016-10-02 00:00:00",
+      "maximum": "2018-08-31 00:00:00",
+      "missing_by_state": {}
+    },
+    "reviews.review_answer_timestamp": {
+      "rows": 99224,
+      "valid": 99224,
+      "missing": 0,
+      "invalid": 0,
+      "minimum": "2016-10-07 18:32:28",
+      "maximum": "2018-10-29 12:27:35",
+      "missing_by_state": {}
+    }
+  },
+  "comparisons": {
+    "approved_before_purchase": 99281,
+    "carrier_before_approved": 97644,
+    "carrier_before_purchase": 97658,
+    "delivered_before_approved": 96462,
+    "delivered_before_carrier": 96475,
+    "delivered_before_purchase": 96476,
+    "estimated_date_before_purchase_date": 99441,
+    "review_answer_before_creation": 99224,
+    "review_creation_before_purchase": 99224,
+    "shipping_limit_before_approved": 112635,
+    "shipping_limit_before_purchase": 112650
+  },
+  "issue_counts": {
+    "carrier_before_approved": 1359,
+    "carrier_before_purchase": 166,
+    "delivered_before_approved": 61,
+    "delivered_before_carrier": 23,
+    "missing_required_order_approved_at": 14,
+    "missing_required_order_delivered_carrier_date": 2,
+    "missing_required_order_delivered_customer_date": 8,
+    "non_delivered_with_delivery_timestamp": 6,
+    "review_creation_before_purchase": 74,
+    "shipping_limit_before_approved": 127
+  },
+  "issue_rows": 1840,
+  "orders_with_issues": 1496,
+  "orders_with_order_timestamp_issues": 1411,
+  "issue_order_counts": {
+    "carrier_before_approved": 1359,
+    "carrier_before_purchase": 166,
+    "delivered_before_approved": 61,
+    "delivered_before_carrier": 23,
+    "missing_required_order_approved_at": 14,
+    "missing_required_order_delivered_carrier_date": 2,
+    "missing_required_order_delivered_customer_date": 8,
+    "non_delivered_with_delivery_timestamp": 6,
+    "review_creation_before_purchase": 74,
+    "shipping_limit_before_approved": 116
+  },
+  "delivery_timing": {
+    "early": 88649,
+    "on_time": 1292,
+    "late": 6535,
+    "unknown": 2965
+  },
+  "delivery_timing_by_state": {
+    "approved": {
+      "unknown": 2
+    },
+    "canceled": {
+      "unknown": 619,
+      "late": 1,
+      "early": 5
+    },
+    "created": {
+      "unknown": 5
+    },
+    "delivered": {
+      "early": 88644,
+      "late": 6534,
+      "on_time": 1292,
+      "unknown": 8
+    },
+    "invoiced": {
+      "unknown": 314
+    },
+    "processing": {
+      "unknown": 301
+    },
+    "shipped": {
+      "unknown": 1107
+    },
+    "unavailable": {
+      "unknown": 609
+    }
+  },
+  "late_days_distribution": {
+    "1": 825,
+    "2": 545,
+    "3": 500,
+    "4": 453,
+    "5": 447,
+    "6": 419,
+    "7": 483,
+    "8": 336,
+    "9": 227,
+    "10": 207,
+    "11": 181,
+    "12": 161,
+    "13": 196,
+    "14": 171,
+    "15": 159,
+    "16": 98,
+    "17": 89,
+    "18": 77,
+    "19": 77,
+    "20": 89,
+    "21": 80,
+    "22": 67,
+    "23": 37,
+    "24": 53,
+    "25": 39,
+    "26": 33,
+    "27": 40,
+    "28": 47,
+    "29": 39,
+    "30": 15,
+    "31": 26,
+    "32": 18,
+    "33": 20,
+    "34": 11,
+    "35": 25,
+    "36": 16,
+    "37": 9,
+    "38": 10,
+    "39": 6,
+    "40": 10,
+    "41": 14,
+    "42": 10,
+    "43": 8,
+    "44": 3,
+    "45": 7,
+    "46": 6,
+    "47": 6,
+    "48": 8,
+    "49": 11,
+    "50": 7,
+    "51": 5,
+    "52": 4,
+    "53": 2,
+    "54": 4,
+    "55": 4,
+    "56": 4,
+    "57": 2,
+    "58": 4,
+    "59": 1,
+    "60": 5,
+    "63": 2,
+    "65": 3,
+    "66": 2,
+    "67": 1,
+    "68": 2,
+    "69": 1,
+    "70": 2,
+    "72": 1,
+    "73": 2,
+    "74": 2,
+    "75": 1,
+    "76": 1,
+    "77": 2,
+    "78": 2,
+    "79": 1,
+    "80": 1,
+    "81": 2,
+    "82": 1,
+    "83": 1,
+    "85": 1,
+    "88": 1,
+    "91": 1,
+    "94": 1,
+    "96": 4,
+    "97": 1,
+    "100": 1,
+    "104": 5,
+    "105": 1,
+    "106": 1,
+    "109": 2,
+    "110": 1,
+    "111": 1,
+    "112": 1,
+    "119": 1,
+    "121": 1,
+    "123": 1,
+    "126": 1,
+    "132": 2,
+    "134": 2,
+    "137": 1,
+    "138": 1,
+    "143": 1,
+    "144": 1,
+    "152": 1,
+    "153": 2,
+    "155": 2,
+    "159": 1,
+    "161": 2,
+    "162": 1,
+    "165": 1,
+    "166": 1,
+    "167": 1,
+    "175": 1,
+    "181": 1,
+    "188": 1
+  },
+  "late_at_least_seven_days": 3346,
+  "late_order_examples": [
+    {
+      "order_id": "203096f03d82e0dffbc41ebc2e2bcfb7",
+      "order_status": "delivered",
+      "delivered": "2017-10-09 22:23:46",
+      "estimated": "2017-09-28 00:00:00",
+      "late_calendar_days": 11
+    },
+    {
+      "order_id": "fbf9ac61453ac646ce8ad9783d7d0af6",
+      "order_status": "delivered",
+      "delivered": "2018-03-21 22:03:54",
+      "estimated": "2018-03-12 00:00:00",
+      "late_calendar_days": 9
+    },
+    {
+      "order_id": "6ea2f835b4556291ffdc53fa0b3b95e8",
+      "order_status": "delivered",
+      "delivered": "2017-12-28 18:59:23",
+      "estimated": "2017-12-21 00:00:00",
+      "late_calendar_days": 7
+    },
+    {
+      "order_id": "66e4624ae69e7dc89bd50222b59f581f",
+      "order_status": "delivered",
+      "delivered": "2018-04-03 13:28:46",
+      "estimated": "2018-04-02 00:00:00",
+      "late_calendar_days": 1
+    },
+    {
+      "order_id": "a685d016c8a26f71a0bb67821070e398",
+      "order_status": "delivered",
+      "delivered": "2017-04-06 13:37:16",
+      "estimated": "2017-03-30 00:00:00",
+      "late_calendar_days": 7
+    }
+  ],
+  "largest_shipping_gaps": [
+    {
+      "order_id": "13bdf405f961a6deec817d817f5c6624",
+      "record_key": "13bdf405f961a6deec817d817f5c6624/1",
+      "purchase": "2017-03-16 02:30:51",
+      "shipping_limit": "2020-02-05 03:30:51",
+      "calendar_days": 1056
+    },
+    {
+      "order_id": "9c94a4ea2f7876660fa6f1b59b69c8e6",
+      "record_key": "9c94a4ea2f7876660fa6f1b59b69c8e6/1",
+      "purchase": "2017-03-14 19:23:22",
+      "shipping_limit": "2020-02-03 20:23:22",
+      "calendar_days": 1056
+    },
+    {
+      "order_id": "c2bb89b5c1dd978d507284be78a04cb2",
+      "record_key": "c2bb89b5c1dd978d507284be78a04cb2/1",
+      "purchase": "2017-05-23 22:28:36",
+      "shipping_limit": "2020-04-09 22:35:08",
+      "calendar_days": 1052
+    },
+    {
+      "order_id": "c2bb89b5c1dd978d507284be78a04cb2",
+      "record_key": "c2bb89b5c1dd978d507284be78a04cb2/2",
+      "purchase": "2017-05-23 22:28:36",
+      "shipping_limit": "2020-04-09 22:35:08",
+      "calendar_days": 1052
+    },
+    {
+      "order_id": "69d126e78947276280838ee9361f5505",
+      "record_key": "69d126e78947276280838ee9361f5505/1",
+      "purchase": "2017-03-30 15:23:23",
+      "shipping_limit": "2017-08-25 15:32:11",
+      "calendar_days": 148
+    }
+  ],
+  "source_files": [
+    {
+      "path": "raw/olist/olist_orders_dataset.csv",
+      "bytes": 17654914,
+      "sha256": "8df58ef3d2d7e9944010f7beecd9b75367f5588ec6e3c91cec19ae3345ef9ecf",
+      "rows_excluding_header": 99441,
+      "columns": [
+        "order_id",
+        "customer_id",
+        "order_status",
+        "order_purchase_timestamp",
+        "order_approved_at",
+        "order_delivered_carrier_date",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ]
+    },
+    {
+      "path": "raw/olist/olist_order_items_dataset.csv",
+      "bytes": 15438671,
+      "sha256": "0bc4d068c4fe38cbb01bd90e8746e3c613fe7b4baef75fab7b0e329701c3e279",
+      "rows_excluding_header": 112650,
+      "columns": [
+        "order_id",
+        "order_item_id",
+        "product_id",
+        "seller_id",
+        "shipping_limit_date",
+        "price",
+        "freight_value"
+      ]
+    },
+    {
+      "path": "raw/olist/olist_order_reviews_dataset.csv",
+      "bytes": 14451670,
+      "sha256": "012b61c7593e34f51fa614efdf802b9c7056ce6aae5307ddb93236e7cfc797d7",
+      "rows_excluding_header": 99224,
+      "columns": [
+        "review_id",
+        "order_id",
+        "review_score",
+        "review_comment_title",
+        "review_comment_message",
+        "review_creation_date",
+        "review_answer_timestamp"
+      ]
+    }
+  ]
+}

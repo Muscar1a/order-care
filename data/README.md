@@ -44,9 +44,30 @@ python -m unittest discover -s tests -v
 python scripts/profile_olist.py
 ```
 
-M0-05 còn đối chiếu tiền; M0-06 còn kiểm tra thứ tự và tính nhất quán của
-mốc thời gian. Chưa làm sạch hoặc nhập dữ liệu. Bản kê tải xuống giữ nguyên
-các kiểm tra tại thời điểm tải; báo cáo M0-04 ghi kết quả khảo sát sau đó.
+M0-05 đối chiếu tiền cho toàn bộ 99.441 đơn bằng số nguyên centavo. Có
+[báo cáo tiền](../docs/data-money.md), [JSON tổng hợp](reports/olist-money-summary.json)
+và [CSV từng đơn](reports/olist-money-orders.csv). CSV giữ cả đơn khớp,
+đơn lệch và đơn thiếu dữ liệu. Ô tổng hoặc sai lệch rỗng có nghĩa chưa xác
+định; không mặc định bằng 0. Chạy lại bằng:
+
+```powershell
+python scripts/reconcile_olist.py
+```
+
+M0-06 kiểm tra tám trường thời gian và 11 cặp mốc trên bảng đơn, dòng hàng
+và đánh giá. Có [báo cáo thời gian](../docs/data-time.md),
+[JSON tổng hợp](reports/olist-time-summary.json) và
+[CSV các điểm cần xem xét](reports/olist-time-issues.csv). Giả định múi giờ
+`America/Sao_Paulo` được ghi tại `csv_time_assumption` trong bản kê. Giả định
+này chưa được nguồn xác nhận; báo cáo không chuyển dữ liệu sang UTC. Chạy lại:
+
+```powershell
+python scripts/audit_olist_time.py
+```
+
+Chưa làm sạch hoặc nhập dữ liệu. M0-07 sẽ chọn dữ liệu theo từng luồng.
+Bản kê giữ nguyên các kiểm tra tại thời điểm tải, đồng thời bổ sung giả
+định múi giờ. Báo cáo M0-04 đến M0-06 ghi kết quả khảo sát sau đó.
 
 Thư mục này chỉ chứa Olist. Bitext và các nguồn tùy chọn khác trong
 `docs/data-research.md` nằm ngoài phạm vi bản tải này.

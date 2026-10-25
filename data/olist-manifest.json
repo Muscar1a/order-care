@@ -34,6 +34,14 @@
     "Đối chiếu tiền",
     "Tính nhất quán của mốc thời gian"
   ],
+  "csv_time_assumption": {
+    "timezone": "America/Sao_Paulo",
+    "verified": false,
+    "scope": "Các cột thời gian trong CSV Olist",
+    "basis": "Giả định tại PRD mục 6.4; nguồn không ghi độ lệch UTC",
+    "converted_to_utc": false,
+    "original_values_preserved": true
+  },
   "files": [
     {
       "path": "raw/olist/olist_customers_dataset.csv",

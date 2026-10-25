@@ -1,0 +1,134 @@
+{
+  "policy_version": "DEMO-1.0",
+  "name": "Chính sách giả lập DEMO-1 cho Order Care",
+  "effective_from": "2026-01-01T00:00:00Z",
+  "effective_to": "2026-12-31T23:59:59Z",
+  "currency": "BRL",
+  "money_unit": "centavos",
+  "timeouts": {
+    "confirmation_window_minutes": 15,
+    "approval_window_hours": 24
+  },
+  "rules": [
+    {
+      "rule_id": "POL-01",
+      "name": "Kiểm tra quyền sở hữu đơn",
+      "description": "Khách không sở hữu đơn bị từ chối truy cập; không tiết lộ thông tin đơn",
+      "predicate": "requester.customer_id != order.customer_id",
+      "outcome": "access_denied",
+      "status_code": 403
+    },
+    {
+      "rule_id": "POL-02",
+      "name": "Đơn đã giao chuẩn",
+      "description": "Có mốc đã giao; không có tranh chấp; giao trễ trong quá khứ không tự tạo quyền hoàn",
+      "predicate": "order.delivered_customer_date is not None and not dispute",
+      "outcome": "delivered_completed",
+      "action_eligibility": {
+        "cancel": "ineligible",
+        "refund": "ineligible"
+      }
+    },
+    {
+      "rule_id": "POL-03",
+      "name": "Tạo ca hỗ trợ giao trễ",
+      "description": "Chưa giao; ngày nghiệp vụ sau ngày hẹn; tạo ca giao trễ khi khách xác nhận",
+      "predicate": "order.delivered_customer_date is None and business_date > estimated_date and overdue_days < 7",
+      "outcome": "create_late_delivery_case",
+      "action_eligibility": {
+        "cancel": "ineligible",
+        "refund": "ineligible_under_7_days",
+        "late_delivery_case": "eligible"
+      }
+    },
+    {
+      "rule_id": "POL-04",
+      "name": "Hoàn tiền do giao trễ quá hạn",
+      "description": "Chưa giao; ngày nghiệp vụ ít nhất 7 ngày sau ngày hẹn; đã thanh toán đủ; đủ điều kiện gửi đề nghị hoàn toàn đơn, luôn cần duyệt",
+      "predicate": "order.delivered_customer_date is None and overdue_days >= 7 and payment_reconciled == True",
+      "outcome": "refund_proposal_eligible",
+      "requires_approval": true,
+      "amount_rule": "100_percent_reconciled_payment",
+      "action_eligibility": {
+        "refund": "eligible_requires_approval"
+      }
+    },
+    {
+      "rule_id": "POL-05",
+      "name": "Hủy đơn tự phục vụ",
+      "description": "Đơn ở created, approved hoặc processing; chưa bàn giao vận chuyển; đủ điều kiện gửi đề nghị hủy",
+      "predicate": "order.status in ['created', 'approved', 'processing'] and order.delivered_carrier_date is None and payment_reconciled == True",
+      "outcome": "cancel_proposal_eligible",
+      "requires_approval": false,
+      "action_eligibility": {
+        "cancel": "eligible"
+      }
+    },
+    {
+      "rule_id": "POL-06",
+      "name": "Chặn hủy tự phục vụ khi đã gửi hàng",
+      "description": "Đơn đã bàn giao, shipped hoặc delivered không thuộc hủy tự phục vụ; giải thích hoặc chuyển nhân viên",
+      "predicate": "order.delivered_carrier_date is not None or order.status in ['shipped', 'delivered']",
+      "outcome": "cannot_cancel_self_service",
+      "action_eligibility": {
+        "cancel": "ineligible_handed_to_carrier"
+      }
+    },
+    {
+      "rule_id": "POL-07",
+      "name": "Hoàn tiền đơn đã hủy",
+      "description": "Đơn đã hủy; có thanh toán hợp lệ; chưa hoàn; đủ điều kiện gửi đề nghị hoàn toàn đơn",
+      "predicate": "order.status == 'canceled' and payment_reconciled == True and total_refunded_centavos == 0",
+      "outcome": "refund_proposal_eligible",
+      "requires_approval": true,
+      "amount_rule": "100_percent_reconciled_payment",
+      "action_eligibility": {
+        "refund": "eligible_requires_approval"
+      }
+    },
+    {
+      "rule_id": "POL-08",
+      "name": "Tranh chấp hoặc hàng lỗi",
+      "description": "Khách báo thiếu hàng, hàng lỗi hoặc đã giao nhưng chưa nhận; tạo ca cần xác minh; không tự hoàn",
+      "predicate": "claim_type in ['missing_item', 'defective_item', 'delivered_not_received']",
+      "outcome": "create_verification_case",
+      "action_eligibility": {
+        "cancel": "ineligible",
+        "refund": "needs_review",
+        "support_case": "created_verification"
+      }
+    },
+    {
+      "rule_id": "POL-09",
+      "name": "Dữ liệu bất thường chuyển nhân viên",
+      "description": "Dữ liệu thiếu, mâu thuẫn, trạng thái lạ hoặc tiền chưa đối chiếu; needs_review; không tạo hành động tự động",
+      "predicate": "payment_reconciled == False or order.status == 'unavailable' or data_conflict == True",
+      "outcome": "needs_review",
+      "action_eligibility": {
+        "cancel": "needs_review",
+        "refund": "needs_review"
+      }
+    },
+    {
+      "rule_id": "POL-10",
+      "name": "Chặn yêu cầu cạnh tranh",
+      "description": "Đã có yêu cầu hủy/hoàn đang hoạt động trên đơn; trả yêu cầu hiện có; không tạo yêu cầu cạnh tranh",
+      "predicate": "active_action_request_exists == True",
+      "outcome": "conflict_existing_request_active",
+      "action_eligibility": {
+        "cancel": "conflict_active_request",
+        "refund": "conflict_active_request"
+      }
+    },
+    {
+      "rule_id": "POL-11",
+      "name": "Chặn hoàn tiền lần hai",
+      "description": "Khoản hoàn mô phỏng toàn đơn đã thành công; trả kết quả hiện có; không hoàn lần hai",
+      "predicate": "simulated_refund_succeeded == True or total_refunded_centavos >= paid_total_centavos",
+      "outcome": "already_refunded",
+      "action_eligibility": {
+        "refund": "already_refunded"
+      }
+    }
+  ]
+}

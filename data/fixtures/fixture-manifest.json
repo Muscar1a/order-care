@@ -1,0 +1,119 @@
+{
+  "dataset_name": "Order Care Seed Fixtures",
+  "version": "1.0.0",
+  "description": "Tập dữ liệu kiểm thử cố định độc lập với Kaggle phục vụ chạy môi trường sạch",
+  "total_orders": 60,
+  "files": [
+    {
+      "filename": "orders.csv",
+      "rows": 60,
+      "columns": [
+        "order_id",
+        "customer_id",
+        "order_status",
+        "order_purchase_timestamp",
+        "order_approved_at",
+        "order_delivered_carrier_date",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "sha256": "0960f7a7e026feff9d4c1d6aee11ee2e760ed880b1064554be44a84d5485f62b",
+      "bytes": 8853
+    },
+    {
+      "filename": "order_items.csv",
+      "rows": 45,
+      "columns": [
+        "order_id",
+        "order_item_id",
+        "product_id",
+        "seller_id",
+        "shipping_limit_date",
+        "price_centavos",
+        "freight_value_centavos"
+      ],
+      "sha256": "b556a89dbba96118a61c3e7e11ef19b74a29db34b2640b63eb7efadbac4360ac",
+      "bytes": 6050
+    },
+    {
+      "filename": "order_payments.csv",
+      "rows": 63,
+      "columns": [
+        "order_id",
+        "payment_sequential",
+        "payment_type",
+        "payment_installments",
+        "payment_value_centavos"
+      ],
+      "sha256": "617a3849bb9fed69e0af8c053a109a5b5040bbbba7ba646c1201447bf0984470",
+      "bytes": 3481
+    },
+    {
+      "filename": "order_reviews.csv",
+      "rows": 58,
+      "columns": [
+        "review_id",
+        "order_id",
+        "review_score",
+        "review_comment_title",
+        "review_comment_message",
+        "review_creation_date",
+        "review_answer_timestamp"
+      ],
+      "sha256": "7717205a4da88f05867e526c049096be8262dbd2a71168f92d0e5d34781e6dd6",
+      "bytes": 9484
+    },
+    {
+      "filename": "customers.csv",
+      "rows": 60,
+      "columns": [
+        "customer_id",
+        "customer_unique_id",
+        "customer_zip_code_prefix",
+        "customer_city",
+        "customer_state"
+      ],
+      "sha256": "f60fbfa125342167d9d225d5a46fc59d0a53af4627ff803f4aa6e468c1235b68",
+      "bytes": 5383
+    },
+    {
+      "filename": "sellers.csv",
+      "rows": 40,
+      "columns": [
+        "seller_id",
+        "seller_zip_code_prefix",
+        "seller_city",
+        "seller_state"
+      ],
+      "sha256": "1e348978dca0200682608b9ec217bba1876df6d473d05e9ed5d31fcb63fd5f8f",
+      "bytes": 2232
+    },
+    {
+      "filename": "products.csv",
+      "rows": 39,
+      "columns": [
+        "product_id",
+        "product_category_name",
+        "product_name_lenght",
+        "product_description_lenght",
+        "product_photos_qty",
+        "product_weight_g",
+        "product_length_cm",
+        "product_height_cm",
+        "product_width_cm"
+      ],
+      "sha256": "3f2ea41f0a90a126a5c52d221e1759b6b99b427b3ad1a5ef0a712e2b06a89637",
+      "bytes": 2950
+    },
+    {
+      "filename": "categories.csv",
+      "rows": 18,
+      "columns": [
+        "product_category_name",
+        "product_category_name_english"
+      ],
+      "sha256": "50d017d6c5cac6851be2c61b851ee1dfc99a92a7cf60089918b4a6ee487ab9bb",
+      "bytes": 573
+    }
+  ]
+}

@@ -34,6 +34,7 @@ có thể gọi mô hình hoặc máy chủ đề xuất đạt tải nghiệm t
 | Phần | Lựa chọn | Lý do |
 | --- | --- | --- |
 | Ngôn ngữ máy chủ | Python 3.11 | Một ngôn ngữ cho dữ liệu, nghiệp vụ và tác tử |
+| Cài thư viện | uv đọc `requirements.txt` | Người dùng chọn uv; dùng môi trường `.venv` của dự án |
 | Nền tảng ứng dụng | FastAPI và Pydantic 2 | Người dùng chọn FastAPI; kiểm tra dữ liệu và mô tả API từ lược đồ có kiểu |
 | Giao diện | Mẫu trang Jinja2, CSS và JavaScript chuẩn; FastAPI phục vụ cùng nguồn | Phục vụ khách, nhân viên và người duyệt từ cùng ứng dụng |
 | Cơ sở dữ liệu | PostgreSQL 17, SQLAlchemy 2 và trình kết nối Psycopg 3 | Lưu nghiệp vụ bền vững; dùng ràng buộc, giao dịch và khóa dòng |

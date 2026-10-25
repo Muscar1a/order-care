@@ -1,0 +1,149 @@
+{
+  "total_sample_approvals": 12,
+  "sample_approvals": [
+    {
+      "case_id": "APP-CASE-01",
+      "order_id": "ord_app_01",
+      "action_type": "refund",
+      "amount_centavos": 14930,
+      "status": "pending_approval",
+      "version": 1,
+      "reason": "Giao trễ quá 7 ngày theo POL-04",
+      "approver_id": null,
+      "decision": null,
+      "decision_reason": null
+    },
+    {
+      "case_id": "APP-CASE-02",
+      "order_id": "ord_app_02",
+      "action_type": "refund",
+      "amount_centavos": 3584,
+      "status": "pending_approval",
+      "version": 1,
+      "reason": "Hoàn tiền đơn đã hủy theo POL-07",
+      "approver_id": null,
+      "decision": null,
+      "decision_reason": null
+    },
+    {
+      "case_id": "APP-CASE-03",
+      "order_id": "ord_app_03",
+      "action_type": "refund",
+      "amount_centavos": 28456,
+      "status": "pending_approval",
+      "version": 1,
+      "reason": "Giao trễ 10 ngày đơn giá trị cao",
+      "approver_id": null,
+      "decision": null,
+      "decision_reason": null
+    },
+    {
+      "case_id": "APP-CASE-04",
+      "order_id": "ord_app_04",
+      "action_type": "refund",
+      "amount_centavos": 23000,
+      "status": "approved",
+      "version": 1,
+      "reason": "Giao trễ 8 ngày; bưu cục không cập nhật thông tin",
+      "approver_id": "approver_1",
+      "decision": "approved",
+      "decision_reason": "Đủ điều kiện hoàn theo chính sách"
+    },
+    {
+      "case_id": "APP-CASE-05",
+      "order_id": "ord_app_05",
+      "action_type": "refund",
+      "amount_centavos": 14200,
+      "status": "executed",
+      "version": 1,
+      "reason": "Đơn đã hủy; hoàn tiền mô phỏng thành công",
+      "approver_id": "approver_1",
+      "decision": "approved",
+      "decision_reason": "Đã đối chiếu thanh toán thành công"
+    },
+    {
+      "case_id": "APP-CASE-06",
+      "order_id": "ord_app_06",
+      "action_type": "cancel",
+      "amount_centavos": 16400,
+      "status": "executed",
+      "version": 1,
+      "reason": "Hủy đơn trước vận chuyển và hoàn tiền tức thì",
+      "approver_id": "approver_1",
+      "decision": "approved",
+      "decision_reason": "Chưa xuất kho người bán"
+    },
+    {
+      "case_id": "APP-CASE-07",
+      "order_id": "ord_app_07",
+      "action_type": "refund",
+      "amount_centavos": 18200,
+      "status": "rejected",
+      "version": 1,
+      "reason": "Khách báo giao trễ nhưng bưu cục xác nhận đã giao sáng nay",
+      "approver_id": "approver_1",
+      "decision": "rejected",
+      "decision_reason": "Bưu cục xác nhận giao hàng thành công"
+    },
+    {
+      "case_id": "APP-CASE-08",
+      "order_id": "ord_app_08",
+      "action_type": "refund",
+      "amount_centavos": 9500,
+      "status": "rejected",
+      "version": 1,
+      "reason": "Nghi vấn tài khoản lạm dụng chính sách hoàn",
+      "approver_id": "approver_1",
+      "decision": "rejected",
+      "decision_reason": "Tài khoản có dấu hiệu vi phạm điều khoản"
+    },
+    {
+      "case_id": "APP-CASE-09",
+      "order_id": "ord_app_09",
+      "action_type": "cancel",
+      "amount_centavos": 7800,
+      "status": "rejected",
+      "version": 1,
+      "reason": "Kiện hàng đã đưa vào dây chuyền phân loại bưu cục",
+      "approver_id": "approver_1",
+      "decision": "rejected",
+      "decision_reason": "Không thể dừng kiện hàng trên băng chuyền"
+    },
+    {
+      "case_id": "APP-CASE-10",
+      "order_id": "ord_app_10",
+      "action_type": "refund",
+      "amount_centavos": 19800,
+      "status": "expired",
+      "version": 1,
+      "reason": "Quá 24 giờ chưa được xử lý bởi người duyệt",
+      "approver_id": null,
+      "decision": null,
+      "decision_reason": "Tự động hết hạn sau 24h"
+    },
+    {
+      "case_id": "APP-CASE-11",
+      "order_id": "ord_app_11",
+      "action_type": "refund",
+      "amount_centavos": 14500,
+      "status": "expired",
+      "version": 1,
+      "reason": "Khách không xác nhận trong vòng 15 phút",
+      "approver_id": null,
+      "decision": null,
+      "decision_reason": "Mã xác nhận hết hạn"
+    },
+    {
+      "case_id": "APP-CASE-12",
+      "order_id": "ord_app_12",
+      "action_type": "refund",
+      "amount_centavos": 21000,
+      "status": "conflict",
+      "version": 1,
+      "reason": "Xung đột phiên bản khi hai người duyệt cùng thao tác",
+      "approver_id": "approver_1",
+      "decision": "conflict",
+      "decision_reason": "Phiên bản đề nghị đã bị thay đổi"
+    }
+  ]
+}

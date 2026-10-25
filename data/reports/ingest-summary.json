@@ -1,0 +1,55 @@
+{
+  "dataset": "Brazilian E-Commerce Public Dataset by Olist",
+  "ingested_at": "2026-10-25T14:24:30.706874",
+  "db_path": "E:\\SideProject\\order-care\\data\\processed\\base_dataset.db",
+  "quarantine_csv_path": "E:\\SideProject\\order-care\\data\\quarantine\\quarantined_records.csv",
+  "tables": {
+    "categories": {
+      "input": 71,
+      "accepted": 71,
+      "quarantined": 0
+    },
+    "customers": {
+      "input": 99441,
+      "accepted": 99441,
+      "quarantined": 0
+    },
+    "sellers": {
+      "input": 3095,
+      "accepted": 3095,
+      "quarantined": 0
+    },
+    "products": {
+      "input": 32951,
+      "accepted": 32328,
+      "quarantined": 623
+    },
+    "orders": {
+      "input": 99441,
+      "accepted": 99441,
+      "quarantined": 0
+    },
+    "order_items": {
+      "input": 112650,
+      "accepted": 112650,
+      "quarantined": 0
+    },
+    "order_payments": {
+      "input": 103886,
+      "accepted": 103886,
+      "quarantined": 0
+    },
+    "order_reviews": {
+      "input": 99224,
+      "accepted": 99224,
+      "quarantined": 0
+    }
+  },
+  "total_input_rows": 550759,
+  "total_accepted_rows": 550136,
+  "total_quarantined_rows": 623,
+  "quarantine_codes_count": {
+    "ERR_NULL_CATEGORY": 610,
+    "ERR_UNKNOWN_CATEGORY": 13
+  }
+}
