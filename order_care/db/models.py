@@ -1,7 +1,6 @@
 """Mô hình dữ liệu SQLAlchemy 2 cho Order Care — M1-01."""
 
 from datetime import datetime, timezone
-from typing import Optional
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -47,9 +46,11 @@ class Principal(Base):
     principal_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    role: Mapped[str] = mapped_column(String(32), nullable=False)  # customer, support_agent, approver, operator
+    role: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # customer, support_agent, approver, operator
     full_name: Mapped[str] = mapped_column(String(128), nullable=False)
-    customer_id_mapping: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    customer_id_mapping: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -63,13 +64,17 @@ class UserSession(Base):
     __tablename__ = "user_sessions"
 
     session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    session_token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    session_token_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False
+    )
     principal_id: Mapped[str] = mapped_column(
         ForeignKey("principals.principal_id", ondelete="CASCADE"), nullable=False
     )
     csrf_token: Mapped[str] = mapped_column(String(64), nullable=False)
     is_revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    expires_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at_utc: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     created_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -88,11 +93,19 @@ class Order(Base):
     customer_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     order_status: Mapped[str] = mapped_column(String(32), nullable=False)
     order_purchase_timestamp: Mapped[str] = mapped_column(String(32), nullable=False)
-    order_approved_at: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
-    order_delivered_carrier_date: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
-    order_delivered_customer_date: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
-    order_estimated_delivery_date: Mapped[str] = mapped_column(String(32), nullable=False)
-    is_scenario_override: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    order_approved_at: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    order_delivered_carrier_date: Mapped[str | None] = mapped_column(
+        String(32), nullable=True
+    )
+    order_delivered_customer_date: Mapped[str | None] = mapped_column(
+        String(32), nullable=True
+    )
+    order_estimated_delivery_date: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )
+    is_scenario_override: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
 
     items: Mapped[list["OrderItem"]] = relationship(
         back_populates="order", cascade="all, delete-orphan"
@@ -138,10 +151,12 @@ class Scenario(Base):
     scenario_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     scenario_name: Mapped[str] = mapped_column(String(128), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
-    source_type: Mapped[str] = mapped_column(String(32), default="synthetic", nullable=False)
+    source_type: Mapped[str] = mapped_column(
+        String(32), default="synthetic", nullable=False
+    )
     generator_version: Mapped[str] = mapped_column(String(32), nullable=False)
     generator_seed: Mapped[int] = mapped_column(Integer, nullable=False)
-    base_order_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    base_order_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     business_time: Mapped[str] = mapped_column(String(32), nullable=False)
     modified_fields_json: Mapped[str] = mapped_column(Text, nullable=False)
     expected_flow: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -158,10 +173,10 @@ class Conversation(Base):
     principal_id: Mapped[str] = mapped_column(
         ForeignKey("principals.principal_id"), nullable=False, index=True
     )
-    selected_order_id: Mapped[Optional[str]] = mapped_column(
+    selected_order_id: Mapped[str | None] = mapped_column(
         ForeignKey("orders.order_id"), nullable=True
     )
-    scenario_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    scenario_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -183,7 +198,9 @@ class Message(Base):
         nullable=False,
         index=True,
     )
-    sender_role: Mapped[str] = mapped_column(String(32), nullable=False)  # customer, assistant, system
+    sender_role: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # customer, assistant, system
     sender_id: Mapped[str] = mapped_column(String(64), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     message_order: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -205,11 +222,15 @@ class SupportCase(Base):
     principal_id: Mapped[str] = mapped_column(
         ForeignKey("principals.principal_id"), nullable=False
     )
-    scenario_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
-    issue_type: Mapped[str] = mapped_column(String(64), nullable=False)  # late_delivery, defective_item, missing_item, etc.
+    scenario_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    issue_type: Mapped[str] = mapped_column(
+        String(64), nullable=False
+    )  # late_delivery, defective_item, missing_item, etc.
     source: Mapped[str] = mapped_column(String(32), nullable=False)
-    status: Mapped[str] = mapped_column(String(32), nullable=False)  # open, in_progress, resolved, closed_unresolved
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # open, in_progress, resolved, closed_unresolved
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -228,7 +249,9 @@ class SupportCase(Base):
             "issue_type",
             unique=True,
             postgresql_where=(
-                status.in_(["open", "in_progress", "waiting_customer", "waiting_approval"])
+                status.in_(
+                    ["open", "in_progress", "waiting_customer", "waiting_approval"]
+                )
             ),
         ),
     )
@@ -240,16 +263,26 @@ class ActionQuote(Base):
 
     quote_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     order_id: Mapped[str] = mapped_column(ForeignKey("orders.order_id"), nullable=False)
-    principal_id: Mapped[str] = mapped_column(ForeignKey("principals.principal_id"), nullable=False)
-    action_type: Mapped[str] = mapped_column(String(32), nullable=False)  # cancel, refund
+    principal_id: Mapped[str] = mapped_column(
+        ForeignKey("principals.principal_id"), nullable=False
+    )
+    action_type: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # cancel, refund
     amount_centavos: Mapped[int] = mapped_column(Integer, nullable=False)
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     policy_clause_id: Mapped[str] = mapped_column(String(64), nullable=False)
     policy_version: Mapped[str] = mapped_column(String(32), nullable=False)
     quote_hash: Mapped[str] = mapped_column(String(64), nullable=False)
-    confirmation_token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    expires_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    status: Mapped[str] = mapped_column(String(32), default="issued", nullable=False)  # issued, confirmed, expired, superseded
+    confirmation_token: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False
+    )
+    expires_at_utc: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    status: Mapped[str] = mapped_column(
+        String(32), default="issued", nullable=False
+    )  # issued, confirmed, expired, superseded
     created_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -269,17 +302,25 @@ class ActionRequest(Base):
     principal_id: Mapped[str] = mapped_column(
         ForeignKey("principals.principal_id"), nullable=False
     )
-    scenario_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
-    action_type: Mapped[str] = mapped_column(String(32), nullable=False)  # cancel, refund
+    scenario_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    action_type: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # cancel, refund
     amount_centavos: Mapped[int] = mapped_column(Integer, nullable=False)
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     policy_clause_id: Mapped[str] = mapped_column(String(64), nullable=False)
     policy_version: Mapped[str] = mapped_column(String(32), nullable=False)
-    quote_id: Mapped[str] = mapped_column(ForeignKey("action_quotes.quote_id"), nullable=False)
-    status: Mapped[str] = mapped_column(String(32), nullable=False)  # pending_approval, approved, rejected, expired, withdrawn, needs_reconfirmation
+    quote_id: Mapped[str] = mapped_column(
+        ForeignKey("action_quotes.quote_id"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # pending_approval, approved, rejected, expired, withdrawn, needs_reconfirmation
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    approval_expires_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    approval_expires_at_utc: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     created_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -291,7 +332,9 @@ class ActionRequest(Base):
     principal: Mapped["Principal"] = relationship()
     quote: Mapped["ActionQuote"] = relationship()
     decisions: Mapped[list["ApprovalDecision"]] = relationship(back_populates="request")
-    executions: Mapped[list["SimulatedExecution"]] = relationship(back_populates="request")
+    executions: Mapped[list["SimulatedExecution"]] = relationship(
+        back_populates="request"
+    )
 
     __table_args__ = (
         # Bất biến 2: Một đơn chỉ có một đề nghị nhạy cảm hoạt động tại cùng thời điểm
@@ -316,7 +359,9 @@ class ApprovalDecision(Base):
     approver_id: Mapped[str] = mapped_column(
         ForeignKey("principals.principal_id"), nullable=False
     )
-    decision: Mapped[str] = mapped_column(String(32), nullable=False)  # approved, rejected
+    decision: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # approved, rejected
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     decided_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
@@ -327,7 +372,9 @@ class ApprovalDecision(Base):
 
     __table_args__ = (
         # Bất biến 3: Mỗi phiên bản đề nghị chỉ có một quyết định duyệt có hiệu lực
-        UniqueConstraint("request_id", "request_version", name="uq_decision_per_request_version"),
+        UniqueConstraint(
+            "request_id", "request_version", name="uq_decision_per_request_version"
+        ),
     )
 
 
@@ -339,13 +386,19 @@ class SimulatedExecution(Base):
     request_id: Mapped[str] = mapped_column(
         ForeignKey("action_requests.request_id"), nullable=False
     )
-    idempotency_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
-    lease_owner: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
-    lease_expires_at_utc: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    idempotency_key: Mapped[str] = mapped_column(
+        String(128), unique=True, nullable=False
+    )
+    lease_owner: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lease_expires_at_utc: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    result_status: Mapped[str] = mapped_column(String(32), nullable=False)  # not_started, in_progress, simulated_succeeded, failed_retryable, failed_final
+    result_status: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # not_started, in_progress, simulated_succeeded, failed_retryable, failed_final
     amount_centavos: Mapped[int] = mapped_column(Integer, nullable=False)
-    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     executed_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -359,8 +412,12 @@ class PolicyRelease(Base):
 
     release_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     version: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
-    effective_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    effective_to: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    effective_from: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    effective_to: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
@@ -372,8 +429,12 @@ class PolicyRelease(Base):
 class PolicyClause(Base):
     __tablename__ = "policy_clauses"
 
-    clause_pk: Mapped[str] = mapped_column(String(128), primary_key=True)  # {version}_{clause_id}_{language}
-    release_id: Mapped[str] = mapped_column(ForeignKey("policy_releases.release_id"), nullable=False)
+    clause_pk: Mapped[str] = mapped_column(
+        String(128), primary_key=True
+    )  # {version}_{clause_id}_{language}
+    release_id: Mapped[str] = mapped_column(
+        ForeignKey("policy_releases.release_id"), nullable=False
+    )
     clause_id: Mapped[str] = mapped_column(String(64), nullable=False)
     rule_id: Mapped[str] = mapped_column(String(64), nullable=False)
     topic: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -385,7 +446,9 @@ class PolicyClause(Base):
     release: Mapped["PolicyRelease"] = relationship(back_populates="clauses")
 
     __table_args__ = (
-        UniqueConstraint("release_id", "clause_id", "language", name="uq_clause_version_lang"),
+        UniqueConstraint(
+            "release_id", "clause_id", "language", name="uq_clause_version_lang"
+        ),
     )
 
 
@@ -400,8 +463,8 @@ class AuditEvent(Base):
     action: Mapped[str] = mapped_column(String(64), nullable=False)
     target_type: Mapped[str] = mapped_column(String(64), nullable=False)
     target_id: Mapped[str] = mapped_column(String(64), nullable=False)
-    before_state_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    after_state_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    before_state_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    after_state_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -421,12 +484,14 @@ class AgentRun(Base):
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     tokens_input: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     tokens_output: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    cost_estimate_usd: Mapped[str] = mapped_column(String(32), default="0.0", nullable=False)
-    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    cost_estimate_usd: Mapped[str] = mapped_column(
+        String(32), default="0.0", nullable=False
+    )
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
-    finished_at_utc: Mapped[Optional[datetime]] = mapped_column(
+    finished_at_utc: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
 
@@ -437,7 +502,9 @@ class IdempotencyRecord(Base):
 
     record_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     principal_id: Mapped[str] = mapped_column(String(64), nullable=False)
-    scope: Mapped[str] = mapped_column(String(64), nullable=False)  # messages, confirmations, decisions, retries
+    scope: Mapped[str] = mapped_column(
+        String(64), nullable=False
+    )  # messages, confirmations, decisions, retries
     idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
     request_payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     response_status_code: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -447,5 +514,7 @@ class IdempotencyRecord(Base):
     )
 
     __table_args__ = (
-        UniqueConstraint("principal_id", "scope", "idempotency_key", name="uq_idempotency_scope_key"),
+        UniqueConstraint(
+            "principal_id", "scope", "idempotency_key", name="uq_idempotency_scope_key"
+        ),
     )

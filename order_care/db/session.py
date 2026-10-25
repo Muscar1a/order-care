@@ -1,11 +1,12 @@
 """Quản lý kết nối AsyncSession cho SQLAlchemy — M1-01."""
 
+import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-import sys
 
 if sys.platform == "win32":
     import asyncio
+
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 from sqlalchemy.ext.asyncio import (
@@ -44,6 +45,5 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
 @asynccontextmanager
 async def transaction_scope() -> AsyncGenerator[AsyncSession, None]:
     """Context manager chạy giao dịch nghiệp vụ có tự động rollback nếu lỗi."""
-    async with async_session_factory() as session:
-        async with session.begin():
-            yield session
+    async with async_session_factory() as session, session.begin():
+        yield session

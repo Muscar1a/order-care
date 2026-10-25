@@ -253,45 +253,61 @@ def generate_corpus(policies_dir: Path = POLICIES_DIR):
         title_en = doc["title_en"]
 
         # Tài liệu tiếng Việt
-        vi_lines = [f"# {title_vi}", "", f"Mã tài liệu: `{doc_id}` | Phiên bản: `DEMO-1.0`", ""]
+        vi_lines = [
+            f"# {title_vi}",
+            "",
+            f"Mã tài liệu: `{doc_id}` | Phiên bản: `DEMO-1.0`",
+            "",
+        ]
         # Tài liệu tiếng Anh
-        en_lines = [f"# {title_en}", "", f"Document ID: `{doc_id}` | Version: `DEMO-1.0`", ""]
+        en_lines = [
+            f"# {title_en}",
+            "",
+            f"Document ID: `{doc_id}` | Version: `DEMO-1.0`",
+            "",
+        ]
 
         for c in doc["clauses"]:
             cid = c["clause_id"]
             hash_vi = compute_sha256(c["text_vi"])
             hash_en = compute_sha256(c["text_en"])
 
-            corpus_clauses.append({
-                "document_id": doc_id,
-                "clause_id": cid,
-                "title_vi": c["title_vi"],
-                "title_en": c["title_en"],
-                "rule_ref": c["rule_ref"],
-                "policy_version": "DEMO-1.0",
-                "effective_from": rules["effective_from"],
-                "effective_to": rules["effective_to"],
-                "text_vi": c["text_vi"],
-                "text_en": c["text_en"],
-                "sha256_vi": hash_vi,
-                "sha256_en": hash_en,
-            })
+            corpus_clauses.append(
+                {
+                    "document_id": doc_id,
+                    "clause_id": cid,
+                    "title_vi": c["title_vi"],
+                    "title_en": c["title_en"],
+                    "rule_ref": c["rule_ref"],
+                    "policy_version": "DEMO-1.0",
+                    "effective_from": rules["effective_from"],
+                    "effective_to": rules["effective_to"],
+                    "text_vi": c["text_vi"],
+                    "text_en": c["text_en"],
+                    "sha256_vi": hash_vi,
+                    "sha256_en": hash_en,
+                }
+            )
 
-            vi_lines.extend([
-                f"## {c['title_vi']} (`{cid}`)",
-                f"Quy tắc tham chiếu: `{c['rule_ref']}` | Băm SHA-256: `{hash_vi}`",
-                "",
-                c["text_vi"],
-                "",
-            ])
+            vi_lines.extend(
+                [
+                    f"## {c['title_vi']} (`{cid}`)",
+                    f"Quy tắc tham chiếu: `{c['rule_ref']}` | Băm SHA-256: `{hash_vi}`",
+                    "",
+                    c["text_vi"],
+                    "",
+                ]
+            )
 
-            en_lines.extend([
-                f"## {c['title_en']} (`{cid}`)",
-                f"Rule reference: `{c['rule_ref']}` | SHA-256 hash: `{hash_en}`",
-                "",
-                c["text_en"],
-                "",
-            ])
+            en_lines.extend(
+                [
+                    f"## {c['title_en']} (`{cid}`)",
+                    f"Rule reference: `{c['rule_ref']}` | SHA-256 hash: `{hash_en}`",
+                    "",
+                    c["text_en"],
+                    "",
+                ]
+            )
 
         (vi_dir / f"{doc_id}.md").write_text("\n".join(vi_lines), encoding="utf-8")
         (en_dir / f"{doc_id}.md").write_text("\n".join(en_lines), encoding="utf-8")

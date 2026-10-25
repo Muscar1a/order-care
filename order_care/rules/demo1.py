@@ -7,12 +7,9 @@ import json
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from order_care.core.time_context import (
-    is_approval_expired,
-    is_confirmation_expired,
-    is_order_late_local,
     overdue_days,
     parse_datetime_flexible,
 )
@@ -47,11 +44,11 @@ class Demo1Engine:
 
     def evaluate_action_eligibility(
         self,
-        order: Dict[str, Any],
+        order: dict[str, Any],
         action_type: str,  # 'cancel' hoặc 'refund'
         business_time: datetime,
-        requester_customer_id: Optional[str] = None,
-        dispute_type: Optional[str] = None,
+        requester_customer_id: str | None = None,
+        dispute_type: str | None = None,
         has_active_request: bool = False,
         total_refunded_centavos: int = 0,
         money_matched: bool = True,
@@ -60,7 +57,10 @@ class Demo1Engine:
         order_customer_id = order.get("customer_id")
 
         # POL-01: Quyền truy cập
-        if requester_customer_id is not None and requester_customer_id != order_customer_id:
+        if (
+            requester_customer_id is not None
+            and requester_customer_id != order_customer_id
+        ):
             return ActionEligibilityResult(
                 status="access_denied",
                 rule_id="POL-01",
@@ -102,9 +102,23 @@ class Demo1Engine:
 
         # POL-09: Dữ liệu bất thường, thiếu dòng hàng hoặc sai lệch tiền
         status = order.get("order_status")
-        if (not valid_amount or not money_matched or not order.get("money_matched", True)
-                or order.get("items_count") == 0 or order.get("payments_count") == 0
-                or status not in {"created", "approved", "invoiced", "processing", "shipped", "delivered", "canceled"}):
+        if (
+            not valid_amount
+            or not money_matched
+            or not order.get("money_matched", True)
+            or order.get("items_count") == 0
+            or order.get("payments_count") == 0
+            or status
+            not in {
+                "created",
+                "approved",
+                "invoiced",
+                "processing",
+                "shipped",
+                "delivered",
+                "canceled",
+            }
+        ):
             return ActionEligibilityResult(
                 status="needs_review",
                 rule_id="POL-09",
@@ -129,8 +143,12 @@ class Demo1Engine:
                 policy_clause_id="RET-01",
             )
 
-        carrier_date = parse_datetime_flexible(order.get("order_delivered_carrier_date"))
-        delivered_date = parse_datetime_flexible(order.get("order_delivered_customer_date"))
+        carrier_date = parse_datetime_flexible(
+            order.get("order_delivered_carrier_date")
+        )
+        delivered_date = parse_datetime_flexible(
+            order.get("order_delivered_customer_date")
+        )
         est_date = parse_datetime_flexible(order.get("order_estimated_delivery_date"))
 
         # LUỒNG HỦY ĐƠN (CANCEL)
