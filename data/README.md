@@ -80,7 +80,7 @@ không ghép tổng tiền đã biến đổi với dòng hàng hoặc thanh to�
 Chính sách DEMO-1 áp dụng cho ngày nghiệp vụ 2016–2018. Phiên, xác nhận và
 duyệt dùng giờ máy chủ UTC riêng.
 
-[Hướng dẫn khởi tạo](../README.md) có lệnh chạy không cần Olist raw.
+[Hướng dẫn khởi tạo](../docs/m0-setup.md) có lệnh chạy không cần Olist raw.
 Các lệnh sinh dữ liệu thay bản mẫu trong `processed/`, `demo/` và `policies/`.
 Bộ ca đánh giá giữ dữ liệu đầu riêng theo từng ca; nó không phụ thuộc ID trong
 60 đơn fixtures. Bản khóa nghiệm thu chỉ đổi qua `--relock` sau kiểm tra thay

@@ -1,80 +1,32 @@
 # Order Care
 
-Order Care là dự án trợ lý hỗ trợ đơn hàng qua hội thoại, có nguồn chính sách
-và người duyệt thao tác hủy hoặc hoàn tiền. Bản đầu dùng Olist cho nghiên cứu
-phi thương mại. Mọi giao dịch tiền đều mô phỏng.
+Order Care là dự án xây dựng trợ lý hỗ trợ khách hàng về đơn hàng thương mại
+điện tử bằng trí tuệ nhân tạo. Trợ lý hướng tới việc giúp khách tra cứu đơn,
+hỏi chính sách, báo giao trễ, yêu cầu hủy và đề nghị hoàn tiền qua hội thoại.
 
-## Trạng thái hiện tại
+## Mục tiêu
 
-M0 cung cấp dữ liệu nhập, chính sách DEMO-1, tài khoản mẫu, 43 tình huống,
-12 hồ sơ mẫu và đặc tả ca đánh giá. Chưa có ứng dụng, API, tác tử hoặc giao
-diện. Các phần này thuộc M1–M4 trong [danh sách kiểm tra](docs/checklist.md).
+Dự án kết hợp mô hình ngôn ngữ, truy xuất chính sách có nguồn và công cụ đọc
+dữ liệu đơn hàng. Các quy tắc phía máy chủ xác định quyền truy cập, điều kiện
+hủy và số tiền có thể hoàn. Khách xác nhận đề nghị cụ thể; con người duyệt
+mọi thao tác hủy hoặc hoàn tiền trước khi thực thi mô phỏng.
 
-SQLite hiện lưu dữ liệu chuẩn bị cho M0. Thiết kế ứng dụng từ M1 dùng
-PostgreSQL theo [thiết kế kỹ thuật](docs/technical-design.md).
+Mục tiêu là đánh giá khả năng giải quyết yêu cầu hỗ trợ bằng hội thoại có
+căn cứ, có kiểm soát quyền và có kết quả nghiệp vụ kiểm tra được.
 
-## Khởi tạo M0 bằng dữ liệu cố định
+## Phạm vi chức năng
 
-Yêu cầu Python 3.11 và uv. Chạy từ thư mục dự án trên PowerShell:
+- Tra cứu trạng thái đơn, mặt hàng, thanh toán và mốc giao hàng.
+- Giải thích chính sách theo đúng điều khoản và phiên bản.
+- Tiếp nhận báo giao trễ, yêu cầu hủy và đề nghị hoàn tiền toàn đơn.
+- Chuyển nhân viên các ca thiếu dữ liệu hoặc cần xác minh.
+- Lưu lịch sử xử lý, nguồn thông tin, quyết định duyệt và kết quả mô phỏng.
 
-```powershell
-uv venv --python 3.11
-uv pip install -r requirements.txt
-.\.venv\Scripts\python.exe -X utf8 scripts/init_fixtures.py
-.\.venv\Scripts\python.exe -X utf8 scripts/build_evaluation_sets.py
-.\.venv\Scripts\python.exe -X utf8 scripts/verify_dataset_split.py
-.\.venv\Scripts\python.exe -m pytest -q
-```
+## Dữ liệu và mục đích sử dụng
 
-Các lệnh không cần Kaggle, Olist raw hoặc khóa mô hình. Lệnh khởi tạo tạo
-`data/processed/fixtures_dataset.db`, `data/processed/order_care_demo.db`,
-chính sách và tài khoản mẫu. Chạy lại lệnh này thay dữ liệu mẫu đã sinh.
-Kiểm thử có thao tác ghi dùng thư mục tạm. Kiểm thử tích hợp Olist bỏ qua
-nếu thiếu dữ liệu nguồn hoặc bản nhập; pytest báo rõ số ca bỏ qua.
+Dự án dùng dữ liệu thương mại điện tử Brazil của Olist cho đơn hàng,
+thanh toán và giao hàng. Chính sách cửa hàng, tài khoản, hội thoại và hồ sơ
+duyệt là dữ liệu tổng hợp do dự án tạo.
 
-Tài khoản gồm `customer_1` đến `customer_4`, `agent_1`, `approver_1` và
-`operator_1`. Mật khẩu mẫu nằm trong `data/demo/accounts.json`. Đây là dữ
-liệu chuẩn bị; chưa có màn hình đăng nhập hoặc phiên xác thực.
-
-## Nhập lại Olist
-
-Cung cấp đủ tệp gốc theo `data/olist-manifest.json` trước khi chạy:
-
-```powershell
-.\.venv\Scripts\python.exe -X utf8 scripts/ingest_dataset.py
-```
-
-Lệnh kiểm tra mã băm nguồn, tạo bản nhập tạm và cách ly dòng lỗi. Dòng hàng
-tham chiếu sản phẩm bị cách ly cũng vào cách ly. Bản nhập lỗi không thay cơ
-sở dữ liệu cũ. Báo cáo nằm tại `data/reports/ingest-summary.json`.
-
-Lệnh `scripts/export_fixtures.py` trích lại 60 đơn từ bản nhập hợp lệ.
-Chỉ chạy khi chủ động cập nhật fixtures; sau đó chạy lại lệnh khởi tạo M0.
-
-## Bộ ca đánh giá
-
-Bộ phát triển có 105 ca, gồm 20 ca nhanh. Bộ nghiệm thu có 200 ca với 140 ca
-Việt và 60 ca Anh. Mỗi ca có dữ liệu đầu riêng, bước khách/người duyệt, lỗi
-giả lập và kết quả mong đợi. M0 kiểm tra đặc tả; chưa chạy tác tử hoặc ứng dụng.
-
-Lệnh sinh giữ nguyên bản khóa nếu nội dung không đổi. Khi chủ động sửa đặc
-tả nghiệm thu, kiểm tra diff trước khi khóa lại:
-
-```powershell
-.\.venv\Scripts\python.exe -X utf8 scripts/build_evaluation_sets.py --relock
-```
-
-Không sửa đáp án chỉ để khớp kết quả ứng dụng. [Hợp đồng bộ ca](docs/evaluation-data.md)
-giải thích cấu trúc và cách phân tách.
-
-## Tài liệu dự án
-
-- [Mô tả dự án](docs/brief.md).
-- [Yêu cầu sản phẩm](docs/prd.md).
-- [Tiến độ và bằng chứng](docs/checklist.md).
-- [Thiết kế kỹ thuật](docs/technical-design.md).
-- [Nguồn và cấu trúc dữ liệu](data/README.md).
-- [Nghiên cứu dữ liệu](docs/data-research.md).
-
-Olist dùng giấy phép CC BY-NC-SA 4.0 theo bản kê nguồn.
-`data/raw/` không thuộc phần mã được công bố.
+Repo phục vụ nghiên cứu và trình diễn phi thương mại. Các thao tác tài chính
+đều mô phỏng; dự án không thực hiện giao dịch hoàn tiền thật.

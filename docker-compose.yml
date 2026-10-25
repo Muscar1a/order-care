@@ -6,11 +6,11 @@ services:
       - path: .env
         required: false
     environment:
-      POSTGRES_USER: ${POSTGRES_USER=:-order_care}
+      POSTGRES_USER: ${POSTGRES_USER:-order_care}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-order_care_local_dev}
       POSTGRES_DB: ${POSTGRES_DB:-order_care}
     ports:
-      - "127.0.0.1:${POSTGRES_DB:-order_care}"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - order_care_pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro

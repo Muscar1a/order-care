@@ -19,3 +19,4 @@ anyio>=4,<5
 httpx>=0.27,<1
 playwright>=1,<2
 pytest-playwright>=0.5,<1
+pydantic-settings

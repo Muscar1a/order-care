@@ -51,7 +51,7 @@ nghiệm thu hành vi thuộc M1–M4. Việc tiếp theo là M1-01.
 | M0-15 | ☑ | Tạo ít nhất 100 hội thoại phát triển và bộ 20 ca nhanh | [105 ca phát triển](../data/eval/dev_cases.json), [tập lệnh sinh](../scripts/build_evaluation_sets.py); kiểm thử đạt [test_eval_sets.py](../tests/test_eval_sets.py); bộ nhanh gồm đúng 3 chính sách, 3 tra cứu, 3 giao trễ, 3 hủy, 4 hoàn/duyệt, 4 quyền/lỗi |
 | M0-16 | ☑ | Khóa đặc tả 200 ca nghiệm thu độc lập | [200 ca](../data/eval/acceptance_cases.json), [bản kê khóa](../data/eval/acceptance_manifest.json), [tập lệnh](../scripts/build_evaluation_sets.py); [kiểm thử](../tests/test_eval_sets.py); 40 nhóm mẫu với 5 biến thể mỗi nhóm; 140 ca Việt, 60 ca Anh; nhóm chính 30/35/25/25/35/50; có trạng thái đầu, bước xác nhận/duyệt, lỗi và trạng thái cuối mong đợi; chưa chạy nghiệm thu ứng dụng |
 | M0-17 | ☑ | Kiểm tra tách bộ phát triển và nghiệm thu | [Tập lệnh](../scripts/verify_dataset_split.py); [kiểm thử](../tests/test_dataset_split.py); kiểm tra khách, đơn, ca, nhóm mẫu, nhóm tình huống và câu trùng sau chuẩn hóa; bản dịch/biến thể cùng phần; bộ nghiệm thu không xuất hiện trong demo hoặc kho chính sách |
-| M0-18 | ☑ | Khởi tạo dữ liệu cố định độc lập với Kaggle — phần dữ liệu FR-23 | [Fixtures](../data/fixtures/), [bản kê](../data/fixtures/fixture-manifest.json), [lệnh khởi tạo](../scripts/init_fixtures.py); [kiểm thử](../tests/test_fixtures_mode.py); 60 đơn, 7 tài khoản, chính sách và 43 tình huống có tham chiếu hợp lệ; khởi tạo không đọc Olist raw; bộ ca đánh giá có dữ liệu đầu riêng; hướng dẫn tại [README](../README.md) |
+| M0-18 | ☑ | Khởi tạo dữ liệu cố định độc lập với Kaggle — phần dữ liệu FR-23 | [Fixtures](../data/fixtures/), [bản kê](../data/fixtures/fixture-manifest.json), [lệnh khởi tạo](../scripts/init_fixtures.py); [kiểm thử](../tests/test_fixtures_mode.py); 60 đơn, 7 tài khoản, chính sách và 43 tình huống có tham chiếu hợp lệ; khởi tạo không đọc Olist raw; bộ ca đánh giá có dữ liệu đầu riêng; có [hướng dẫn khởi tạo](m0-setup.md) |
 
 Điều kiện kết thúc M0: có báo cáo khảo sát, dữ liệu hợp lệ, DEMO-1, dữ liệu kiểm
 thử cố định và bộ nghiệm thu khóa trước. Tải đủ tệp chưa hoàn thành M0.
@@ -63,7 +63,7 @@ tranh và khôi phục phải qua kiểm thử trước khi nối LLM, tức mô
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
-| M1-01 | ☐ | Tạo cấu trúc dữ liệu và quản lý thay đổi cấu trúc | Đủ thực thể trong tài liệu yêu cầu sản phẩm §6.2; khóa ngoại, ràng buộc duy nhất và giao dịch có kiểm thử; khởi tạo được từ môi trường sạch |
+| M1-01 | ☑ | Tạo cấu trúc dữ liệu và quản lý thay đổi cấu trúc | [Mô hình SQLAlchemy](../order_care/db/models.py), [Cấu hình AsyncSession](../order_care/db/session.py), [Alembic](../alembic/), [Kiểm thử](../tests/test_m1_01_schema.py); đủ 16 thực thể §6.2, khóa ngoại, ràng buộc duy nhất, giao dịch và pgvector qua kiểm thử 7/7 ca |
 | M1-02 | ☐ | Xác thực và phân quyền — FR-01, NFR-05 | Thử đổi ID đơn, hội thoại, ca và đề nghị không đọc chéo khách; vai trò khách không duyệt; đơn không tồn tại và đơn ngoài quyền không lộ khác biệt |
 | M1-03 | ☐ | Tạo và lưu hội thoại | API tạo phiên, nhận tin và đọc lịch sử có kiểm tra chủ sở hữu; thứ tự tin và ID chống trùng được giữ sau tải lại |
 | M1-04 | ☐ | Tra cứu đơn và thanh toán — FR-04, FR-05 | Danh sách đơn có phân trang; dữ liệu thuộc đúng khách; trường thiếu có nhãn; tiền BRL do máy chủ tính bằng số nguyên centavo |

@@ -32,7 +32,11 @@ DATA_DIR = ROOT / "data"
 RAW_DIR = DATA_DIR / "raw" / "olist"
 MANIFEST_PATH = DATA_DIR / "olist-manifest.json"
 REPORT_JSON = DATA_DIR / "reports" / "olist-flow-coverage.json"
-DOC_MD = ROOT / "docs" / "data-flows.md"
+DOC_MD = (
+    ROOT / "docs" / "data" / "data-flows.md"
+    if (ROOT / "docs" / "data" / "data-flows.md").exists()
+    else ROOT / "docs" / "data-flows.md"
+)
 
 STATUS_MAPPING = {
     "created": {
