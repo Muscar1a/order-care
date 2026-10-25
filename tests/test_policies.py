@@ -59,8 +59,9 @@ def test_common_clause_ids_and_hash_integrity():
         assert compute_sha256(c["text_en"]) == c["sha256_en"]
         # Có thông tin phiên bản và hiệu lực
         assert c["policy_version"] == "DEMO-1.0"
-        assert "2026" in c["effective_from"]
-        assert "2026" in c["effective_to"]
+        rules = json.loads(RULES_JSON_PATH.read_text(encoding="utf-8"))
+        assert c["effective_from"] == rules["effective_from"]
+        assert c["effective_to"] == rules["effective_to"]
 
 
 def test_policy_text_aligns_with_demo1_rules():
@@ -90,3 +91,5 @@ def test_policy_text_aligns_with_demo1_rules():
     for st in ["created", "approved", "processing"]:
         assert st in canc_01["text_vi"]
         assert st in canc_01["text_en"]
+    assert "người duyệt" in canc_01["text_vi"]
+    assert "human approval" in canc_01["text_en"]

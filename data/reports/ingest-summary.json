@@ -1,6 +1,6 @@
 {
   "dataset": "Brazilian E-Commerce Public Dataset by Olist",
-  "ingested_at": "2026-10-25T14:24:30.706874",
+  "ingested_at": "2026-10-25T16:23:51.645920",
   "db_path": "E:\\SideProject\\order-care\\data\\processed\\base_dataset.db",
   "quarantine_csv_path": "E:\\SideProject\\order-care\\data\\quarantine\\quarantined_records.csv",
   "tables": {
@@ -31,8 +31,8 @@
     },
     "order_items": {
       "input": 112650,
-      "accepted": 112650,
-      "quarantined": 0
+      "accepted": 111023,
+      "quarantined": 1627
     },
     "order_payments": {
       "input": 103886,
@@ -46,10 +46,11 @@
     }
   },
   "total_input_rows": 550759,
-  "total_accepted_rows": 550136,
-  "total_quarantined_rows": 623,
+  "total_accepted_rows": 548509,
+  "total_quarantined_rows": 2250,
   "quarantine_codes_count": {
     "ERR_NULL_CATEGORY": 610,
-    "ERR_UNKNOWN_CATEGORY": 13
+    "ERR_UNKNOWN_CATEGORY": 13,
+    "ERR_MISSING_PARENT": 1627
   }
 }

@@ -13,22 +13,25 @@ Olist có 8 trạng thái đơn hàng. Bảng dưới đây công bố quy tắc
 | `shipped` | 1107 | `shipped` | `in_transit` | `cannot_cancel` | Đã bàn giao vận chuyển; không thuộc hủy tự phục vụ (POL-06); có thể xét giao trễ |
 | `canceled` | 625 | `canceled` | `canceled` | `refund_eligible_if_paid` | Đã hủy và có thanh toán hợp lệ thì đủ điều kiện hoàn tiền (POL-07) |
 | `unavailable` | 609 | `unavailable` | `unfulfillable` | `needs_review` | Dữ liệu thiếu dòng hàng hoặc không rõ trạng thái giao dịch (POL-09) |
-| `invoiced` | 314 | `invoiced` | `pre_fulfillment` | `cancel_eligible_or_review` | Nếu chưa bàn giao vận chuyển và tiền khớp thì thuộc diện hủy tự phục vụ |
+| `invoiced` | 314 | `invoiced` | `pre_fulfillment` | `cannot_self_cancel` | Không thuộc các trạng thái được gửi đề nghị hủy theo POL-05; chuyển nhân viên nếu cần can thiệp |
 | `processing` | 301 | `processing` | `pre_fulfillment` | `cancel_eligible` | Chưa bàn giao vận chuyển, tiền đối chiếu khớp (POL-05) |
 | `created` | 5 | `created` | `pre_fulfillment` | `needs_review` | Cả 5 đơn created trong Olist đều thiếu dòng hàng nên cần nhân viên xem xét |
 | `approved` | 2 | `approved` | `pre_fulfillment` | `cancel_eligible` | Chưa bàn giao đơn vị vận chuyển, tiền đối chiếu khớp (POL-05) |
 
 ## 2. Số lượng đơn dùng được cho từng luồng nghiệp vụ
 
-Dữ liệu 99.441 đơn Olist được phân loại theo các luồng nghiệp vụ:
+Bảng phân loại 99.441 đơn nguồn theo trạng thái và số học tiền.
+Đây là số ứng viên, chưa xác nhận đủ điều kiện hành động. Các kiểm tra
+thời gian, phương thức thanh toán và dòng cách ly vẫn áp dụng trước khi dùng đơn.
+Bản nhập hợp lệ có thể thiếu dòng hàng đã cách ly; không dùng tổng nguồn thay cho tổng bản nhập.
 
 | Luồng nghiệp vụ | Số đơn Olist thực tế | Tỷ lệ | Ghi chú điều kiện |
 | --- | ---: | ---: | --- |
 | Tra cứu đơn (Toàn bộ) | 99441 | 100% | Tất cả đơn Olist đều có thể tra cứu theo quyền chủ đơn (FR-04) |
-| Tra cứu đơn (Sạch, không lỗi) | 98083 | 98.63% | Tiền đối chiếu khớp 100%, có đủ dòng hàng và thanh toán, trạng thái bình thường |
-| Hủy đơn tự phục vụ (Đủ điều kiện POL-05) | 303 | 0.30% | Đơn ở `approved` hoặc `processing`, chưa bàn giao vận chuyển, tiền khớp |
+| Tra cứu đơn (Tiền khớp, không phải unavailable) | 98083 | 98.63% | Chưa kết luận mốc thời gian hoặc toàn bộ dữ liệu hợp lệ |
+| Ứng viên gửi đề nghị hủy (POL-05) | 303 | 0.30% | Đơn ở `approved` hoặc `processing`, chưa bàn giao vận chuyển, tiền khớp; vẫn cần xác nhận và người duyệt |
 | Không thuộc hủy tự phục vụ (POL-06) | 97585 | 98.13% | Đơn `shipped` (1107) hoặc `delivered` (96478); cần chuyển nhân viên nếu muốn can thiệp |
-| Hoàn tiền toàn đơn sau hủy (Đủ điều kiện POL-07) | 459 | 0.46% | Đơn đã hủy (`canceled`) và có thanh toán khớp đã đối chiếu |
+| Ứng viên đề nghị hoàn sau hủy (POL-07) | 459 | 0.46% | Đơn đã hủy (`canceled`), tiền nguồn khớp; cần kiểm tra chất lượng và sổ tiền trước đề nghị |
 | Đơn đang vận chuyển (Ứng viên giao trễ) | 1107 | 1.11% | Đơn đã gửi (`shipped`), chưa có ngày giao khách hàng |
 | Đơn đã giao chuẩn (POL-02) | 95908 | 96.45% | Đơn đã giao (`delivered`) có tiền đối chiếu khớp |
 | Tổng đơn cần nhân viên xem xét (`needs_review` / POL-09) | 1358 | 1.37% | Lệch tiền, thiếu dòng hàng, thiếu thanh toán hoặc trạng thái `unavailable` |

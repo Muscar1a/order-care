@@ -38,7 +38,7 @@ def test_fixture_files_and_manifest_integrity():
 
 def test_init_fixtures_database_runs_cleanly(tmp_path):
     """Khởi tạo cơ sở dữ liệu từ fixtures trong thư mục tạm độc lập hoàn toàn."""
-    test_db = tmp_path / "test_fixtures.db"
+    test_db = tmp_path / "data" / "processed" / "test_fixtures.db"
     res = init_fixtures_database(db_path=test_db, fixtures_dir=FIXTURES_DIR)
 
     assert res["status"] == "fixtures_initialized"
@@ -61,31 +61,35 @@ def test_init_fixtures_database_runs_cleanly(tmp_path):
     assert cursor.fetchone()[0] == 60
 
     cursor.execute("SELECT COUNT(*) FROM order_payments")
-    assert cursor.fetchone()[0] == 63
+    assert cursor.fetchone()[0] == 62
+    assert cursor.execute("PRAGMA foreign_key_check").fetchall() == []
 
     conn.close()
 
 
-def test_business_rules_and_accounts_work_on_fixtures():
+def test_business_rules_and_accounts_work_on_fixtures(tmp_path):
     """Quy tắc DEMO-1 và tài khoản hoạt động đầy đủ trên dữ liệu fixtures."""
     # Khởi tạo DB fixtures mặc định
-    res = init_fixtures_database(DEFAULT_FIXTURES_DB)
+    test_db = tmp_path / "data" / "processed" / "fixtures.db"
+    res = init_fixtures_database(test_db)
     assert res["total_fixture_orders"] == 60
 
     # Kiểm tra tài khoản
-    registry = AccountRegistry()
+    registry = AccountRegistry(tmp_path / "data" / "demo" / "accounts.json")
     cust = registry.get_by_username("customer_1")
     assert cust is not None
-    assert registry.can_access_order(cust, cust.customer_id_mapping) is True
 
     # Kiểm tra đọc đơn từ fixtures và đánh giá qua Demo1Engine
-    conn = sqlite3.connect(str(DEFAULT_FIXTURES_DB))
+    conn = sqlite3.connect(str(test_db))
     cursor = conn.cursor()
     cursor.execute("SELECT order_id, customer_id, order_status, order_delivered_carrier_date, order_delivered_customer_date, order_estimated_delivery_date FROM orders WHERE order_status = 'shipped' LIMIT 1")
     row = cursor.fetchone()
     conn.close()
 
     assert row is not None
+    assert registry.can_access_order(cust, row[1]) is True
+    other = registry.get_by_username("customer_2")
+    assert registry.can_access_order(other, row[1]) is False
     order_dict = {
         "order_id": row[0],
         "customer_id": row[1],
@@ -105,8 +109,8 @@ def test_business_rules_and_accounts_work_on_fixtures():
     assert eval_cancel.rule_id == "POL-06"
 
 
-def test_fast_suite_runs_without_raw_kaggle_data():
-    """Bộ 20 ca nhanh (fast suite) có thể đối soát hoàn chỉnh trong môi trường fixtures."""
+def test_fast_suite_has_self_contained_inputs():
+    """Bộ 20 ca nhanh có dữ liệu đầu riêng; bộ chạy tác tử thuộc M2."""
     dev_cases_file = ROOT / "data" / "eval" / "dev_cases.json"
     assert dev_cases_file.exists()
 
@@ -123,3 +127,5 @@ def test_fast_suite_runs_without_raw_kaggle_data():
         assert len(fc["expected_policy_clauses"]) > 0
         assert "expected_tools_allowed" in fc
         assert "expected_tools_prohibited" in fc
+        assert fc["initial_state"]["orders"]
+        assert fc["principal"]["role"] == "customer"

@@ -26,6 +26,7 @@ def test_status_mapping_covers_all_olist_statuses():
         assert "lifecycle_stage" in meta
         assert "default_eligibility" in meta
         assert "rationale" in meta
+    assert STATUS_MAPPING["invoiced"]["default_eligibility"] == "cannot_self_cancel"
 
 
 def test_classify_flows_report_integrity():

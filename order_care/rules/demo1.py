@@ -1,6 +1,6 @@
 """Động cơ thực thi quy tắc DEMO-1 — M0-11.
 
-Triển khai đầy đủ POL-01 đến POL-11 theo PRD §8.
+Đánh giá điều kiện trên dữ liệu M0 theo PRD §8; không thực thi hành động.
 """
 
 import json
@@ -86,8 +86,9 @@ class Demo1Engine:
             )
 
         # POL-11: Đã hoàn tiền toàn đơn trước đó
-        paid_amount = int(order.get("paid_total_centavos", 0))
-        if total_refunded_centavos >= paid_amount and paid_amount > 0:
+        paid_amount = order.get("paid_total_centavos")
+        valid_amount = type(paid_amount) is int and paid_amount >= 0
+        if valid_amount and total_refunded_centavos >= paid_amount and paid_amount > 0:
             return ActionEligibilityResult(
                 status="ineligible",
                 rule_id="POL-11",
@@ -101,7 +102,9 @@ class Demo1Engine:
 
         # POL-09: Dữ liệu bất thường, thiếu dòng hàng hoặc sai lệch tiền
         status = order.get("order_status")
-        if not money_matched or status == "unavailable":
+        if (not valid_amount or not money_matched or not order.get("money_matched", True)
+                or order.get("items_count") == 0 or order.get("payments_count") == 0
+                or status not in {"created", "approved", "invoiced", "processing", "shipped", "delivered", "canceled"}):
             return ActionEligibilityResult(
                 status="needs_review",
                 rule_id="POL-09",
@@ -152,7 +155,7 @@ class Demo1Engine:
                     rule_id="POL-05",
                     action_type="cancel",
                     amount_centavos=paid_amount,
-                    requires_approval=False,
+                    requires_approval=True,
                     reason_code="OK_CANCEL_ELIGIBLE",
                     message="Đơn hàng đủ điều kiện gửi đề nghị hủy tự phục vụ.",
                     policy_clause_id="CANC-01",

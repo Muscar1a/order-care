@@ -5,6 +5,7 @@ Băm mật khẩu bằng Argon2 (pwdlib).
 Không dùng ID Olist làm mật khẩu hoặc thông tin xác thực.
 """
 
+import csv
 import json
 import sys
 from pathlib import Path
@@ -26,7 +27,6 @@ ACCOUNTS_DATA = [
         "plain_password": DEMO_PASSWORD,
         "role": "customer",
         "full_name": "Ana Silva",
-        "customer_id_mapping": "cust_map_001",
         "description": "Khách hàng 1: có các đơn hàng bình thường và giao trễ",
     },
     {
@@ -35,7 +35,6 @@ ACCOUNTS_DATA = [
         "plain_password": DEMO_PASSWORD,
         "role": "customer",
         "full_name": "Carlos Souza",
-        "customer_id_mapping": "cust_map_002",
         "description": "Khách hàng 2: có đơn hàng đang xử lý (processing) đủ điều kiện hủy",
     },
     {
@@ -44,7 +43,6 @@ ACCOUNTS_DATA = [
         "plain_password": DEMO_PASSWORD,
         "role": "customer",
         "full_name": "Mariana Costa",
-        "customer_id_mapping": "cust_map_003",
         "description": "Khách hàng 3: có đơn đã hủy đủ điều kiện hoàn tiền",
     },
     {
@@ -53,7 +51,6 @@ ACCOUNTS_DATA = [
         "plain_password": DEMO_PASSWORD,
         "role": "customer",
         "full_name": "Lucas Lima",
-        "customer_id_mapping": "cust_map_004",
         "description": "Khách hàng 4: dùng để kiểm tra thử truy cập chéo tài khoản",
     },
     {
@@ -86,7 +83,13 @@ ACCOUNTS_DATA = [
 ]
 
 
-def generate_accounts():
+def generate_accounts(fixtures_dir: Path = ROOT / "data" / "fixtures", output_path: Path = OUTPUT_PATH):
+    with (fixtures_dir / "orders.csv").open(encoding="utf-8", newline="") as f:
+        orders = sorted(csv.DictReader(f), key=lambda r: r["order_id"])
+    mappings = {}
+    for i, status in enumerate(("shipped", "processing", "canceled", "delivered"), 1):
+        order = next(r for r in orders if r["order_status"] == status)
+        mappings[f"customer_{i}"] = order["customer_id"]
     accounts_list = []
     for item in ACCOUNTS_DATA:
         p_hash = password_hasher.hash(item["plain_password"])
@@ -96,18 +99,18 @@ def generate_accounts():
             "password_hash": p_hash,
             "role": item["role"],
             "full_name": item["full_name"],
-            "customer_id_mapping": item["customer_id_mapping"],
+            "customer_id_mapping": mappings.get(item["username"]),
             "description": item["description"],
         }
         accounts_list.append(entry)
 
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "version": "1.0",
         "default_demo_password": DEMO_PASSWORD,
         "accounts": accounts_list,
     }
-    with OUTPUT_PATH.open("w", encoding="utf-8") as f:
+    with output_path.open("w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
 
     return payload

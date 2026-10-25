@@ -17,12 +17,12 @@
         "order_delivered_customer_date",
         "order_estimated_delivery_date"
       ],
-      "sha256": "0960f7a7e026feff9d4c1d6aee11ee2e760ed880b1064554be44a84d5485f62b",
-      "bytes": 8853
+      "sha256": "a0384aeebb1d870b124e78145160065c00f32935ac9efb08b270c1701b888347",
+      "bytes": 8958
     },
     {
       "filename": "order_items.csv",
-      "rows": 45,
+      "rows": 51,
       "columns": [
         "order_id",
         "order_item_id",
@@ -32,12 +32,12 @@
         "price_centavos",
         "freight_value_centavos"
       ],
-      "sha256": "b556a89dbba96118a61c3e7e11ef19b74a29db34b2640b63eb7efadbac4360ac",
-      "bytes": 6050
+      "sha256": "93967932e0416966a5289084b89d3d64f3ea5e170f60091f20e50317068b49b0",
+      "bytes": 6794
     },
     {
       "filename": "order_payments.csv",
-      "rows": 63,
+      "rows": 62,
       "columns": [
         "order_id",
         "payment_sequential",
@@ -45,8 +45,8 @@
         "payment_installments",
         "payment_value_centavos"
       ],
-      "sha256": "617a3849bb9fed69e0af8c053a109a5b5040bbbba7ba646c1201447bf0984470",
-      "bytes": 3481
+      "sha256": "6edd336acf68fc712f6b030730d23f83158406692c41662bf8e4dcefac94ac34",
+      "bytes": 3385
     },
     {
       "filename": "order_reviews.csv",
@@ -60,8 +60,8 @@
         "review_creation_date",
         "review_answer_timestamp"
       ],
-      "sha256": "7717205a4da88f05867e526c049096be8262dbd2a71168f92d0e5d34781e6dd6",
-      "bytes": 9484
+      "sha256": "bf79184cfa0e7cf864d5453b155c4cd968afe1e321d305f093262a3bae08a0ec",
+      "bytes": 9800
     },
     {
       "filename": "customers.csv",
@@ -73,24 +73,24 @@
         "customer_city",
         "customer_state"
       ],
-      "sha256": "f60fbfa125342167d9d225d5a46fc59d0a53af4627ff803f4aa6e468c1235b68",
-      "bytes": 5383
+      "sha256": "da3a72c3e9ea7c3aeb01eed237314faeb2ce123799caa4be4213ca732b9e17f3",
+      "bytes": 5302
     },
     {
       "filename": "sellers.csv",
-      "rows": 40,
+      "rows": 38,
       "columns": [
         "seller_id",
         "seller_zip_code_prefix",
         "seller_city",
         "seller_state"
       ],
-      "sha256": "1e348978dca0200682608b9ec217bba1876df6d473d05e9ed5d31fcb63fd5f8f",
-      "bytes": 2232
+      "sha256": "8f87e5ee8a180f00e27ae872eeeb813b39fdc0b9fc5db7f032880f6b38da2785",
+      "bytes": 2053
     },
     {
       "filename": "products.csv",
-      "rows": 39,
+      "rows": 40,
       "columns": [
         "product_id",
         "product_category_name",
@@ -102,18 +102,18 @@
         "product_height_cm",
         "product_width_cm"
       ],
-      "sha256": "3f2ea41f0a90a126a5c52d221e1759b6b99b427b3ad1a5ef0a712e2b06a89637",
-      "bytes": 2950
+      "sha256": "b11aa30615f4dac5c20e6ac3c58a2deb85722cf703598f5c59c06283c1fa0d17",
+      "bytes": 3051
     },
     {
       "filename": "categories.csv",
-      "rows": 18,
+      "rows": 19,
       "columns": [
         "product_category_name",
         "product_category_name_english"
       ],
-      "sha256": "50d017d6c5cac6851be2c61b851ee1dfc99a92a7cf60089918b4a6ee487ab9bb",
-      "bytes": 573
+      "sha256": "eef5307858261c5e5ed0767f206d8fcc2ae7ad9f7c6c393700aca30ae1dab379",
+      "bytes": 596
     }
   ]
 }

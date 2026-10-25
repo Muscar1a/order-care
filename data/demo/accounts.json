@@ -5,43 +5,43 @@
     {
       "principal_id": "princ_cust_01",
       "username": "customer_1",
-      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MWGei7qTi15WLJAiE0ix2A$tVhYNC1xcHIvXbMgnAn3rTlvVV+6enx0fYzxSM0QKV8",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$L4gshOiSZwIX3N/MFx3pcQ$0sx2Gh39ZpdDOZgNkvHGOc4iYfpsLIbq2mVoao0lnaQ",
       "role": "customer",
       "full_name": "Ana Silva",
-      "customer_id_mapping": "cust_map_001",
+      "customer_id_mapping": "7fa80efb1ef15ca4104627910c29791c",
       "description": "Khách hàng 1: có các đơn hàng bình thường và giao trễ"
     },
     {
       "principal_id": "princ_cust_02",
       "username": "customer_2",
-      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MHbPPzuRwgCn3hSaj1Qk7Q$AnJCwksTWnOJaSrPe2ddbV/8KRbOROJo0CJ3dFqCh5A",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JIaYzoyv78pJF9G6kxHSMA$j26IaeidXzcdMjiqVqiIcM+XYyo/pOy0gyi2YzYKQAE",
       "role": "customer",
       "full_name": "Carlos Souza",
-      "customer_id_mapping": "cust_map_002",
+      "customer_id_mapping": "ffa8a2de48bb3fb30f0452c34d3b978d",
       "description": "Khách hàng 2: có đơn hàng đang xử lý (processing) đủ điều kiện hủy"
     },
     {
       "principal_id": "princ_cust_03",
       "username": "customer_3",
-      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hI03Q3kGt80zGwqoktqaRA$04CxEsExjXSSwg4onGMHpC9BBvZEbgt0jLa/7snWx8I",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$d8+EPuFISsNWllhH/MHupw$37Mfg2yt8ZqL8M/r4Pxdzf+k7T5p6YvrJ62BcTaDBpg",
       "role": "customer",
       "full_name": "Mariana Costa",
-      "customer_id_mapping": "cust_map_003",
+      "customer_id_mapping": "0dad07848c618cc5a4679a1bfe1db8d2",
       "description": "Khách hàng 3: có đơn đã hủy đủ điều kiện hoàn tiền"
     },
     {
       "principal_id": "princ_cust_04",
       "username": "customer_4",
-      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wTlT6hJeVWIkXUxVewXKVw$8kbi79hFm5fuNwjfZvgUZaedjfASrztDVqwwRJxNZ00",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OaCq/b9WmJIh9n8gqKxWGA$mXgwH0VOq7TfPFumJuzD1wlGlJSfuxiKizjWUOIvqX4",
       "role": "customer",
       "full_name": "Lucas Lima",
-      "customer_id_mapping": "cust_map_004",
+      "customer_id_mapping": "3ce436f183e68e07877b285a838db11a",
       "description": "Khách hàng 4: dùng để kiểm tra thử truy cập chéo tài khoản"
     },
     {
       "principal_id": "princ_agent_01",
       "username": "agent_1",
-      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KaoEIl7NQ/92m4/g2H07+A$KW0L9kAbgYYc3kBzaoRckMT4DJps9h4cSaelBgTfjNM",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iT+oLqfqRAQBbWwaiS+g4g$IIj4NUB0yX13mVVDj7lpx9ZVrVadJMWa59UWfOtFgz4",
       "role": "support_agent",
       "full_name": "Thiago Santos",
       "customer_id_mapping": null,
@@ -50,7 +50,7 @@
     {
       "principal_id": "princ_approver_01",
       "username": "approver_1",
-      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lNQpgta1/uAgUqZkT+0ZqQ$erougEYmuTG9WBK7Fz0nYErdRJpbQTAA2evwTama2H0",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MBn8FX+b/3uciKS0Vw1Xng$mY9luFZNjbxMkoLRLo26FCM2d516z7QhL/hR4ry666Y",
       "role": "approver",
       "full_name": "Patricia Oliveira",
       "customer_id_mapping": null,
@@ -59,7 +59,7 @@
     {
       "principal_id": "princ_operator_01",
       "username": "operator_1",
-      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Xa/55fAqYrF56LA+LbZelg$XqnXqFji4r9LhtouMmVrkn+4ZI/wFfu1Lb7p80O0obo",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6V/X1pVBw/Mt46lvo06LZA$x3UzcCbMsx/vIURh9pU45nUaVAKD43cEe4WXeImjIQA",
       "role": "operator",
       "full_name": "System Operator",
       "customer_id_mapping": null,

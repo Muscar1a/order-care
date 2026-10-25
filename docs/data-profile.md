@@ -170,7 +170,7 @@ Tỷ lệ tính trên toàn bộ số dòng của từng bảng; gồm cả cộ
 Chạy từ thư mục dự án:
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m pytest -q
 python scripts/profile_olist.py
 ```
 

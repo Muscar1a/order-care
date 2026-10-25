@@ -117,12 +117,13 @@ Chưa có quy tắc thời hạn bàn giao để tự sửa hoặc loại các b
 Chạy từ thư mục dự án:
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m pytest -q
 python scripts/audit_olist_time.py
 ```
 
 CSV giữ mã bản ghi, thứ tự bản ghi dữ liệu từ 1, mã đơn, nhãn nguồn và
 hai giá trị nguồn được so. JSON giữ số dòng thiếu theo nhãn và số ngày trễ.
 Các giá trị `minimum` và `maximum` chỉ tính trên mốc đọc được.
-M0-07 sẽ kết hợp khóa, tiền, thời gian và chính sách để chọn dữ liệu
-theo luồng. Báo cáo này chưa cách ly, nhập hoặc sửa dòng nguồn.
+Báo cáo M0-07 phân loại ứng viên theo trạng thái và số học tiền.
+Các kiểm tra thời gian ở đây vẫn áp dụng trước khi chọn dữ liệu.
+Báo cáo này không cách ly, nhập hoặc sửa dòng nguồn.

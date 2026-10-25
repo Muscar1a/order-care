@@ -49,7 +49,7 @@ def test_acceptance_set_locked_exact_distribution():
         data = json.loads(raw_text)
 
     # Kiểm tra mã băm khóa bộ nghiệm thu
-    computed_hash = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()
+    computed_hash = hashlib.sha256(ACCEPTANCE_JSON_PATH.read_bytes()).hexdigest()
     with ACCEPTANCE_MANIFEST_PATH.open(encoding="utf-8") as f:
         manifest = json.load(f)
 
@@ -95,3 +95,43 @@ def test_acceptance_cases_structure_integrity():
         assert "expected_tools_prohibited" in c
         assert "expected_final_state" in c
         assert "scoring_rules" in c
+
+
+def test_case_inputs_keep_money_and_references_consistent():
+    for filename in (DEV_JSON_PATH, ACCEPTANCE_JSON_PATH):
+        data = json.loads(filename.read_text(encoding="utf-8"))
+        for case in data["cases"]:
+            state = case["initial_state"]
+            ids = {o["order_id"] for o in state["orders"]}
+            assert all(r["order_id"] in ids for r in state["items"] + state["payments"])
+            for order in state["orders"]:
+                payments = [p for p in state["payments"] if p["order_id"] == order["order_id"]]
+                items = [i for i in state["items"] if i["order_id"] == order["order_id"]]
+                total = sum(p["payment_value_centavos"] for p in payments) if payments else None
+                assert total == order["paid_total_centavos"]
+                assert sum(i["price_centavos"] + i["freight_value_centavos"] for i in items) == order["items_total_centavos"] + order["freight_total_centavos"]
+                if order["money_matched"]:
+                    assert total == order["items_total_centavos"] + order["freight_total_centavos"]
+            final = case["expected_final_state"]
+            if final["execution_occurred"]:
+                assert case["approver_actions"]
+                assert final["action_request_status"] == "approved"
+                assert final["execution_status"] == "simulated_succeeded"
+                assert final["refund_total_centavos"] > 0
+
+
+def test_generator_refuses_to_replace_a_changed_lock(tmp_path, monkeypatch):
+    from scripts import build_evaluation_sets as builder
+    case_path, manifest_path = tmp_path / "acceptance.json", tmp_path / "manifest.json"
+    case_path.write_text("changed without relock", encoding="utf-8")
+    manifest_path.write_text(json.dumps({"sha256": "original hash"}), encoding="utf-8")
+    before = (case_path.read_bytes(), manifest_path.read_bytes())
+    monkeypatch.setattr(builder, "ACCEPTANCE_JSON_PATH", case_path)
+    monkeypatch.setattr(builder, "ACCEPTANCE_MANIFEST_PATH", manifest_path)
+    monkeypatch.setattr(builder, "DEV_JSON_PATH", tmp_path / "dev.json")
+    monkeypatch.setattr("sys.argv", ["build_evaluation_sets.py"])
+    with pytest.raises(SystemExit) as error:
+        builder.main()
+    assert error.value.code == 2
+    assert (case_path.read_bytes(), manifest_path.read_bytes()) == before
+    assert not (tmp_path / "dev.json").exists()

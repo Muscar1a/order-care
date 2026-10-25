@@ -251,11 +251,11 @@ def render_markdown(report):
               "khách chưa trả tiền hoặc phương thức đủ điều kiện hoàn. Nguyên nhân lệch",
               "chưa được xác nhận; không gán chênh lệch cho lãi, giảm giá hay lỗi làm tròn.", "",
               "## 5. Chạy lại và giới hạn", "", "Chạy từ thư mục dự án:", "",
-              "```powershell", "python -m unittest discover -s tests -v",
+              "```powershell", "python -m pytest -q",
               "python scripts/reconcile_olist.py", "```", "",
               "Tập lệnh kiểm tra nội dung, tiêu đề và số dòng với bản kê trước khi xuất",
               "kết quả. Dòng con trùng khóa hoặc không thuộc đơn nào làm lệnh dừng rõ lỗi.",
-              "M0-06 tiếp tục kiểm tra thời gian; M0-07 xác định dữ liệu dùng được theo luồng.",
+              "Báo cáo M0-06 kiểm tra thời gian; M0-07 phân loại ứng viên theo luồng.",
               "Báo cáo này chưa thực hiện nhập dữ liệu, sửa số tiền hoặc giao dịch hoàn tiền.", ""]
     return "\n".join(lines)
 

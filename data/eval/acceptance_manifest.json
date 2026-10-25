@@ -1,8 +1,10 @@
 {
   "acceptance_cases_file": "acceptance_cases.json",
-  "sha256": "a1473f3b03f2d671616b63bbd9d5157cd5b4c5edbce85ff9487e2cc1140d4833",
+  "sha256": "0a9954417278d0b79f26febc6dc7c4f981d7102cd82756a13b373a7b80ac6d27",
   "total_cases": 200,
-  "locked_at_utc": "2026-10-25T07:33:25.806983+00:00",
+  "dataset_release": "eval-2.0.0",
+  "locked_at_utc": "2026-10-25T09:17:21.267169+00:00",
+  "lock_status": "LOCKED",
   "language_distribution": {
     "vi": 140,
     "en": 60
@@ -14,6 +16,5 @@
     "cancel": 25,
     "refund_approval": 35,
     "auth_error": 50
-  },
-  "lock_status": "LOCKED"
+  }
 }

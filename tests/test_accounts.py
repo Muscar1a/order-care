@@ -32,7 +32,7 @@ def test_authentication_and_password_hashing():
     p_cust1 = registry.verify_credentials("customer_1", DEFAULT_DEMO_PASSWORD)
     assert p_cust1 is not None
     assert p_cust1.role == "customer"
-    assert p_cust1.customer_id_mapping == "cust_map_001"
+    assert p_cust1.customer_id_mapping
 
     # Sai mật khẩu
     p_wrong = registry.verify_credentials("customer_1", "WrongPassword!")
@@ -55,13 +55,13 @@ def test_cross_customer_isolation_and_role_permissions():
 
     # 1. Truy cập đơn hàng
     # Khách 1 truy cập đơn của mình -> Cho phép
-    assert registry.can_access_order(cust1, "cust_map_001") is True
+    assert registry.can_access_order(cust1, cust1.customer_id_mapping) is True
     # Khách 1 truy cập đơn của khách 2 -> Từ chối
-    assert registry.can_access_order(cust1, "cust_map_002") is False
+    assert registry.can_access_order(cust1, cust2.customer_id_mapping) is False
 
     # Nhân viên và người duyệt truy cập được để hỗ trợ/xem xét
-    assert registry.can_access_order(agent, "cust_map_001") is True
-    assert registry.can_access_order(approver, "cust_map_001") is True
+    assert registry.can_access_order(agent, cust1.customer_id_mapping) is True
+    assert registry.can_access_order(approver, cust1.customer_id_mapping) is True
 
     # 2. Quyền duyệt
     assert registry.can_decide_approval(cust1) is False

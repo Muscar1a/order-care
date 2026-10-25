@@ -193,7 +193,9 @@ giữa hai bộ dữ liệu độc lập.
 
 ## 6. Dữ liệu dự án cần tự tạo
 
-Toàn bộ số lượng trong bảng là mục tiêu đề xuất, chưa phải tài sản có sẵn.
+Các số lượng trong bảng là mức tối thiểu đề xuất. Tài sản M0 hiện có và bằng
+chứng kiểm tra nằm trong [danh sách kiểm tra](checklist.md). Bộ ca là đặc tả
+đánh giá; chưa có kết quả nghiệm thu ứng dụng.
 
 | Tài sản | Mức tối thiểu | Quy tắc tạo |
 | --- | --- | --- |
@@ -229,8 +231,10 @@ tiền, trạng thái không hỗ trợ, mốc thời gian bất thường và m
 huống. [Báo cáo M0-04](data-profile.md) xác định số đơn thiếu bản ghi thanh
 toán và các vấn đề về khóa, quan hệ, trường thiếu. [Báo cáo M0-05](data-money.md)
 xác định sai lệch tiền. [Báo cáo M0-06](data-time.md) xác định trường thời
-gian thiếu, các mốc cần xem xét và giao trễ theo ngày hẹn. Độ phủ tình
-huống và dữ liệu dùng được theo luồng vẫn chờ M0-07.
+gian thiếu, các mốc cần xem xét và giao trễ theo ngày hẹn.
+[Báo cáo M0-07](data-flows.md) ghi số ứng viên theo luồng trên dữ liệu nguồn.
+[Báo cáo nhập](../data/reports/ingest-summary.json) ghi tập hợp lệ và dòng cách
+ly, gồm dòng hàng tham chiếu sản phẩm bị loại. Các số này có phạm vi khác nhau.
 
 ## 8. Điều kiện để bắt đầu triển khai
 

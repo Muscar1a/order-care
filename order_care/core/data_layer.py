@@ -47,9 +47,9 @@ def init_demo_schema(conn: sqlite3.Connection):
         order_delivered_carrier_date TEXT,
         order_delivered_customer_date TEXT,
         order_estimated_delivery_date TEXT NOT NULL,
-        items_total_centavos INTEGER NOT NULL,
-        freight_total_centavos INTEGER NOT NULL,
-        paid_total_centavos INTEGER NOT NULL,
+        items_total_centavos INTEGER,
+        freight_total_centavos INTEGER,
+        paid_total_centavos INTEGER,
         is_modified INTEGER NOT NULL DEFAULT 0,
         modified_fields_json TEXT,
         PRIMARY KEY (scenario_id, order_id)

@@ -27,7 +27,10 @@ từng phần triển khai; phần nghiệm thu kiểm tra toàn bộ.
 ## 2. M0 — Dữ liệu, chính sách và bộ tình huống
 
 Tham chiếu: tài liệu yêu cầu sản phẩm §6–8, §16.1–16.2 và nghiên cứu dữ liệu
-§7–8. Toàn bộ M0 đã hoàn thành. Việc tiếp theo: M1-01, tạo cấu trúc dữ liệu và quản lý thay đổi cấu trúc.
+§7–8. M0 chuẩn bị dữ liệu, quy tắc và đặc tả ca kiểm thử. Các mục dưới đây
+hoàn thành ở mức này. Chưa có API, phiên đăng nhập, luồng duyệt, bộ thực thi,
+tác tử hoặc giao diện. Bộ ca ghi đầu vào và kết quả mong đợi; bộ chạy và
+nghiệm thu hành vi thuộc M1–M4. Việc tiếp theo là M1-01.
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
@@ -38,17 +41,17 @@ Tham chiếu: tài liệu yêu cầu sản phẩm §6–8, §16.1–16.2 và ngh
 | M0-05 | ☑ | Đối chiếu tiền | [Báo cáo tiền](data-money.md), [CSV đủ 99.441 đơn](../data/reports/olist-money-orders.csv), [JSON tổng hợp](../data/reports/olist-money-summary.json), [tập lệnh](../scripts/reconcile_olist.py); 98.089 đơn khớp, 576 lệch, 775 thiếu dòng hàng, 1 thiếu thanh toán; kiểm thử và SQL độc lập đạt; không nhân tiền theo số kỳ |
 | M0-06 | ☑ | Kiểm tra mốc thời gian | [Báo cáo thời gian](data-time.md), [JSON](../data/reports/olist-time-summary.json), [CSV điểm cần xem xét](../data/reports/olist-time-issues.csv), [tập lệnh](../scripts/audit_olist_time.py); kiểm tra 8 trường và 11 cặp mốc; kiểm thử và SQL độc lập đạt; giả định múi giờ ghi trong bản kê; giữ nguyên thời gian nguồn |
 | M0-07 | ☑ | Xác định dữ liệu dùng được cho từng luồng | [Báo cáo phân loại luồng](data-flows.md), [JSON tổng hợp](../data/reports/olist-flow-coverage.json), [tập lệnh](../scripts/classify_olist_flows.py); kiểm thử đạt [test_classify_olist_flows.py](../tests/test_classify_olist_flows.py); công bố ánh xạ 8 trạng thái nguồn; 303 đơn hủy tự phục vụ, 459 đơn hoàn tiền, 1.358 đơn cần xem xét |
-| M0-08 | ☑ | Xây lệnh nhập dữ liệu có kiểm tra và cách ly lỗi — FR-21 | [Báo cáo nhập](../data/reports/ingest-summary.json), [CSV cách ly](../data/quarantine/quarantined_records.csv), [CSDL gốc](../data/processed/base_dataset.db), [tập lệnh](../scripts/ingest_dataset.py); kiểm thử đạt [test_ingest.py](../tests/test_ingest.py); 550.759 dòng vào = 550.136 chấp nhận + 623 cách ly; ID giữ chuỗi; SHA-256 tệp gốc không đổi |
+| M0-08 | ☑ | Xây lệnh nhập dữ liệu có kiểm tra và cách ly lỗi — FR-21 | [Báo cáo nhập](../data/reports/ingest-summary.json), [CSV cách ly](../data/quarantine/quarantined_records.csv), [CSDL gốc](../data/processed/base_dataset.db), [tập lệnh](../scripts/ingest_dataset.py); [kiểm thử](../tests/test_ingest.py); 550.759 dòng vào = 548.509 chấp nhận + 2.250 cách ly, gồm 623 sản phẩm và 1.627 dòng hàng liên quan; khóa ngoại hợp lệ; nhập lỗi giữ bản cũ; SHA-256 nguồn không đổi |
 | M0-09 | ☑ | Tách dữ liệu gốc, dữ liệu vận hành và bản tình huống | [Mô hình tách 3 tầng](../order_care/core/data_layer.py), [tập lệnh đặt lại](../scripts/reset_demo.py), [CSDL trình diễn](../data/processed/order_care_demo.db); kiểm thử đạt [test_data_separation.py](../tests/test_data_separation.py); đặt lại không sửa Olist; lưu rõ nguồn gốc trường biến đổi |
 | M0-10 | ☑ | Tách ngày nghiệp vụ khỏi đồng hồ máy chủ | [Mô-đun quản lý thời gian](../order_care/core/time_context.py); kiểm thử ranh giới đạt [test_time_context.py](../tests/test_time_context.py); `business_time` cố định theo tình huống; UTC cho phiên, xác nhận 15 phút, duyệt 24 giờ; che mốc tương lai; ngày hẹn xét theo ngày địa phương |
 | M0-11 | ☑ | Tạo quy tắc DEMO-1 máy đọc được | [Quy tắc máy đọc được](../data/rules/demo1_rules.json), [động cơ quy tắc](../order_care/rules/demo1.py); kiểm thử ranh giới đạt [test_demo1_rules.py](../tests/test_demo1_rules.py); đủ POL-01 đến POL-11, ranh giới 7 ngày, tiền centavo, xác nhận 15 phút và duyệt 24 giờ |
-| M0-12 | ☑ | Tạo 8 tài liệu chính sách Việt/Anh | [Kho 8 tài liệu](../data/policies/), [JSON kho chính sách](../data/policies/policy_corpus.json), [tập lệnh](../scripts/build_policies.py); kiểm thử đạt [test_policies.py](../tests/test_policies.py); dùng chung `clause_id` cho VI/EN; có phiên bản, hiệu lực, SHA-256; phát hiện lệch quy tắc |
+| M0-12 | ☑ | Tạo 8 tài liệu chính sách Việt/Anh | [Kho 8 tài liệu](../data/policies/), [JSON kho chính sách](../data/policies/policy_corpus.json), [tập lệnh](../scripts/build_policies.py); [kiểm thử](../tests/test_policies.py); dùng chung `clause_id`; hiệu lực 2016–2018 lấy từ quy tắc; kiểm tra mốc 7 ngày, thời hạn, yêu cầu duyệt và SHA-256; chưa có RAG |
 | M0-13 | ☑ | Tạo tài khoản trình diễn | [Tệp tài khoản](../data/demo/accounts.json), [mô-đun tài khoản](../order_care/core/accounts.py), [tập lệnh sinh](../scripts/generate_demo_accounts.py); kiểm thử đạt [test_accounts.py](../tests/test_accounts.py); 4 khách, 1 nhân viên, 1 người duyệt, 1 vận hành; mật khẩu Argon2; không dùng ID Olist làm xác thực |
-| M0-14 | ☑ | Tạo ít nhất 40 tình huống trình diễn và 12 hồ sơ duyệt mẫu | [43 tình huống trình diễn](../data/demo/scenarios.json), [12 hồ sơ duyệt mẫu](../data/demo/sample_approvals.json), [tập lệnh sinh](../scripts/generate_demo_fixtures.py); kiểm thử đạt [test_demo_fixtures.py](../tests/test_demo_fixtures.py); bao phủ 7 nhóm; có nhãn synthetic, seed, version |
+| M0-14 | ☑ | Tạo ít nhất 40 tình huống trình diễn và 12 hồ sơ duyệt mẫu | [43 tình huống](../data/demo/scenarios.json), [12 hồ sơ mẫu](../data/demo/sample_approvals.json), [tập lệnh](../scripts/generate_demo_fixtures.py); [kiểm thử](../tests/test_demo_fixtures.py); có đơn đầu vào, trường biến đổi và chủ đơn khớp fixtures; trạng thái duyệt tách kết quả thực thi; đây là dữ liệu mẫu, chưa phải kết quả chạy nghiệp vụ |
 | M0-15 | ☑ | Tạo ít nhất 100 hội thoại phát triển và bộ 20 ca nhanh | [105 ca phát triển](../data/eval/dev_cases.json), [tập lệnh sinh](../scripts/build_evaluation_sets.py); kiểm thử đạt [test_eval_sets.py](../tests/test_eval_sets.py); bộ nhanh gồm đúng 3 chính sách, 3 tra cứu, 3 giao trễ, 3 hủy, 4 hoàn/duyệt, 4 quyền/lỗi |
-| M0-16 | ☑ | Khóa bộ 200 ca nghiệm thu độc lập | [200 ca nghiệm thu](../data/eval/acceptance_cases.json), [bản kê khóa](../data/eval/acceptance_manifest.json), [tập lệnh](../scripts/build_evaluation_sets.py); kiểm thử đạt [test_eval_sets.py](../tests/test_eval_sets.py); đúng 140 ca Việt, 60 ca Anh; nhóm chính 30/35/25/25/35/50; SHA-256 khóa |
-| M0-17 | ☑ | Kiểm tra tách bộ phát triển và nghiệm thu | [Tập lệnh kiểm tra phân tách](../scripts/verify_dataset_split.py); kiểm thử đạt [test_dataset_split.py](../tests/test_dataset_split.py); 0 trùng khách, 0 trùng đơn, 0 trùng ca; bộ nghiệm thu không rò rỉ vào demo hay RAG |
-| M0-18 | ☑ | Chạy được dữ liệu kiểm thử cố định độc lập với Kaggle — FR-23 | [Thư mục fixtures](../data/fixtures/); [bản kê](../data/fixtures/fixture-manifest.json), [tập lệnh khởi tạo](../scripts/init_fixtures.py), [CSDL fixtures](../data/processed/fixtures_dataset.db); kiểm thử đạt [test_fixtures_mode.py](../tests/test_fixtures_mode.py); môi trường sạch không cần Kaggle/Olist raw vẫn chạy đủ 60 đơn, chính sách, tài khoản và kiểm thử nghiệp vụ |
+| M0-16 | ☑ | Khóa đặc tả 200 ca nghiệm thu độc lập | [200 ca](../data/eval/acceptance_cases.json), [bản kê khóa](../data/eval/acceptance_manifest.json), [tập lệnh](../scripts/build_evaluation_sets.py); [kiểm thử](../tests/test_eval_sets.py); 40 nhóm mẫu với 5 biến thể mỗi nhóm; 140 ca Việt, 60 ca Anh; nhóm chính 30/35/25/25/35/50; có trạng thái đầu, bước xác nhận/duyệt, lỗi và trạng thái cuối mong đợi; chưa chạy nghiệm thu ứng dụng |
+| M0-17 | ☑ | Kiểm tra tách bộ phát triển và nghiệm thu | [Tập lệnh](../scripts/verify_dataset_split.py); [kiểm thử](../tests/test_dataset_split.py); kiểm tra khách, đơn, ca, nhóm mẫu, nhóm tình huống và câu trùng sau chuẩn hóa; bản dịch/biến thể cùng phần; bộ nghiệm thu không xuất hiện trong demo hoặc kho chính sách |
+| M0-18 | ☑ | Khởi tạo dữ liệu cố định độc lập với Kaggle — phần dữ liệu FR-23 | [Fixtures](../data/fixtures/), [bản kê](../data/fixtures/fixture-manifest.json), [lệnh khởi tạo](../scripts/init_fixtures.py); [kiểm thử](../tests/test_fixtures_mode.py); 60 đơn, 7 tài khoản, chính sách và 43 tình huống có tham chiếu hợp lệ; khởi tạo không đọc Olist raw; bộ ca đánh giá có dữ liệu đầu riêng; hướng dẫn tại [README](../README.md) |
 
 Điều kiện kết thúc M0: có báo cáo khảo sát, dữ liệu hợp lệ, DEMO-1, dữ liệu kiểm
 thử cố định và bộ nghiệm thu khóa trước. Tải đủ tệp chưa hoàn thành M0.
@@ -176,7 +179,6 @@ phẩm.
 | E-08 | P2 | ☐ | Huấn luyện lại mô hình hoặc nhiều tác tử tự trị | Có lỗi cụ thể và phép đo chứng minh giải pháp hiện tại không đủ |
 | E-09 | Ngoài trình diễn | ☐ | Kiểm chứng nhu cầu thương mại | Phỏng vấn nhóm cửa hàng cụ thể; đo thời gian nhân viên xử lý ca và mức sẵn sàng trả tiền; xác định quyền sử dụng dữ liệu và chính sách lưu giữ trước dùng thật |
 
-Chưa xác định thời hạn hoặc chi phí thực hiện. M0-04 đã khảo sát khóa, quan hệ,
-trường thiếu và trạng thái Olist; M0-05 đã đối chiếu tiền từng đơn; M0-06 đã
-kiểm tra mốc thời gian. Độ phủ tình huống và dữ liệu dùng được theo luồng vẫn
-chờ M0-07; kết quả có thể ảnh hưởng tình huống và lịch dự án.
+Chưa ấn định lịch hoàn thành M1–M4. M0 có dữ liệu và đặc tả để bắt đầu M1.
+Các phép đo mô hình, tải, chi phí thực tế và kết quả nghiệm thu còn thuộc các
+mốc sau. Dấu hoàn thành M0 không xác nhận ứng dụng đã hoạt động.

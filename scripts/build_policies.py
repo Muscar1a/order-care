@@ -101,8 +101,8 @@ POLICY_DOCUMENTS = [
                 "title_vi": "Điều kiện hủy đơn tự phục vụ",
                 "title_en": "Self-Service Cancellation Eligibility",
                 "rule_ref": "POL-05",
-                "text_vi": "Khách hàng được tự phục vụ hủy đơn khi đơn hàng đang ở trạng thái created, approved hoặc processing và chưa bàn giao cho đơn vị vận chuyển, đồng thời dữ liệu tiền đã đối chiếu khớp.",
-                "text_en": "Customers may self-cancel orders in created, approved, or processing status provided the order has not been handed over to the carrier and reconciled payments match exactly.",
+                "text_vi": "Khách hàng được gửi đề nghị hủy đơn khi đơn hàng đang ở trạng thái created, approved hoặc processing và chưa bàn giao cho đơn vị vận chuyển, đồng thời dữ liệu tiền đã đối chiếu khớp. Mọi đề nghị hủy cần khách xác nhận và người duyệt phê duyệt trước khi thực thi mô phỏng.",
+                "text_en": "Customers may request cancellation of orders in created, approved, or processing status before carrier handoff when reconciled payments match exactly. Every cancellation requires customer confirmation and human approval before simulated execution.",
             },
             {
                 "clause_id": "CANC-02",
@@ -237,10 +237,11 @@ def compute_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def generate_corpus():
-    POLICIES_DIR.mkdir(parents=True, exist_ok=True)
-    vi_dir = POLICIES_DIR / "vi"
-    en_dir = POLICIES_DIR / "en"
+def generate_corpus(policies_dir: Path = POLICIES_DIR):
+    rules = json.loads(RULES_JSON_PATH.read_text(encoding="utf-8"))
+    policies_dir.mkdir(parents=True, exist_ok=True)
+    vi_dir = policies_dir / "vi"
+    en_dir = policies_dir / "en"
     vi_dir.mkdir(parents=True, exist_ok=True)
     en_dir.mkdir(parents=True, exist_ok=True)
 
@@ -268,8 +269,8 @@ def generate_corpus():
                 "title_en": c["title_en"],
                 "rule_ref": c["rule_ref"],
                 "policy_version": "DEMO-1.0",
-                "effective_from": "2026-01-01T00:00:00Z",
-                "effective_to": "2026-12-31T23:59:59Z",
+                "effective_from": rules["effective_from"],
+                "effective_to": rules["effective_to"],
                 "text_vi": c["text_vi"],
                 "text_en": c["text_en"],
                 "sha256_vi": hash_vi,
@@ -303,7 +304,7 @@ def generate_corpus():
         "clauses": corpus_clauses,
     }
 
-    corpus_json_path = POLICIES_DIR / "policy_corpus.json"
+    corpus_json_path = policies_dir / "policy_corpus.json"
     with corpus_json_path.open("w", encoding="utf-8") as f:
         json.dump(corpus_payload, f, indent=2, ensure_ascii=False)
 

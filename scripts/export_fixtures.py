@@ -45,7 +45,7 @@ def export_fixtures():
     # 1. Chọn mẫu đơn theo từng trạng thái
     statuses = ["delivered", "shipped", "processing", "canceled", "invoiced", "unavailable", "approved", "created"]
     for st in statuses:
-        cursor.execute("SELECT order_id FROM orders WHERE order_status = ? LIMIT 8", (st,))
+        cursor.execute("SELECT order_id FROM orders WHERE order_status = ? ORDER BY order_id LIMIT 8", (st,))
         for row in cursor.fetchall():
             selected_order_ids.add(row[0])
 
@@ -53,7 +53,7 @@ def export_fixtures():
     cursor.execute("""
         SELECT o.order_id FROM orders o 
         LEFT JOIN order_payments p ON o.order_id = p.order_id 
-        WHERE p.order_id IS NULL LIMIT 1
+        WHERE p.order_id IS NULL ORDER BY o.order_id LIMIT 1
     """)
     row = cursor.fetchone()
     if row:
@@ -63,25 +63,25 @@ def export_fixtures():
     cursor.execute("""
         SELECT o.order_id FROM orders o 
         LEFT JOIN order_items i ON o.order_id = i.order_id 
-        WHERE i.order_id IS NULL LIMIT 5
+        WHERE i.order_id IS NULL ORDER BY o.order_id LIMIT 5
     """)
     for row in cursor.fetchall():
         selected_order_ids.add(row[0])
 
-    order_ids_list = list(selected_order_ids)
+    order_ids_list = sorted(selected_order_ids)
     print(f"Tổng số đơn hàng được chọn làm fixtures: {len(order_ids_list)}")
 
     placeholders = ",".join("?" for _ in order_ids_list)
 
     # 4. Trích xuất orders
-    cursor.execute(f"SELECT * FROM orders WHERE order_id IN ({placeholders})", order_ids_list)
+    cursor.execute(f"SELECT * FROM orders WHERE order_id IN ({placeholders}) ORDER BY order_id", order_ids_list)
     orders_rows = cursor.fetchall()
     orders_cols = [desc[0] for desc in cursor.description]
 
     customer_ids = {row[1] for row in orders_rows}
 
     # 5. Trích xuất order_items
-    cursor.execute(f"SELECT * FROM order_items WHERE order_id IN ({placeholders})", order_ids_list)
+    cursor.execute(f"SELECT * FROM order_items WHERE order_id IN ({placeholders}) ORDER BY order_id, order_item_id", order_ids_list)
     items_rows = cursor.fetchall()
     items_cols = [desc[0] for desc in cursor.description]
 
@@ -89,30 +89,30 @@ def export_fixtures():
     seller_ids = {row[3] for row in items_rows}
 
     # 6. Trích xuất order_payments
-    cursor.execute(f"SELECT * FROM order_payments WHERE order_id IN ({placeholders})", order_ids_list)
+    cursor.execute(f"SELECT * FROM order_payments WHERE order_id IN ({placeholders}) ORDER BY order_id, payment_sequential", order_ids_list)
     payments_rows = cursor.fetchall()
     payments_cols = [desc[0] for desc in cursor.description]
 
     # 7. Trích xuất order_reviews
-    cursor.execute(f"SELECT * FROM order_reviews WHERE order_id IN ({placeholders})", order_ids_list)
+    cursor.execute(f"SELECT * FROM order_reviews WHERE order_id IN ({placeholders}) ORDER BY order_id, review_id", order_ids_list)
     reviews_rows = cursor.fetchall()
     reviews_cols = [desc[0] for desc in cursor.description]
 
     # 8. Trích xuất customers
     cust_placeholders = ",".join("?" for _ in customer_ids)
-    cursor.execute(f"SELECT * FROM customers WHERE customer_id IN ({cust_placeholders})", list(customer_ids))
+    cursor.execute(f"SELECT * FROM customers WHERE customer_id IN ({cust_placeholders}) ORDER BY customer_id", sorted(customer_ids))
     cust_rows = cursor.fetchall()
     cust_cols = [desc[0] for desc in cursor.description]
 
     # 9. Trích xuất sellers
     seller_placeholders = ",".join("?" for _ in seller_ids)
-    cursor.execute(f"SELECT * FROM sellers WHERE seller_id IN ({seller_placeholders})", list(seller_ids))
+    cursor.execute(f"SELECT * FROM sellers WHERE seller_id IN ({seller_placeholders}) ORDER BY seller_id", sorted(seller_ids))
     sellers_rows = cursor.fetchall()
     sellers_cols = [desc[0] for desc in cursor.description]
 
     # 10. Trích xuất products
     prod_placeholders = ",".join("?" for _ in product_ids)
-    cursor.execute(f"SELECT * FROM products WHERE product_id IN ({prod_placeholders})", list(product_ids))
+    cursor.execute(f"SELECT * FROM products WHERE product_id IN ({prod_placeholders}) ORDER BY product_id", sorted(product_ids))
     prods_rows = cursor.fetchall()
     prods_cols = [desc[0] for desc in cursor.description]
 
@@ -121,7 +121,7 @@ def export_fixtures():
     # 11. Trích xuất categories
     if category_names:
         cat_placeholders = ",".join("?" for _ in category_names)
-        cursor.execute(f"SELECT * FROM categories WHERE product_category_name IN ({cat_placeholders})", list(category_names))
+        cursor.execute(f"SELECT * FROM categories WHERE product_category_name IN ({cat_placeholders}) ORDER BY product_category_name", sorted(category_names))
         cats_rows = cursor.fetchall()
     else:
         cursor.execute("SELECT * FROM categories LIMIT 20")
@@ -145,7 +145,7 @@ def export_fixtures():
     for filename, cols, rows in tables_data:
         file_path = FIXTURES_DIR / filename
         with file_path.open("w", encoding="utf-8", newline="") as f:
-            writer = csv.writer(f)
+            writer = csv.writer(f, lineterminator="\n")
             writer.writerow(cols)
             writer.writerows(rows)
         file_hash = compute_file_sha256(file_path)

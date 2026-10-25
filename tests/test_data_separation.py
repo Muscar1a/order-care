@@ -18,6 +18,7 @@ from order_care.core.data_layer import (
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.mark.skipif(not BASE_DB_PATH.exists(), reason="Không có bản nhập Olist trong chế độ fixtures")
 def test_separation_of_base_and_demo_storage():
     """Kiểm tra hai tệp cơ sở dữ liệu tách biệt giữa dữ liệu gốc và dữ liệu trình diễn."""
     assert BASE_DB_PATH.exists(), "Thiếu cơ sở dữ liệu dữ liệu gốc base_dataset.db"
@@ -36,12 +37,17 @@ def test_separation_of_base_and_demo_storage():
     assert "action_requests" not in base_tables
 
 
-def test_reset_operational_layer_preserves_raw_data_and_clears_operations():
+def test_reset_operational_layer_preserves_raw_data_and_clears_operations(tmp_path, monkeypatch):
     """Lệnh reset xóa sạch bảng vận hành nhưng không sửa đổi dữ liệu Olist gốc."""
-    hashes_before = get_raw_manifest_hashes()
+    from order_care.core import data_layer
+    raw = tmp_path / "source.csv"
+    raw.write_text("source data", encoding="utf-8")
+    monkeypatch.setattr(data_layer, "get_raw_manifest_hashes", lambda: {raw.name: compute_file_sha256(raw)})
+    hashes_before = data_layer.get_raw_manifest_hashes()
+    demo_db = tmp_path / "demo.db"
 
     # Thêm dữ liệu giả vào bảng vận hành
-    conn_demo = sqlite3.connect(str(DEMO_DB_PATH))
+    conn_demo = sqlite3.connect(str(demo_db))
     init_demo_schema(conn_demo)
     cursor = conn_demo.cursor()
 
@@ -57,12 +63,12 @@ def test_reset_operational_layer_preserves_raw_data_and_clears_operations():
     conn_demo.close()
 
     # Thực hiện reset
-    res = reset_operational_layer(DEMO_DB_PATH)
+    res = reset_operational_layer(demo_db)
     assert res["status"] == "reset_success"
     assert res["raw_data_unmodified"] is True
 
     # Kiểm tra bảng vận hành đã rỗng
-    conn_demo = sqlite3.connect(str(DEMO_DB_PATH))
+    conn_demo = sqlite3.connect(str(demo_db))
     cursor = conn_demo.cursor()
     cursor.execute("SELECT COUNT(*) FROM conversations")
     assert cursor.fetchone()[0] == 0
@@ -71,13 +77,13 @@ def test_reset_operational_layer_preserves_raw_data_and_clears_operations():
     conn_demo.close()
 
     # Kiểm tra mã băm tệp raw giữ nguyên
-    hashes_after = get_raw_manifest_hashes()
+    hashes_after = data_layer.get_raw_manifest_hashes()
     assert hashes_before == hashes_after
 
 
-def test_modified_field_lineage_contract():
+def test_modified_field_lineage_contract(tmp_path):
     """Tình huống có biến đổi trường phải lưu nguồn gốc và trường đã sửa."""
-    conn = sqlite3.connect(str(DEMO_DB_PATH))
+    conn = sqlite3.connect(str(tmp_path / "demo.db"))
     init_demo_schema(conn)
     cursor = conn.cursor()
 

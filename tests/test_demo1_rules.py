@@ -143,6 +143,21 @@ def test_pol_09_unreconciled_money():
     assert r.rule_id == "POL-09"
 
 
+@pytest.mark.parametrize("amount", [None, -1, "10000", True])
+def test_pol_09_missing_or_invalid_payment_requires_review(amount):
+    order = {"order_id": "o", "customer_id": "c", "order_status": "canceled", "paid_total_centavos": amount}
+    result = engine.evaluate_action_eligibility(order, "refund", datetime(2018, 5, 5, tzinfo=SAO_PAULO_TZ), requester_customer_id="c")
+    assert result.status == "needs_review"
+    assert result.amount_centavos == 0
+
+
+@pytest.mark.parametrize("field", ["items_count", "payments_count"])
+def test_pol_09_missing_related_rows_require_review(field):
+    order = {"order_id": "o", "customer_id": "c", "order_status": "processing", "paid_total_centavos": 10000, field: 0}
+    result = engine.evaluate_action_eligibility(order, "cancel", datetime(2018, 5, 5, tzinfo=SAO_PAULO_TZ), requester_customer_id="c")
+    assert result.status == "needs_review"
+
+
 def test_pol_10_and_pol_11_conflict_and_already_refunded():
     """POL-10 (chặn cạnh tranh) và POL-11 (chặn hoàn lần hai)."""
     order = {

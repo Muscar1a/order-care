@@ -1,0 +1,28 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: order-care-db
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER=:-order_care}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-order_care_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-order_care}
+    ports:
+      - "127.0.0.1:${POSTGRES_DB:-order_care}"
+    volumes:
+      - order_care_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER:-order_care} -d $${POSTGRES_DB:-order_care}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  order_care_pgdata:

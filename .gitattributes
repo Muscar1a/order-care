@@ -1,0 +1,5 @@
+# Giữ nguyên byte của các tệp có SHA-256 trong bản kê.
+# Khoảng trắng trong trường CSV thuộc dữ liệu nguồn.
+data/fixtures/*.csv -text -whitespace
+data/eval/acceptance_cases.json -text
+/data/raw/

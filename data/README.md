@@ -40,7 +40,7 @@ trên đủ chín CSV. Kết quả nằm trong [báo cáo](../docs/data-profile.
 chuẩn Python. Chạy từ thư mục dự án:
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m pytest -q
 python scripts/profile_olist.py
 ```
 
@@ -65,12 +65,26 @@ này chưa được nguồn xác nhận; báo cáo không chuyển dữ liệu s
 python scripts/audit_olist_time.py
 ```
 
-Chưa làm sạch hoặc nhập dữ liệu. M0-07 sẽ chọn dữ liệu theo từng luồng.
-Bản kê giữ nguyên các kiểm tra tại thời điểm tải, đồng thời bổ sung giả
-định múi giờ. Báo cáo M0-04 đến M0-06 ghi kết quả khảo sát sau đó.
+M0-07 có [báo cáo ứng viên theo luồng](../docs/data-flows.md).
+Bước nhập tạo `processed/base_dataset.db` với 548.509 dòng hợp lệ và 2.250
+dòng cách ly: 623 sản phẩm và 1.627 dòng hàng liên quan. Báo cáo nguồn vẫn
+giữ số liệu trước cách ly. Không dùng số liệu nguồn để khẳng định một đơn
+trong bản nhập đủ điều kiện hành động.
 
-Thư mục này chỉ chứa Olist. Bitext và các nguồn tùy chọn khác trong
-`docs/data-research.md` nằm ngoài phạm vi bản tải này.
+Thư mục còn có `fixtures/`, `rules/`, `policies/`, `demo/` và `eval/` cho M0.
+`processed/fixtures_dataset.db` chứa 60 đơn nguồn trích xuất.
+`processed/order_care_demo.db` chứa bản tình huống và hồ sơ mẫu riêng.
+Mỗi tình huống trong `demo/scenarios.json` có `initial_order`, `initial_items`
+và `initial_payments` tổng hợp khớp nhau. Dùng các dòng này cho tình huống;
+không ghép tổng tiền đã biến đổi với dòng hàng hoặc thanh toán Olist gốc.
+Chính sách DEMO-1 áp dụng cho ngày nghiệp vụ 2016–2018. Phiên, xác nhận và
+duyệt dùng giờ máy chủ UTC riêng.
+
+[Hướng dẫn khởi tạo](../README.md) có lệnh chạy không cần Olist raw.
+Các lệnh sinh dữ liệu thay bản mẫu trong `processed/`, `demo/` và `policies/`.
+Bộ ca đánh giá giữ dữ liệu đầu riêng theo từng ca; nó không phụ thuộc ID trong
+60 đơn fixtures. Bản khóa nghiệm thu chỉ đổi qua `--relock` sau kiểm tra thay
+đổi đặc tả. Bitext vẫn nằm ngoài bản dữ liệu này.
 
 ## Giấy phép
 

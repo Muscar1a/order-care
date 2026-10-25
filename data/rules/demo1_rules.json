@@ -1,8 +1,8 @@
 {
   "policy_version": "DEMO-1.0",
   "name": "Chính sách giả lập DEMO-1 cho Order Care",
-  "effective_from": "2026-01-01T00:00:00Z",
-  "effective_to": "2026-12-31T23:59:59Z",
+  "effective_from": "2016-01-01T00:00:00Z",
+  "effective_to": "2018-12-31T23:59:59Z",
   "currency": "BRL",
   "money_unit": "centavos",
   "timeouts": {
@@ -59,7 +59,7 @@
       "description": "Đơn ở created, approved hoặc processing; chưa bàn giao vận chuyển; đủ điều kiện gửi đề nghị hủy",
       "predicate": "order.status in ['created', 'approved', 'processing'] and order.delivered_carrier_date is None and payment_reconciled == True",
       "outcome": "cancel_proposal_eligible",
-      "requires_approval": false,
+      "requires_approval": true,
       "action_eligibility": {
         "cancel": "eligible"
       }

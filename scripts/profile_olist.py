@@ -366,7 +366,7 @@ def render_markdown(report):
         "Chạy từ thư mục dự án:",
         "",
         "```powershell",
-        "python -m unittest discover -s tests -v",
+        "python -m pytest -q",
         "python scripts/profile_olist.py",
         "```",
         "",

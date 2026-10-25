@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-25T14:22:31.165656",
+  "generated_at": "2026-10-25T16:17:25.077293",
   "total_orders": 99441,
   "status_distribution": {
     "delivered": 96478,
@@ -30,8 +30,8 @@
       "normalized": "invoiced",
       "description": "Đã xuất hóa đơn, đang chuẩn bị đóng gói",
       "lifecycle_stage": "pre_fulfillment",
-      "default_eligibility": "cancel_eligible_or_review",
-      "rationale": "Nếu chưa bàn giao vận chuyển và tiền khớp thì thuộc diện hủy tự phục vụ"
+      "default_eligibility": "cannot_self_cancel",
+      "rationale": "Không thuộc các trạng thái được gửi đề nghị hủy theo POL-05; chuyển nhân viên nếu cần can thiệp"
     },
     "processing": {
       "normalized": "processing",

@@ -1,62 +1,60 @@
 review_id,order_id,review_score,review_comment_title,review_comment_message,review_creation_date,review_answer_timestamp
-8079a046b23b88c4cea485cfbd8aec39,15bed8e2fec7fdbadb186b57c46c92f2,5,,,2017-10-05 00:00:00,2017-10-05 12:55:11
-5ac796e8c64e828de2c229ca7067980f,6ad57aecbae806a7e9cc2cdb6b380711,1,,"Estou esperando até agora a entrega do produto, a nota fiscal não foi nem faturada ainda e já faz mais de um mês a data da compra ! Estou esperando alguma informação da lannister sobre a compra.",2017-12-31 00:00:00,2017-12-31 13:00:06
-e73b67b67587f7644d5bd1a52deb1b01,47770eb9100c2d0c44946d9cf07ec65d,5,,,2018-08-18 00:00:00,2018-08-22 19:07:58
-a47832fc905918220d6e1a9642bbd0eb,0966b61e30c4a07edbd7523f59b3f3e4,1,Não recebi o produto,"Comprei o produto e depois eles informaram que não tinham no estoque, mas no site da lannister ele continuava disponível para venda. Já solicitei o cancelamento da compra, porém não obtive resposta.",2018-07-05 00:00:00,2018-07-05 12:35:40
-4bbd26c22370d9ceeb45fc685ee15d63,f373335aac9a659de916f7170b8bc07a,2,,não recebi o produto consta que o mesmo voltou para o remetente. como faço para que possa reviar-lo?,2018-04-15 00:00:00,2018-04-19 01:31:04
-9c0d840dfe562debfa52a1792bd64bff,00b1cb0320190ca0daa2c88b35206009,1,Entregaram produto errado,"Comprei dois fones de ouvido com valor de R$ 50, 32 e entregaram o cabo para para iPhone no valor de r$ 10",2018-08-28 00:00:00,2018-08-28 18:25:55
-cdfb30d1ea8a715942969256b3567a3e,d815bd2c2bdd79e4c0e0263caa986d66,1,,Infelizmente não recebi o produto solicitado e pago.,2017-04-19 00:00:00,2017-04-24 10:59:56
-18825455b8639598b4511791079ee332,1d52ba7197c7acebbb4f826f6585536f,1,,Não recebi meu produto dentro do prazo e o atendimento foi péssimo,2017-04-06 00:00:00,2017-04-06 06:23:38
-63dfe8abe264cea1ff8708e7057b37d9,9f3458f0433d4cfa472f4682654b8d49,5,,"Embora não tenha recebido a mercadoria por não ter em estoque, a devolução do valor pago foi muito rápida.",2017-08-11 00:00:00,2017-08-14 13:04:29
-5853e27c64b89e222c5e4edf78bec3d4,ee64d42b8cf066f35eac1cf57de1aa85,1,,,2018-07-01 00:00:00,2018-07-11 20:41:18
-d15ec7fbf73d246a918e3bf1a7e5f268,df8282afe61008dc26c6c31011474d02,3,,Razoável,2017-04-12 00:00:00,2017-04-12 14:18:26
-519e62c42f33dce5b47ffddf9fde28df,d57e15fb07fd180f06ab3926b39edcd2,1,,Não compre,2018-02-09 00:00:00,2018-02-09 03:22:43
-0e2db9f3094b64e23c8cef7a3b6fb88b,38b7efdf33dd5561f4f5d4f6e07b0414,1,,"Meu produto não chegou. Isso gerou estresse e eu não estou conseguindo fazer a devolução. Caso isso aconteça, vou por na justiça.",2017-08-30 00:00:00,2017-09-04 12:33:47
-e07549ef5311abcc92ba1784b093fb56,136cce7faa42fdb2cefd53fdc79a6098,2,,fiquei triste por n ter me atendido.,2017-05-13 00:00:00,2017-05-13 20:25:42
-8d5266042046a06655c8db133d120ba5,53cdb2fc8bc7dce0b6741e2150273451,4,Muito boa a loja,Muito bom o produto.,2018-08-08 00:00:00,2018-08-08 18:37:50
-bf8ad702d153b8c1c73328591242c7d1,3b4ad687e7e5190db827e1ae5a8989dd,1,,"Comprei um produto e não entregaram. 
-Pedi o cancelado do produto.",2018-08-05 00:00:00,2018-08-05 13:47:00
-ce24a21f96199f7e7257d5346f387e5f,90ab3e7d52544ec7bc3363c82689965f,5,,Embora o produto estivesse em falta a empresa fez o contato para avisar e cancelou o pedido.,2017-12-06 00:00:00,2017-12-06 10:17:34
-a54f0611adc9ed256b57ede6b6eb5114,e481f51cbdc54678b7cc49136f2d6af7,4,,"Não testei o produto ainda, mas ele veio correto e em boas condições. Apenas a caixa que veio bem amassada e danificada, o que ficará chato, pois se trata de um presente.",2017-10-11 00:00:00,2017-10-12 03:43:48
-8bc9fc3e9fa62ffd285a1f5190932176,4d630f57194f5aba1a3d12ce23e71cd9,3,,,2017-12-16 00:00:00,2017-12-20 09:34:26
-07d67dd06ed5f88bef11ef6b464e79ae,6514b8ad8028c9f2cc2374ded245783f,5,,,2017-05-27 00:00:00,2017-05-28 02:59:57
-f251fad34a28bb8a1accddc2fc0bb4f1,00bca4adac549020c1273714d04d0208,4,,,2017-03-15 00:00:00,2017-03-15 23:01:16
-f242ce44c6572a94907a446b8fda32c8,714fb133a6730ab81fa1d3c1b2007291,1,,"Olá!
-Minha queixa é a não entrega na residência. Tive que buscar no correio. Tenho um produto que foi devolvido, e ainda nem sei o que fazer. Talvez um telefonema ajudasse.",2018-03-02 00:00:00,2018-03-05 01:28:24
-6916ca4502d6d3bfd39818759d55d536,bfbd0f9bdef84302105ad712db648a6c,1,,nao recebi o produto e nem resposta da empresa,2016-10-06 00:00:00,2016-10-07 18:32:28
-201c8292d23f777d7112e1cc763a455c,c3a6dc9afef5794ea4a867b5a18e0ad1,1,,o produto nao foi entregue,2017-12-20 00:00:00,2017-12-20 12:21:09
-cea44be87d0e2370f1304b3805596e5d,00a500bc03bc4ec968e574c2553bed4b,2,,,2018-01-12 00:00:00,2018-01-12 14:51:08
-c7fb23cd8188e9ed9136d6b84ec117c6,6a6c7d523fd59eb5bbefc007331af717,1,,estou aguardando o produto chegar,2017-12-21 00:00:00,2017-12-21 19:53:26
+97ca439bc427b48bc1cd7177abe71365,00010242fe8c5a6d1ba2dd792cb16214,5,,"Perfeito, produto entregue antes do combinado.",2017-09-21 00:00:00,2017-09-22 10:57:03
+7b07bacd811c4117b742569b04ce3580,00018f77f2f0320c557190d7a144bdd3,4,,,2017-05-13 00:00:00,2017-05-15 11:34:13
+0c5b33dea94867d1ac402749e5438e8b,000229ec398224ef6ca0657da4fc703e,5,,Chegou antes do prazo previsto e o produto surpreendeu pela qualidade. Muito satisfatório.,2018-01-23 00:00:00,2018-01-23 16:06:31
+f4028d019cb58564807486a6aaf33817,00024acbcdf0a6daa1e931b038114c75,4,,,2018-08-15 00:00:00,2018-08-15 16:39:01
+940144190dcba6351888cafa43f3a3a5,00042b26cf59d7ce69dfabb4e55b4fd9,5,,Gostei pois veio no prazo determinado .,2017-03-02 00:00:00,2017-03-03 10:54:59
+5e4e50af3b7960b7a10d86ec869509e8,00048cc3ae777c65dbb7d2a0634bc1ea,4,,,2017-05-23 00:00:00,2017-05-24 19:00:09
+0381de7572d99d75230ce91207807265,00054e8431b9d7675808bcb819fb4a32,4,,,2017-12-19 00:00:00,2017-12-29 02:40:12
+f0733ebeb51b637dfdc953983c867b89,000576fe39319847cbb9d288c5617fa6,5,,,2018-07-10 00:00:00,2018-07-11 20:14:25
 d5d01007883616401b65674911160c82,0010dedd556712d7bb69a19cb7bbd37a,1,,nao recebi o produto,2017-11-08 00:00:00,2017-11-08 10:51:37
-44c6d194170df31929a4ab4b7ae8512a,2f634e2cebf8c0283e7ef0989f77d217,1,,"Comprei um perfume Bleu de Chanel , paguei e não recebi .",2017-10-29 00:00:00,2017-10-29 16:40:21
-aaeb804fe1828db8cc3d8b52ec38a1fa,37553832a3a89c9b2db59701c357ca67,1,,Até hoje não recebi meu produto e nem uma resposta sobre o ressarcimento.Aguardo uma solução para que eu continue a comprar com o stark.,2017-09-10 00:00:00,2017-09-12 17:00:15
-b6ea5566d6060db04ebe53a1291e4541,c272bcd21c287498b4883c7512019702,3,,,2018-02-18 00:00:00,2018-02-20 19:23:56
-e50934924e227544ba8246aeb3770dd4,ad21c59c0840e6cb83a9ceb5573f8159,5,,,2018-02-17 00:00:00,2018-02-18 13:02:51
-3e676449a927e393760c598df0bd7e7b,ee0db22a8e742b752914016708470ec8,1,,"voces se tornaram corruptos,paguei e ainda nao recebi o produto",2017-09-20 00:00:00,2017-10-10 21:22:12
-3efebd3f541f29c580265cfc6bfbd0e8,566c5bff1142c9d6003a83fd2e8ad1e5,1,,"Não recebi nem receberei minha compra, gostaria de cancelar o pedido e que o valor seja estornado, grato",2017-12-19 00:00:00,2017-12-22 13:47:48
-f2a479207e94403d6a05045c65356ce1,b4c9f083bce61caf47fb38f9ba058bce,5,,O pedido foi cancelado por mim.,2017-09-01 00:00:00,2017-09-01 08:11:37
-160850927a5f16f903dc83a05e0a5826,d3c8851a6651eeff2f73b0e011ac45d0,1,,,2016-12-11 00:00:00,2016-12-13 10:17:32
-7fb04ba6e8b915c62557517d5c1e04ee,8e24261a7e58791d10cb1bf9da94df5c,1,,Anunciam um produto que não tem em estoque e ainda não cancelaram a compra no meu cartão!,2017-12-07 00:00:00,2017-12-11 10:37:57
-4afa6ec1d9e90e8a75288e372e6063b8,52b828f13e08788433adad4a7d135779,1,Entrega atrasada,Estou aguardando a entrega que já esta atrasada,2018-06-03 00:00:00,2018-06-04 11:52:09
-fc4af8aea8ec3f1a3cd181d3d0cadbd5,76c6e866289321a7c93b82b54852dc33,1,,,2017-02-03 00:00:00,2017-02-05 01:58:35
-c9d705e0fcf5363bbcca93db2063c07f,132f1e724165a07f6362532bfb97486e,4,,,2017-05-24 00:00:00,2017-05-24 15:10:54
-6e4344680dbd30c75f78394e0dcfffdf,ed3efbd3a87bea76c2812c66a0b32219,2,,O produto veio com defeito ele não liga não funciona quero trocar,2018-07-28 00:00:00,2018-07-30 11:06:16
-624af81e4bae04a0f7a9d1440ecf0c4a,a2e4c44360b4a57bdff22f3a4630c173,1,,,2017-03-03 00:00:00,2017-03-13 22:27:45
-d9b59843977ca5abe27d874e48f84b06,745e1d4a7f8c4b548881788d4113bb1d,4,,,2017-12-15 00:00:00,2017-12-16 10:19:43
-a205cb50c298eea221ae32dc498db2c3,36530871a5e80138db53bcfd8a104d90,1,,,2017-06-14 00:00:00,2017-06-16 12:13:47
-105facb42b5b9147996f0b1b6fbf7b80,714fb133a6730ab81fa1d3c1b2007291,1,,"Holá!
-Não recebi o produto é nem um telefonema referente ao que comprei.",2018-02-24 00:00:00,2018-02-27 00:13:54
-4864d0574f90b31c8973b246d7154781,51b0dccc8596ce37a930dff2d63a10a2,3,,,2017-06-08 00:00:00,2017-06-08 13:09:45
-15c8f3b3ff412d0f8d6b72053335fd0b,3a129877493c8189c59c60eb71d97c29,1,,Não recebi o produto e também não tive reembolso,2018-02-25 00:00:00,2018-02-25 11:02:38
-d1fe6e39e8ee198bd4bcbe694624e7fe,56ab0ef6726f49b711b84ce62e305c7c,1,,Vendedor até agora não mando meu pedido,2017-12-16 00:00:00,2017-12-16 04:14:28
-dde1e40541d41f6ef8b16aec2913338c,b68d69564a79dea4776afa33d1d2fcab,1,,Não chegou.,2018-03-25 00:00:00,2018-03-25 03:41:01
-c4b17a374b71539eb360fe5baaa9a10e,0760a852e4e9d89eb77bf631eaaf1c84,3,bolo fake,"Gostei do produto, porem fiquei preocupada não chegasse a tempo pois não foi atualizado o status da compra chegou no ultimo dia do prazo.",2018-08-25 00:00:00,2018-08-29 10:48:52
-359d03e676b3c069f62cadba8dd3f6e8,949d5b44dbf5de918fe9c16f97b45f8a,5,,O produto foi exatamente o que eu esperava e estava descrito no site e chegou bem antes da data prevista.,2017-12-03 00:00:00,2017-12-05 19:21:58
-64b53acf68ca2e45eebb01436a911982,7a4df5d8cff4090e541401a20a22bb80,1,,,2017-12-15 00:00:00,2017-12-15 13:33:49
-4221f3f3b5ffcf57d8eb3497d3332479,5869074071e0f56e9085dc3742c97b2a,1,Péssima muito Ruin,,2018-07-05 00:00:00,2018-07-05 11:56:39
-02684930e50680f1b2105cb0ccfae932,9021cf1919f615a121410790dcce848f,1,,Não recebi e espero receber,2018-08-26 00:00:00,2018-08-26 20:23:54
+396eacbff771557619771e8d4b58ee77,002f19a65a2ddd70a090297872e6d64e,3,,Minha mercadoria não chegou e ninguém entrou em contato para resolver nada...,2018-04-18 00:00:00,2018-04-20 05:01:01
+8f28fc7d29a09403973697645d73b72a,00310b0c75bb13015ec4d82d341865a4,1,,,2018-08-31 00:00:00,2018-08-31 22:49:14
+219cb56781473bd4ee7023459372d25c,0046e1d57f4c07c8c92ab26be8c3dfc0,5,,,2017-09-30 00:00:00,2017-10-02 00:13:27
+c13699f8e389acea5f406e527f0edfb3,00482f2670787292280e0a8153d82467,5,,,2017-02-16 00:00:00,2017-02-17 10:32:17
+23e790c68acbe511dd7b94c6707f2e41,004f5d8f238e8908e6864b874eda3391,3,,,2018-03-23 00:00:00,2018-03-23 10:19:03
+a96a757f169ded9f72fc4f3c03750d60,0057199db02d1a5ef41bacbf41f8f63b,4,,,2018-02-07 00:00:00,2018-02-08 11:17:47
+cea44be87d0e2370f1304b3805596e5d,00a500bc03bc4ec968e574c2553bed4b,2,,,2018-01-12 00:00:00,2018-01-12 14:51:08
+e92a1612d8dcd014217178bd28cc54b2,00a99c50fdff7e36262caba33821875a,5,"ótimo,super recomendo",comprometimento com o cliente,2018-08-25 00:00:00,2018-08-25 23:44:42
+f9c1a71690bf7288861804ece5383ea1,00ae7a8b4936674ebb701d4a23719a79,2,Não posso avaliar ainda,Não recebi o produto ainda,2018-05-19 00:00:00,2018-05-20 18:56:33
+9c0d840dfe562debfa52a1792bd64bff,00b1cb0320190ca0daa2c88b35206009,1,Entregaram produto errado,"Comprei dois fones de ouvido com valor de R$ 50, 32 e entregaram o cabo para para iPhone no valor de r$ 10",2018-08-28 00:00:00,2018-08-28 18:25:55
+f251fad34a28bb8a1accddc2fc0bb4f1,00bca4adac549020c1273714d04d0208,4,,,2017-03-15 00:00:00,2017-03-15 23:01:16
 628d6d67d782b4551e2e4a80ac59f1ba,00d0ffd14774da775ac832ba8520510f,5,,,2018-01-05 00:00:00,2018-01-05 20:56:21
-14d540de5632307e389e9416086fc978,1b9ecfe83cdc259250e1a8aca174f0ad,1,,,2018-08-17 00:00:00,2018-08-19 13:51:01
+6389be8311dec43ca3b1c21f38032b42,00daac8efd71674d62356c2a306d1e4c,1,,Não recebi meu produto já foi cobrado no cartaxo,2017-12-14 00:00:00,2017-12-14 14:17:04
+eec429c543da485490673b4f1bcbe011,00ff0cf5583758e6964723e42f111bf4,1,,O produto não veio,2017-05-06 00:00:00,2017-05-06 05:05:21
+0d384a4b7f233fc6fd6390bceedfb36b,0130f0f71fb0e831d18e6a3b33a3a50c,1,,"Comprei, paguei, e não entregaram!",2017-05-25 00:00:00,2017-06-02 15:11:00
+ca13795db8e305829cb406ef608d87f9,013e9c654a339d80b53513da3c1ea437,1,,"Recebi um comunicado que não teria o produto no estoque da loja, foi feito o cancelamento e estou aguardando o estorno do valor pago",2017-07-09 00:00:00,2017-07-09 13:34:47
+585ae31deac2a4bcbb0c492191ee4f0e,01443cd06ea8bce82c554a46f307459f,1,,,2018-02-04 00:00:00,2018-02-05 12:02:37
+8d697839be8221452e9d4f96347d0612,0148d3df00cebda592d4e5f966e300cc,1,,PRODUTO NÃO RECEBIDO,2017-09-13 00:00:00,2017-09-13 16:23:19
+66e1078073f6c367187af35c86ca1650,015fb6b5f739788434fa690540f90f19,1,,Comprei duas banquetas brancas no site pra ser entregue até 13/03 e até agora não recebi bem minha casa.Aguardo providências ou vou procurar meus direitos d consumidora.,2017-03-15 00:00:00,2017-03-15 20:28:13
+d5deb97251ffe05bc64d31815dcfa507,0166cc8756d58b4a30fb49de83527120,1,,Já cancelei essa compra. Não sei porque estão insistindo com essa entrega.,2018-02-24 00:00:00,2018-02-26 19:58:06
+9fa512c5a402254eb83131b1ec913472,016706d732e79b49035275c048edb2c4,1,,Quero estorno do meu dinheiro o mais rápido possível ou ainda aceito a entrega do meu produto,2017-11-08 00:00:00,2017-11-08 17:45:12
+d95962b1b4c23be31196b750630d00d6,017c9c82265e832840e4209750680e94,1,,Por enquanto insatisfeita.,2018-03-28 00:00:00,2018-03-28 12:43:43
+de6dbbb72bca806a79c8d31ca5e1b8d0,01cb6d702e5233235f4125309d184bf4,3,,"Eles demoraram muito para entregar meu produto, o prazo era até dia 13/03/17, mas até hoje nunca recebi. Creio que essa loja deve melhorar sua pontualidade, porque estava precisando muito do produto.",2017-03-15 00:00:00,2017-03-15 20:52:02
+770c2c8d31312c9bef213def9f75df34,021dac6e3120485db6a77474aa21b979,1,,"A empresa não esntregou o produto, a lannister enviou e-mail informando que a empresa não vai entregar o produto e não consigo cancelar a compra.",2017-12-19 00:00:00,2017-12-21 11:30:34
+7081f72209330c5ce5ffdcdcb59208aa,027b013d2186e25c2b82beb3679d0833,1,,Até o presente momento o produto não foi entregue,2018-05-04 00:00:00,2018-05-07 12:40:36
+f640f6b13aa48409963e67e2f5381e7c,02a0eb7c22b0616c767a45954a2a28f6,5,,,2016-12-14 00:00:00,2016-12-14 03:46:43
+1fce22c3b556ac83c977a6d9c842cbe4,02b9fd867657f257dc634a2e7e0f73c5,1,,,2017-07-19 00:00:00,2017-07-21 10:04:26
+4180c4d6fb950989e97f7b41936d0b99,02bfe71c2bbd56f6de9c2c357adff45c,2,,"A loja sempre entregou em dia, mas dessa vez não...Estou aguardando...",2017-12-29 00:00:00,2017-12-31 14:23:47
+ab96766d4bee52213549a6b8520d6557,02ea547b6d2ee25305588fd50df58b46,4,,Não entregaram o produto,2017-04-20 00:00:00,2017-04-24 15:14:04
+914fcdf63e172e1d68f988a3ca78745b,02ec4da9d03014f06d711d60eb37cc22,1,,O produto está com defeito e estou aguardando a loja entrar em contato comigo este tempo todo e até hoje nada...,2017-05-16 00:00:00,2017-05-18 17:50:23
+d6e371450287825d0b0d0f49a73aff61,035b790fa740b68de2d6f1a74f9b2098,1,,"Me venderam um produto que não tinham disponível,deixaram pra me avisar após 12 dias,em uma resposta automática de e-mail,dizendo também que cancelaram a compra.MENTIRA 
+Olha a dor de cabeça agora.",2018-04-08 00:00:00,2018-04-08 12:46:36
+77ae407eedb702853a8dc9d9df151b01,03f0acea43a6fd52d268e13d9ce98fbe,1,,Um absurdo falaram que até dia 10/04 séria entregue mas até agora nada. E já está pago faz tempo meus pedidos...,2018-04-12 00:00:00,2018-04-12 15:29:59
+805f073ded483cd20fe121cecfee6fa1,042ce41927758767ec2aa0de06486b4c,1,,Compro em vários lugares sempre entrega no prazo e até antes esssa não entrega no prazo,2018-01-04 00:00:00,2018-01-04 13:12:55
+2995bd97f892c55e78dd69147e45e6fc,055f84fd2ebf314ebec85f8e1312f4f4,1,,Demora na entrega.,2018-02-16 00:00:00,2018-02-18 10:49:06
+ee12b5e33b78e69920c5869141a37287,058c781acedf69d42ac38a568ca97b05,1,NÃO ENTREGA DO PRODUTO -,"AGUARDO ENTREGA DO PRODUTO OU DEVOLUÇÃO DO VALOR- COMPROVADO EM 02 PARCELAS - A PRIMEIRA SERÁ PAGA EM 05/06/2018, NO CARTÃO DE CRÉDITO",2018-05-30 00:00:00,2018-06-04 20:24:12
+c85afda1c8b28f286e6bd96b0dada99f,05a971ae7a83a0b371ae1b5bfc45514e,1,,Fiz uma compra em janeiro e ainda não recebi. Nenhuma explicação sobre o atraso.,2017-03-19 00:00:00,2017-03-19 04:31:05
+1312cfb62c1d3ea994523ba8859e117d,05b7b6d543fe8045020d831080945bfd,2,,,2017-12-29 00:00:00,2017-12-29 11:23:18
+30e6903f3556ccf830e022242367ec20,05eb212cd5b01c76bdb5215a49df19b6,1,,,2017-07-22 00:00:00,2017-07-24 14:33:13
+8ed8b84117127bde20d83b08163a485b,065c05543ebdfd79fb629b2b4a6ab904,5,,Satisfatório!,2018-04-04 00:00:00,2018-04-06 14:16:43
+98386842130ddfd82cb17e1f4707e10d,0689012a897b2ac50b37994d77898bc8,1,,"Não recebi ainda e tudo me leva a crer que se não fosse atrás, nem o teriam enviado ainda. Se é que já enviaram. To esperando ate agora. Meus clientes estão todos sendo atendidos em pé.",2017-04-07 00:00:00,2017-04-07 05:06:01
+c4b17a374b71539eb360fe5baaa9a10e,0760a852e4e9d89eb77bf631eaaf1c84,3,bolo fake,"Gostei do produto, porem fiquei preocupada não chegasse a tempo pois não foi atualizado o status da compra chegou no ultimo dia do prazo.",2018-08-25 00:00:00,2018-08-29 10:48:52
+e1e140bd572dca24be659828a479275d,0a075803f6a9f73007c86d42003cc231,1,,Houve cobrança do produto na fatura do cartão de crédito. Não foi entregue o produto até hoje e o fornecedor informou que não ha estoque. Gostaria do reembolso imediato do valor no meu cartão.,2017-04-30 00:00:00,2017-04-30 12:05:19
+4d087b63b76ed1b96206024806169656,0b43acd81f6d3f30136133517a13b72f,1,,Nunca avia acontecido isto quando compro pelas lannister associados com outras lojas mais dessa vez ainda não recebi meu produto,2017-12-29 00:00:00,2017-12-31 00:39:30
+c9d705e0fcf5363bbcca93db2063c07f,132f1e724165a07f6362532bfb97486e,4,,,2017-05-24 00:00:00,2017-05-24 15:10:54
+64b53acf68ca2e45eebb01436a911982,7a4df5d8cff4090e541401a20a22bb80,1,,,2017-12-15 00:00:00,2017-12-15 13:33:49
+ce24a21f96199f7e7257d5346f387e5f,90ab3e7d52544ec7bc3363c82689965f,5,,Embora o produto estivesse em falta a empresa fez o contato para avisar e cancelou o pedido.,2017-12-06 00:00:00,2017-12-06 10:17:34
+624af81e4bae04a0f7a9d1440ecf0c4a,a2e4c44360b4a57bdff22f3a4630c173,1,,,2017-03-03 00:00:00,2017-03-13 22:27:45
 094b5d5ffff5d37b6195b4674ac84362,b5359909123fa03c50bdb0cfed07f098,1,,o PRODUTO NÃO CHEGOU ATÉ HOJE.,2018-01-13 00:00:00,2018-01-14 23:15:02
-89b738e70a1ce346db29a20fb2910161,a4591c265e18cb1dcee52889e2d8acc3,4,,,2017-07-27 00:00:00,2017-07-27 22:48:30
-ddf12e9921f5ea99f6ce41d06fc4ee7d,5504eaa5a86eb25fa666cf2e6b96c701,1,,não recomendo,2017-12-21 00:00:00,2017-12-23 11:03:03
+6916ca4502d6d3bfd39818759d55d536,bfbd0f9bdef84302105ad712db648a6c,1,,nao recebi o produto e nem resposta da empresa,2016-10-06 00:00:00,2016-10-07 18:32:28
