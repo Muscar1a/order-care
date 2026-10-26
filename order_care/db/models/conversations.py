@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from order_care.db.models.base import Base, utc_now
@@ -23,7 +23,10 @@ class Conversation(Base):
     selected_order_id: Mapped[str | None] = mapped_column(
         ForeignKey("orders.order_id"), nullable=True
     )
-    scenario_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    scenario_id: Mapped[str | None] = mapped_column(
+        ForeignKey("scenarios.scenario_id"),
+        nullable=True,
+    )
     created_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -58,3 +61,11 @@ class Message(Base):
     )
 
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
+
+    __table_args__ = (
+        UniqueConstraint(
+            "conversation_id",
+            "message_order",
+            name="uq_message_order_per_conversation",
+        ),
+    )

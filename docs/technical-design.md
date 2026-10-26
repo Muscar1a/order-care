@@ -4,8 +4,10 @@ Ngày quyết định: 25/10/2026. Phạm vi: S-04 và S-05 trong
 [danh sách kiểm tra](checklist.md). Yêu cầu nghiệp vụ theo
 [tài liệu yêu cầu sản phẩm](prd.md).
 
-Tài liệu này ghi quyết định để bắt đầu triển khai. Chưa có ứng dụng,
-máy chủ hoặc kết quả thử mô hình để xác nhận thiết kế hoạt động thực tế.
+Tài liệu này ghi quyết định để bắt đầu triển khai. M1-01–M1-03 có cấu trúc
+dữ liệu, xác thực và API hội thoại qua kiểm thử PostgreSQL ngày 26/10/2026.
+Tiến độ và bằng chứng nằm trong danh sách kiểm tra. Chưa có kết quả thử
+mô hình, đo tải hoặc triển khai máy chủ để xác nhận toàn bộ thiết kế.
 
 ## 1. Nguồn lực và nơi chạy
 
@@ -194,10 +196,18 @@ Dùng `AsyncSession.begin()` cho thay đổi nghiệp vụ cùng nhật ký.
 Khóa dòng đơn bằng `select(...).with_for_update()` trước khi tạo đề
 nghị nhạy cảm, duyệt hoặc giữ quyền thực thi. Mọi luồng dùng cùng thứ
 tự khóa: đơn, đề nghị, kết quả thực thi. Đọc lại phiên bản và hiện trạng
-trong giao dịch sau khi giữ khóa. Hàm nghiệp vụ sở hữu giao dịch;
-phản hồi thành công chỉ được phát sau khi giao dịch được ghi nhận.
+trong giao dịch sau khi giữ khóa. API hội thoại M1-03 mở giao dịch qua
+`transaction_scope()`. Hàm dịch vụ nhận `AsyncSession` và chỉ `flush`;
+API chỉ trả thành công sau khi giao dịch được ghi nhận. Các thao tác hủy,
+duyệt và thực thi ở mốc sau phải giữ ranh giới giao dịch tương ứng.
 [Giao dịch SQLAlchemy](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html),
 [khóa dòng](https://docs.sqlalchemy.org/en/20/core/selectable.html#sqlalchemy.sql.expression.GenerativeSelect.with_for_update).
+
+Gửi tin khóa tài khoản trước hội thoại vì khóa chống trùng có phạm vi
+tài khoản. Hai yêu cầu cùng khách được xử lý lần lượt trong giao dịch;
+khóa giữ tới commit. Ràng buộc duy nhất trên hội thoại và số thứ tự ngăn
+tin trùng thứ tự. Khi gửi lại, dịch vụ đối chiếu hội thoại, người gửi,
+vai trò và nội dung trước khi trả tin đã lưu.
 
 Cơ sở dữ liệu giữ ràng buộc duy nhất cho khóa chống trùng, quyết định
 theo phiên bản và kết quả thực thi. Khóa dòng đơn cùng ràng buộc duy

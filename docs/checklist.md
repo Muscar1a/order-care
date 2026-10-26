@@ -1,9 +1,9 @@
 # Danh sách kiểm tra dự án Order Care
 
-Ngày cập nhật: 25/10/2026, múi giờ Asia/Bangkok. Phạm vi: bản trình diễn nghiên
+Ngày cập nhật: 26/10/2026, múi giờ Asia/Bangkok. Phạm vi: bản trình diễn nghiên
 cứu phi thương mại theo [tài liệu yêu cầu sản phẩm](prd.md). Các thuật ngữ và
 chữ viết tắt được giải thích tại mục 1.2 của tài liệu đó. Nguồn dữ liệu theo
-[nghiên cứu dữ liệu](data-research.md).
+[nghiên cứu dữ liệu](data/data-research.md).
 
 `☑` = có bằng chứng hoàn thành. `☐` = chưa hoàn thành hoặc chưa đủ bằng chứng.
 Chỉ đổi sang `☑` khi có tệp, kiểm thử hoặc kết quả quan sát phù hợp. Một tài
@@ -20,7 +20,7 @@ từng phần triển khai; phần nghiệm thu kiểm tra toàn bộ.
 | --- | --- | --- | --- |
 | S-01 | ☑ | Có bản mô tả dự án xác định mục tiêu và đầu ra | [Bản mô tả dự án](brief.md) |
 | S-02 | ☑ | Có tài liệu yêu cầu sản phẩm đề xuất với phạm vi, luồng, quyền và tiêu chí nghiệm thu | [Tài liệu yêu cầu sản phẩm](prd.md), phiên bản 1.0 |
-| S-03 | ☑ | Có nghiên cứu nguồn dữ liệu và giới hạn sử dụng | [Nghiên cứu dữ liệu](data-research.md) |
+| S-03 | ☑ | Có nghiên cứu nguồn dữ liệu và giới hạn sử dụng | [Nghiên cứu dữ liệu](data/data-research.md) |
 | S-04 | ☑ | Xác định nguồn lực, ngân sách mô hình và nơi chạy trình diễn | [Quyết định nguồn lực và chi phí](technical-design.md): một người, triển khai trên máy chủ, ưu tiên Gemma miễn phí; ngân sách mô hình dưới 3 USD, ngưỡng ứng dụng 2,50 USD; ghi rõ phần chưa biết về hạ tầng và tài khoản |
 | S-05 | ☑ | Chọn công nghệ và thiết kế kỹ thuật tối thiểu | [Thiết kế kỹ thuật](technical-design.md): FastAPI, Pydantic, SQLAlchemy và Alembic, PostgreSQL và pgvector, Jinja2, phiên phía máy chủ, Gemma 4, phương án OpenAI, kiểm thử, giao dịch và khôi phục; một dịch vụ nghiệp vụ, hai tiến trình cùng mã |
 
@@ -28,19 +28,20 @@ từng phần triển khai; phần nghiệm thu kiểm tra toàn bộ.
 
 Tham chiếu: tài liệu yêu cầu sản phẩm §6–8, §16.1–16.2 và nghiên cứu dữ liệu
 §7–8. M0 chuẩn bị dữ liệu, quy tắc và đặc tả ca kiểm thử. Các mục dưới đây
-hoàn thành ở mức này. Chưa có API, phiên đăng nhập, luồng duyệt, bộ thực thi,
-tác tử hoặc giao diện. Bộ ca ghi đầu vào và kết quả mong đợi; bộ chạy và
-nghiệm thu hành vi thuộc M1–M4. Việc tiếp theo là M1-01.
+hoàn thành ở mức này. Bộ ca ghi đầu vào và kết quả mong đợi; bộ chạy và
+nghiệm thu hành vi thuộc M1–M4. API hội thoại và phiên xác thực đã có ở
+M1-01–M1-03. Luồng duyệt, bộ thực thi, tác tử và giao diện còn thuộc các
+mục sau. Việc tiếp theo là M1-04.
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
 | M0-01 | ☑ | Tải và giải nén Olist từ nguồn chính thức | [Thư mục dữ liệu](../data/raw/olist/); đủ 9 CSV, gồm 99.441 đơn; dữ liệu gốc không đổi |
 | M0-02 | ☑ | Lưu nguồn, phiên bản thông tin mô tả, giấy phép, kích thước và SHA-256 | [Bản kê](../data/olist-manifest.json), thông tin mô tả và văn bản giấy phép trong thư mục dữ liệu |
 | M0-03 | ☑ | Kiểm tra toàn vẹn tệp nén và cấu trúc CSV | Tệp nén qua kiểm tra CRC; đủ tệp; đọc được CSV; số cột nhất quán; kích thước khớp thông tin mô tả; mã kiểm tra toàn vẹn hiện tại khớp bản kê |
-| M0-04 | ☑ | Kiểm tra khóa, quan hệ, trường thiếu và phân bố trạng thái | [Báo cáo đủ 9 CSV](data-profile.md), [kết quả JSON](../data/reports/olist-profile.json), [tập lệnh tái lập](../scripts/profile_olist.py); kiểm thử đạt; truy vấn SQL độc lập khớp số liệu; phân biệt `customer_id` với `customer_unique_id`; giữ nguyên dữ liệu gốc |
-| M0-05 | ☑ | Đối chiếu tiền | [Báo cáo tiền](data-money.md), [CSV đủ 99.441 đơn](../data/reports/olist-money-orders.csv), [JSON tổng hợp](../data/reports/olist-money-summary.json), [tập lệnh](../scripts/reconcile_olist.py); 98.089 đơn khớp, 576 lệch, 775 thiếu dòng hàng, 1 thiếu thanh toán; kiểm thử và SQL độc lập đạt; không nhân tiền theo số kỳ |
-| M0-06 | ☑ | Kiểm tra mốc thời gian | [Báo cáo thời gian](data-time.md), [JSON](../data/reports/olist-time-summary.json), [CSV điểm cần xem xét](../data/reports/olist-time-issues.csv), [tập lệnh](../scripts/audit_olist_time.py); kiểm tra 8 trường và 11 cặp mốc; kiểm thử và SQL độc lập đạt; giả định múi giờ ghi trong bản kê; giữ nguyên thời gian nguồn |
-| M0-07 | ☑ | Xác định dữ liệu dùng được cho từng luồng | [Báo cáo phân loại luồng](data-flows.md), [JSON tổng hợp](../data/reports/olist-flow-coverage.json), [tập lệnh](../scripts/classify_olist_flows.py); kiểm thử đạt [test_classify_olist_flows.py](../tests/test_classify_olist_flows.py); công bố ánh xạ 8 trạng thái nguồn; 303 đơn hủy tự phục vụ, 459 đơn hoàn tiền, 1.358 đơn cần xem xét |
+| M0-04 | ☑ | Kiểm tra khóa, quan hệ, trường thiếu và phân bố trạng thái | [Báo cáo đủ 9 CSV](data/data-profile.md), [kết quả JSON](../data/reports/olist-profile.json), [tập lệnh tái lập](../scripts/profile_olist.py); kiểm thử đạt; truy vấn SQL độc lập khớp số liệu; phân biệt `customer_id` với `customer_unique_id`; giữ nguyên dữ liệu gốc |
+| M0-05 | ☑ | Đối chiếu tiền | [Báo cáo tiền](data/data-money.md), [CSV đủ 99.441 đơn](../data/reports/olist-money-orders.csv), [JSON tổng hợp](../data/reports/olist-money-summary.json), [tập lệnh](../scripts/reconcile_olist.py); 98.089 đơn khớp, 576 lệch, 775 thiếu dòng hàng, 1 thiếu thanh toán; kiểm thử và SQL độc lập đạt; không nhân tiền theo số kỳ |
+| M0-06 | ☑ | Kiểm tra mốc thời gian | [Báo cáo thời gian](data/data-time.md), [JSON](../data/reports/olist-time-summary.json), [CSV điểm cần xem xét](../data/reports/olist-time-issues.csv), [tập lệnh](../scripts/audit_olist_time.py); kiểm tra 8 trường và 11 cặp mốc; kiểm thử và SQL độc lập đạt; giả định múi giờ ghi trong bản kê; giữ nguyên thời gian nguồn |
+| M0-07 | ☑ | Xác định dữ liệu dùng được cho từng luồng | [Báo cáo phân loại luồng](data/data-flows.md), [JSON tổng hợp](../data/reports/olist-flow-coverage.json), [tập lệnh](../scripts/classify_olist_flows.py); kiểm thử đạt [test_classify_olist_flows.py](../tests/test_classify_olist_flows.py); công bố ánh xạ 8 trạng thái nguồn; 303 đơn hủy tự phục vụ, 459 đơn hoàn tiền, 1.358 đơn cần xem xét |
 | M0-08 | ☑ | Xây lệnh nhập dữ liệu có kiểm tra và cách ly lỗi — FR-21 | [Báo cáo nhập](../data/reports/ingest-summary.json), [CSV cách ly](../data/quarantine/quarantined_records.csv), [CSDL gốc](../data/processed/base_dataset.db), [tập lệnh](../scripts/ingest_dataset.py); [kiểm thử](../tests/test_ingest.py); 550.759 dòng vào = 548.509 chấp nhận + 2.250 cách ly, gồm 623 sản phẩm và 1.627 dòng hàng liên quan; khóa ngoại hợp lệ; nhập lỗi giữ bản cũ; SHA-256 nguồn không đổi |
 | M0-09 | ☑ | Tách dữ liệu gốc, dữ liệu vận hành và bản tình huống | [Mô hình tách 3 tầng](../order_care/core/data_layer.py), [tập lệnh đặt lại](../scripts/reset_demo.py), [CSDL trình diễn](../data/processed/order_care_demo.db); kiểm thử đạt [test_data_separation.py](../tests/test_data_separation.py); đặt lại không sửa Olist; lưu rõ nguồn gốc trường biến đổi |
 | M0-10 | ☑ | Tách ngày nghiệp vụ khỏi đồng hồ máy chủ | [Mô-đun quản lý thời gian](../order_care/core/time_context.py); kiểm thử ranh giới đạt [test_time_context.py](../tests/test_time_context.py); `business_time` cố định theo tình huống; UTC cho phiên, xác nhận 15 phút, duyệt 24 giờ; che mốc tương lai; ngày hẹn xét theo ngày địa phương |
@@ -63,9 +64,9 @@ tranh và khôi phục phải qua kiểm thử trước khi nối LLM, tức mô
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
-| M1-01 | ☑ | Tạo cấu trúc dữ liệu và quản lý thay đổi cấu trúc | [Mô hình SQLAlchemy](../order_care/db/models.py), [Cấu hình AsyncSession](../order_care/db/session.py), [Alembic](../alembic/), [Kiểm thử](../tests/test_m1_01_schema.py); đủ 16 thực thể §6.2, khóa ngoại, ràng buộc duy nhất, giao dịch và pgvector qua kiểm thử 7/7 ca |
+| M1-01 | ☑ | Tạo cấu trúc dữ liệu và quản lý thay đổi cấu trúc | [Mô hình SQLAlchemy](../order_care/db/models/), [AsyncSession](../order_care/db/session.py), [Alembic](../alembic/), [7 ca cấu trúc](../tests/test_m1_01_schema.py), [7 ca migration](../tests/test_m1_migrations.py); đạt trên PostgreSQL thật; liên kết bản dữ liệu và tình huống; ràng buộc thứ tự tin; khởi tạo từ sạch và đối chiếu mô hình đạt; nâng cấp giữ dữ liệu cũ; thiếu ánh xạ, sai khóa ngoại hoặc trùng thứ tự làm giao dịch bị hủy |
 | M1-02 | ☑ | Xác thực và phân quyền — FR-01, NFR-05 | [Dịch vụ xác thực](../order_care/auth/service.py), [Lớp bảo vệ](../order_care/auth/guard.py), [Kiểm thử](../tests/test_m1_02_auth_rbac.py); 4/4 ca đạt: không đọc chéo đơn, ca, hội thoại, đề nghị; phản hồi đồng nhất; chỉ approver mới có quyền duyệt |
-| M1-03 | ☑ | Tạo và lưu hội thoại | API tạo phiên, nhận tin và đọc lịch sử có kiểm tra chủ sở hữu; thứ tự tin và ID chống trùng được giữ sau tải lại |
+| M1-03 | ☑ | Tạo và lưu hội thoại | [3 API](../order_care/app.py), [dịch vụ](../order_care/conversations/service.py), [20 ca kiểm thử](../tests/test_m1_03_conversations.py), [hướng dẫn](m1-setup.md); đạt trên PostgreSQL thật; kiểm tra chủ sở hữu, vai trò và mã chống giả mạo; gửi lại cùng khóa trả cùng tin; đổi nội dung hoặc hội thoại trả xung đột; gửi đồng thời giữ thứ tự; phiên cơ sở dữ liệu mới đọc được lịch sử; lỗi trước commit không lưu tin hoặc khóa chống trùng |
 | M1-04 | ☐ | Tra cứu đơn và thanh toán — FR-04, FR-05 | Danh sách đơn có phân trang; dữ liệu thuộc đúng khách; trường thiếu có nhãn; tiền BRL do máy chủ tính bằng số nguyên centavo |
 | M1-05 | ☐ | Kiểm tra điều kiện hành động — FR-07 | Trả `eligible`, `ineligible` hoặc `needs_review`, mã lý do, số tiền và điều khoản; dữ liệu thiếu, tiền lệch hoặc phương thức chưa hỗ trợ chuyển nhân viên |
 | M1-06 | ☐ | Cấp đề nghị và nhận xác nhận khách — FR-08 | Nội dung gồm đơn, hành động, tiền, lý do và phiên bản; máy chủ cấp bằng chứng gắn nội dung và phiên khách; hết hạn 15 phút; LLM không tự tạo bằng chứng |
@@ -179,6 +180,9 @@ phẩm.
 | E-08 | P2 | ☐ | Huấn luyện lại mô hình hoặc nhiều tác tử tự trị | Có lỗi cụ thể và phép đo chứng minh giải pháp hiện tại không đủ |
 | E-09 | Ngoài trình diễn | ☐ | Kiểm chứng nhu cầu thương mại | Phỏng vấn nhóm cửa hàng cụ thể; đo thời gian nhân viên xử lý ca và mức sẵn sàng trả tiền; xác định quyền sử dụng dữ liệu và chính sách lưu giữ trước dùng thật |
 
-Chưa ấn định lịch hoàn thành M1–M4. M0 có dữ liệu và đặc tả để bắt đầu M1.
-Các phép đo mô hình, tải, chi phí thực tế và kết quả nghiệm thu còn thuộc các
-mốc sau. Dấu hoàn thành M0 không xác nhận ứng dụng đã hoạt động.
+Chưa ấn định lịch hoàn thành M1–M4. M1-01–M1-03 có kiểm thử PostgreSQL và
+API đạt. Lượt kiểm tra ngày 26/10/2026 đạt 113 ca cùng 39 kiểm tra con;
+không có ca bỏ qua. Bộ kiểm thử M1 chỉ tạo và xóa schema tạm trong cơ sở
+dữ liệu kiểm thử. Cơ sở dữ liệu ứng dụng chưa được nâng cấp trong lượt này.
+Các phép đo mô hình, tải, chi phí thực tế và nghiệm thu toàn ứng dụng còn
+thuộc các mốc sau.

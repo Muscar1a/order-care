@@ -6,8 +6,19 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from order_care.auth.guard import AccessGuard, AuthError
-from order_care.db.models import Conversation, IdempotencyRecord, Message, Principal
+from order_care.auth.guard import (
+    AccessGuard,
+    AuthError,
+    PermissionDeniedError,
+    ResourceNotFoundError,
+)
+from order_care.db.models import (
+    Conversation,
+    IdempotencyRecord,
+    Message,
+    Principal,
+    Scenario,
+)
 
 
 def utc_now() -> datetime:
@@ -18,7 +29,13 @@ class IdempotencyConflictError(AuthError):
     pass
 
 
+class ConversationInputError(ValueError):
+    pass
+
+
 class ConversationService:
+    """Caller owns the transaction and commits before reporting success."""
+
     def __init__(self, guard: AccessGuard | None = None):
         self.guard = guard or AccessGuard()
 
@@ -29,7 +46,11 @@ class ConversationService:
         selected_order_id: str | None = None,
         scenario_id: str | None = None,
     ) -> Conversation:
-        if selected_order_id:
+        if principal.role != "customer":
+            raise PermissionDeniedError("Chỉ khách hàng được tạo hội thoại.")
+        if scenario_id is not None and await session.get(Scenario, scenario_id) is None:
+            raise ResourceNotFoundError("Không tìm thấy tình huống.")
+        if selected_order_id is not None:
             await self.guard.get_accessible_order(session, principal, selected_order_id)
 
         conv_id = f"conv_{secrets.token_hex(16)}"
@@ -53,64 +74,87 @@ class ConversationService:
         principal: Principal,
         conversation_id: str,
         content: str,
-        sender_role: str = "customer",
-        idempotency_key: str | None = None,
+        *,
+        idempotency_key: str,
     ) -> Message:
-        conv = await self.guard.get_accessible_conversation(
-            session, principal, conversation_id
+        if principal.role != "customer":
+            raise PermissionDeniedError("Chỉ khách hàng được gửi tin nhắn.")
+        if not content.strip() or len(content) > 4000:
+            raise ConversationInputError("Tin nhắn phải có từ 1 đến 4.000 ký tự.")
+        if not idempotency_key.strip() or len(idempotency_key) > 128:
+            raise ConversationInputError("Khóa chống trùng không hợp lệ.")
+
+        # Account lock serializes the account-wide idempotency keys before conversation locks.
+        owner_id = await session.scalar(
+            select(Principal.principal_id)
+            .where(
+                Principal.principal_id == principal.principal_id,
+                Principal.role == "customer",
+            )
+            .with_for_update()
         )
+        if owner_id is None:
+            raise PermissionDeniedError("Tài khoản không có quyền gửi tin.")
+
+        conv = await session.scalar(
+            select(Conversation)
+            .where(
+                Conversation.conversation_id == conversation_id,
+                Conversation.principal_id == owner_id,
+            )
+            .with_for_update()
+        )
+        if conv is None:
+            raise ResourceNotFoundError("Không tìm thấy hội thoại.")
+
         payload_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
-        # 2. Kiểm tra tính chống trùng nếu có khóa
-        if idempotency_key:
-            stmt = select(IdempotencyRecord).where(
-                IdempotencyRecord.principal_id == principal.principal_id,
+        record = await session.scalar(
+            select(IdempotencyRecord).where(
+                IdempotencyRecord.principal_id == owner_id,
                 IdempotencyRecord.scope == "messages",
                 IdempotencyRecord.idempotency_key == idempotency_key,
             )
-            res = await session.execute(stmt)
-            record = res.scalar_one_or_none()
-            if record:
-                if record.request_payload_hash == payload_hash:
-                    # Khóa trùng và nội dung khớp: Trả về tin nhắn đã lưu trước đó
-                    saved_data = json.loads(record.response_body_json)
-                    msg_stmt = select(Message).where(
-                        Message.message_id == saved_data.get("message_id")
-                    )
-                    msg_res = await session.execute(msg_stmt)
-                    existing_msg = msg_res.scalar_one_or_none()
-                    if existing_msg:
-                        return existing_msg
-                else:
-                    raise IdempotencyConflictError(
-                        f"Khóa chống trùng '{idempotency_key}' đã dùng cho nội dung khác."
-                    )
-        # 3. Tính số thứ tự tin nhắn tiếp theo trong hội thoại
-        order_stmt = select(func.coalesce(func.max(Message.message_order), 0)).where(
-            Message.conversation_id == conversation_id
         )
-        order_res = await session.execute(order_stmt)
-        current_max = order_res.scalar_one()
+        if record is not None:
+            saved_data = json.loads(record.response_body_json)
+            message = await session.get(Message, saved_data["message_id"])
+            if message is None:
+                raise RuntimeError("Bản ghi chống trùng thiếu tin nhắn.")
+            if (
+                record.request_payload_hash != payload_hash
+                or message.conversation_id != conversation_id
+                or message.sender_id != owner_id
+                or message.sender_role != "customer"
+                or message.content != content
+            ):
+                raise IdempotencyConflictError(
+                    "Khóa chống trùng đã dùng cho yêu cầu khác."
+                )
+            return message
+
+        current_max = await session.scalar(
+            select(func.coalesce(func.max(Message.message_order), 0)).where(
+                Message.conversation_id == conversation_id
+            )
+        )
         next_order = current_max + 1
-        # 4. Tạo tin nhắn mới
         msg_id = f"msg_{secrets.token_hex(16)}"
         now = utc_now()
         message = Message(
             message_id=msg_id,
             conversation_id=conversation_id,
-            sender_role=sender_role,
-            sender_id=principal.principal_id,
+            sender_role="customer",
+            sender_id=owner_id,
             content=content,
             message_order=next_order,
             created_at_utc=now,
         )
         session.add(message)
-        # Cập nhật thời điểm sửa đổi của phiên hội thoại
         conv.updated_at_utc = now
-        # 5. Lưu bản ghi chống trùng
-        if idempotency_key:
-            idemp_rec = IdempotencyRecord(
+        session.add(
+            IdempotencyRecord(
                 record_id=f"idemp_{secrets.token_hex(16)}",
-                principal_id=principal.principal_id,
+                principal_id=owner_id,
                 scope="messages",
                 idempotency_key=idempotency_key,
                 request_payload_hash=payload_hash,
@@ -120,7 +164,7 @@ class ConversationService:
                 ),
                 created_at_utc=now,
             )
-            session.add(idemp_rec)
+        )
         await session.flush()
         return message
 
@@ -155,6 +199,7 @@ class ConversationService:
         limit: int = 50,
         offset: int = 0,
     ) -> list[Conversation]:
+        self.guard.assert_can_read_resources(principal)
         stmt = select(Conversation).order_by(Conversation.updated_at_utc.desc())
 
         if principal.role == "customer":

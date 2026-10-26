@@ -1,64 +1,38 @@
 """Kiểm thử cấu trúc dữ liệu, khóa ngoại, ràng buộc và giao dịch — M1-01."""
 
 import asyncio
-from datetime import datetime, timedelta, timezone
 import sys
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
-from order_care.db.config import db_settings
 from order_care.db.models import (
     ActionQuote,
     ActionRequest,
     ApprovalDecision,
     AuditEvent,
-    Base,
     IdempotencyRecord,
     Order,
     OrderItem,
-    PaymentComponent,
     Principal,
     SupportCase,
 )
-
-TEST_DB_URL = db_settings.test_database_url
-
-
-@pytest.fixture(scope="session")
-def anyio_backend():
-    return "asyncio"
-
-
-@pytest.fixture(scope="session")
-async def test_engine():
-    engine = create_async_engine(TEST_DB_URL, echo=False)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-        await conn.run_sync(Base.metadata.create_all)
-    yield engine
-    await engine.dispose()
-
-
-@pytest.fixture
-async def db_session(test_engine) -> AsyncSession:
-    session_factory = async_sessionmaker(bind=test_engine, expire_on_commit=False)
-    async with session_factory() as session:
-        yield session
-        await session.rollback()
 
 
 def uid(prefix: str = "id") -> str:
     return f"{prefix}_{uuid.uuid4().hex[:12]}"
 
 
-async def create_base_order(session: AsyncSession, order_id: str | None = None, customer_id: str | None = None):
+async def create_base_order(
+    session: AsyncSession, order_id: str | None = None, customer_id: str | None = None
+):
     now_utc = datetime.now(timezone.utc)
     p_id = customer_id or uid("cust")
     o_id = order_id or uid("ord")
@@ -128,6 +102,7 @@ async def test_invariant_2_single_active_request_per_order(db_session: AsyncSess
 
     # Đề nghị thứ nhất đang active
     req1 = ActionRequest(
+        dataset_release_id="m1-tests-v1",
         request_id=uid("req"),
         order_id=order.order_id,
         principal_id=principal.principal_id,
@@ -147,6 +122,7 @@ async def test_invariant_2_single_active_request_per_order(db_session: AsyncSess
 
     # Thử tạo đề nghị thứ hai cũng active trên cùng order_id -> Phải vi phạm uq_active_action_request_per_order
     req2 = ActionRequest(
+        dataset_release_id="m1-tests-v1",
         request_id=uid("req"),
         order_id=order.order_id,
         principal_id=principal.principal_id,
@@ -172,6 +148,7 @@ async def test_invariant_2_single_active_request_per_order(db_session: AsyncSess
     await db_session.commit()
 
     req3 = ActionRequest(
+        dataset_release_id="m1-tests-v1",
         request_id=uid("req"),
         order_id=order.order_id,
         principal_id=principal.principal_id,
@@ -192,7 +169,9 @@ async def test_invariant_2_single_active_request_per_order(db_session: AsyncSess
 
 
 @pytest.mark.anyio
-async def test_invariant_3_single_approval_decision_per_version(db_session: AsyncSession):
+async def test_invariant_3_single_approval_decision_per_version(
+    db_session: AsyncSession,
+):
     """Bất biến 3: Mỗi phiên bản đề nghị chỉ có một quyết định duyệt có hiệu lực."""
     now_utc = datetime.now(timezone.utc)
     principal, order, quote = await create_base_order(db_session)
@@ -208,6 +187,7 @@ async def test_invariant_3_single_approval_decision_per_version(db_session: Asyn
     await db_session.commit()
 
     req = ActionRequest(
+        dataset_release_id="m1-tests-v1",
         request_id=uid("req"),
         order_id=order.order_id,
         principal_id=principal.principal_id,

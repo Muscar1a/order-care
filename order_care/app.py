@@ -1,0 +1,150 @@
+"""Conversation API for M1-03; all financial actions remain outside this API."""
+
+import secrets
+from datetime import datetime
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from order_care.auth.guard import (
+    AuthError,
+    PermissionDeniedError,
+    ResourceNotFoundError,
+)
+from order_care.auth.service import AuthService
+from order_care.conversations.service import (
+    ConversationInputError,
+    ConversationService,
+    IdempotencyConflictError,
+)
+from order_care.db.models import Principal
+from order_care.db.session import transaction_scope
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+auth = AuthService()
+conversations = ConversationService()
+
+
+class ConversationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    selected_order_id: str | None = Field(default=None, min_length=1, max_length=64)
+
+
+class MessageInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content: str = Field(min_length=1, max_length=4000)
+    idempotency_key: str = Field(min_length=1, max_length=128)
+
+
+class ConversationOutput(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    conversation_id: str
+    selected_order_id: str | None
+    scenario_id: str | None
+    created_at_utc: datetime
+    updated_at_utc: datetime
+
+
+class MessageOutput(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    message_id: str
+    conversation_id: str
+    sender_role: str
+    content: str
+    message_order: int
+    created_at_utc: datetime
+
+
+class MessageReceipt(BaseModel):
+    turn_id: str
+    message: MessageOutput
+
+
+class ConversationHistory(ConversationOutput):
+    messages: list[MessageOutput]
+
+
+async def current_principal(session: AsyncSession, request: Request) -> Principal:
+    raw_token = request.cookies.get("order_care_session")
+    if not raw_token:
+        raise HTTPException(401, "Phiên chưa xác thực hoặc hết hạn.")
+    loaded = await auth.get_session_by_token(session, raw_token)
+    if loaded is None:
+        raise HTTPException(401, "Phiên chưa xác thực hoặc hết hạn.")
+    user_session, principal = loaded
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        supplied = request.headers.get("X-CSRF-Token", "")
+        if not secrets.compare_digest(
+            supplied.encode("utf-8"), user_session.csrf_token.encode("utf-8")
+        ):
+            raise HTTPException(403, "Mã chống giả mạo không hợp lệ.")
+    return principal
+
+
+@app.exception_handler(AuthError)
+async def auth_error_handler(request: Request, exc: AuthError):
+    status = {
+        ResourceNotFoundError: 404,
+        PermissionDeniedError: 403,
+        IdempotencyConflictError: 409,
+    }.get(type(exc), 500)
+    detail = str(exc) if status != 500 else "Không thể xử lý yêu cầu."
+    return JSONResponse(status_code=status, content={"detail": detail})
+
+
+@app.exception_handler(ConversationInputError)
+async def input_error_handler(request: Request, exc: ConversationInputError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+@app.post("/conversations", response_model=ConversationOutput, status_code=201)
+async def create_conversation(payload: ConversationInput, request: Request):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        conversation = await conversations.create_conversation(
+            session, principal, selected_order_id=payload.selected_order_id
+        )
+        result = ConversationOutput.model_validate(conversation)
+    return result
+
+
+@app.post("/conversations/{conversation_id}/messages", response_model=MessageReceipt)
+async def add_message(conversation_id: str, payload: MessageInput, request: Request):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        message = await conversations.add_message(
+            session,
+            principal,
+            conversation_id,
+            payload.content,
+            idempotency_key=payload.idempotency_key,
+        )
+        result = MessageReceipt(
+            turn_id=message.message_id,
+            message=MessageOutput.model_validate(message),
+        )
+    return result
+
+
+@app.get("/conversations/{conversation_id}", response_model=ConversationHistory)
+async def get_conversation(
+    conversation_id: str,
+    request: Request,
+    limit: int = Query(default=100, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        conversation = await conversations.guard.get_accessible_conversation(
+            session, principal, conversation_id
+        )
+        messages = await conversations.get_history(
+            session, principal, conversation_id, limit=limit, offset=offset
+        )
+        result = ConversationHistory(
+            **ConversationOutput.model_validate(conversation).model_dump(),
+            messages=[MessageOutput.model_validate(message) for message in messages],
+        )
+    return result

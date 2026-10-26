@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, String, Text
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from order_care.db.models.base import Base, utc_now
@@ -16,6 +16,10 @@ class Scenario(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     source_type: Mapped[str] = mapped_column(
         String(32), default="synthetic", nullable=False
+    )
+    dataset_release_id: Mapped[str] = mapped_column(
+        ForeignKey("dataset_releases.release_id"),
+        nullable=False,
     )
     generator_version: Mapped[str] = mapped_column(String(32), nullable=False)
     generator_seed: Mapped[int] = mapped_column(Integer, nullable=False)

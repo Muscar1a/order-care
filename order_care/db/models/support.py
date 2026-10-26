@@ -23,7 +23,10 @@ class SupportCase(Base):
     principal_id: Mapped[str] = mapped_column(
         ForeignKey("principals.principal_id"), nullable=False
     )
-    scenario_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    scenario_id: Mapped[str | None] = mapped_column(
+        ForeignKey("scenarios.scenario_id"),
+        nullable=True,
+    )
     issue_type: Mapped[str] = mapped_column(
         String(64), nullable=False
     )  # late_delivery, defective_item, missing_item, etc.

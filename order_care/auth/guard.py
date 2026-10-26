@@ -30,19 +30,23 @@ class AccessGuard:
     @staticmethod
     def assert_can_approve(principal: Principal) -> None:
         if principal.role != "approver":
-            raise PermissionDeniedError(
-                f"Vai trof '{principal.role} không có thẩm quyền đề nghị."
-            )
+            raise PermissionDeniedError("Vai trò không có quyền duyệt đề nghị.")
 
     @staticmethod
     def can_manage_cases(principal: Principal) -> bool:
         """Kiểm tra quyền tiếp nhận hoặc xử lý hồ sơ ca hỗ trợ."""
         return principal.role in ("support_agent", "operator", "approver")
 
+    @staticmethod
+    def assert_can_read_resources(principal: Principal) -> None:
+        if principal.role != "customer" and not AccessGuard.can_manage_cases(principal):
+            raise PermissionDeniedError("Vai trò không có quyền đọc dữ liệu.")
+
     async def get_accessible_order(
         self, session: AsyncSession, principal: Principal, order_id: str
     ) -> Order:
         """Lấy đơn hàng và chặn đọc chéo giữa các khách hàng."""
+        self.assert_can_read_resources(principal)
         stmt = select(Order).where(Order.order_id == order_id)
         result = await session.execute(stmt)
         order = result.scalar_one_or_none()
@@ -60,6 +64,7 @@ class AccessGuard:
         self, session: AsyncSession, principal: Principal, conversation_id: str
     ) -> Conversation:
         """Lấy phiên hội thoại và ngăn chặn khách hàng đọc chéo."""
+        self.assert_can_read_resources(principal)
         stmt = select(Conversation).where(
             Conversation.conversation_id == conversation_id
         )
@@ -82,6 +87,7 @@ class AccessGuard:
         self, session: AsyncSession, principal: Principal, case_id: str
     ) -> SupportCase:
         """Lấy hồ sơ ca hỗ trợ và ngăn chặn đọc chéo."""
+        self.assert_can_read_resources(principal)
         stmt = select(SupportCase).where(SupportCase.case_id == case_id)
         result = await session.execute(stmt)
         case = result.scalar_one_or_none()
@@ -95,6 +101,7 @@ class AccessGuard:
         self, session: AsyncSession, principal: Principal, request_id: str
     ) -> ActionRequest:
         """Lấy đề nghị hành động và ngăn chặn đọc chéo."""
+        self.assert_can_read_resources(principal)
         stmt = select(ActionRequest).where(ActionRequest.request_id == request_id)
         result = await session.execute(stmt)
         request = result.scalar_one_or_none()

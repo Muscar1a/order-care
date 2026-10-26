@@ -65,7 +65,13 @@ class ActionRequest(Base):
     principal_id: Mapped[str] = mapped_column(
         ForeignKey("principals.principal_id"), nullable=False
     )
-    scenario_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    dataset_release_id: Mapped[str] = mapped_column(
+        ForeignKey("dataset_releases.release_id"), nullable=False
+    )
+    scenario_id: Mapped[str | None] = mapped_column(
+        ForeignKey("scenarios.scenario_id"),
+        nullable=True,
+    )
     action_type: Mapped[str] = mapped_column(
         String(32), nullable=False
     )  # cancel, refund

@@ -4,6 +4,9 @@ M0 cung cấp dữ liệu nhập, chính sách DEMO-1, tài khoản mẫu, 43 t�
 12 hồ sơ mẫu và đặc tả ca đánh giá. Chưa có ứng dụng, API, tác tử hoặc giao
 diện. Các phần này thuộc M1–M4 trong [danh sách kiểm tra](checklist.md).
 
+API hội thoại M1-03 và cách kiểm tra PostgreSQL nằm trong
+[hướng dẫn M1](m1-setup.md). Các lệnh bên dưới chỉ khởi tạo dữ liệu M0.
+
 SQLite hiện lưu dữ liệu chuẩn bị cho M0. Thiết kế ứng dụng từ M1 dùng
 PostgreSQL theo [thiết kế kỹ thuật](technical-design.md).
 
