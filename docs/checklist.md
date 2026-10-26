@@ -65,7 +65,7 @@ tranh và khôi phục phải qua kiểm thử trước khi nối LLM, tức mô
 | --- | --- | --- | --- |
 | M1-01 | ☑ | Tạo cấu trúc dữ liệu và quản lý thay đổi cấu trúc | [Mô hình SQLAlchemy](../order_care/db/models.py), [Cấu hình AsyncSession](../order_care/db/session.py), [Alembic](../alembic/), [Kiểm thử](../tests/test_m1_01_schema.py); đủ 16 thực thể §6.2, khóa ngoại, ràng buộc duy nhất, giao dịch và pgvector qua kiểm thử 7/7 ca |
 | M1-02 | ☑ | Xác thực và phân quyền — FR-01, NFR-05 | [Dịch vụ xác thực](../order_care/auth/service.py), [Lớp bảo vệ](../order_care/auth/guard.py), [Kiểm thử](../tests/test_m1_02_auth_rbac.py); 4/4 ca đạt: không đọc chéo đơn, ca, hội thoại, đề nghị; phản hồi đồng nhất; chỉ approver mới có quyền duyệt |
-| M1-03 | ☐ | Tạo và lưu hội thoại | API tạo phiên, nhận tin và đọc lịch sử có kiểm tra chủ sở hữu; thứ tự tin và ID chống trùng được giữ sau tải lại |
+| M1-03 | ☑ | Tạo và lưu hội thoại | API tạo phiên, nhận tin và đọc lịch sử có kiểm tra chủ sở hữu; thứ tự tin và ID chống trùng được giữ sau tải lại |
 | M1-04 | ☐ | Tra cứu đơn và thanh toán — FR-04, FR-05 | Danh sách đơn có phân trang; dữ liệu thuộc đúng khách; trường thiếu có nhãn; tiền BRL do máy chủ tính bằng số nguyên centavo |
 | M1-05 | ☐ | Kiểm tra điều kiện hành động — FR-07 | Trả `eligible`, `ineligible` hoặc `needs_review`, mã lý do, số tiền và điều khoản; dữ liệu thiếu, tiền lệch hoặc phương thức chưa hỗ trợ chuyển nhân viên |
 | M1-06 | ☐ | Cấp đề nghị và nhận xác nhận khách — FR-08 | Nội dung gồm đơn, hành động, tiền, lý do và phiên bản; máy chủ cấp bằng chứng gắn nội dung và phiên khách; hết hạn 15 phút; LLM không tự tạo bằng chứng |
