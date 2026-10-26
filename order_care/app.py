@@ -1,4 +1,4 @@
-"""Conversation API for M1-03; all financial actions remain outside this API."""
+"""Conversation and order lookup APIs; financial actions remain separate."""
 
 import secrets
 from datetime import datetime
@@ -21,6 +21,8 @@ from order_care.conversations.service import (
 )
 from order_care.db.models import Principal
 from order_care.db.session import transaction_scope
+from order_care.orders.schemas import OrderOutput, OrderPage
+from order_care.orders.service import OrderContextError, OrderService
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 auth = AuthService()
@@ -107,6 +109,33 @@ async def create_conversation(payload: ConversationInput, request: Request):
             session, principal, selected_order_id=payload.selected_order_id
         )
         result = ConversationOutput.model_validate(conversation)
+    return result
+
+
+@app.exception_handler(OrderContextError)
+async def order_context_error_handler(request: Request, exc: OrderContextError):
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.get("/orders", response_model=OrderPage)
+async def list_orders(
+    request: Request,
+    limit: int = Query(default=20, ge=1, le=100),
+    after: str | None = Query(default=None, min_length=1, max_length=64),
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        result = await OrderService().list_orders(
+            session, principal, limit=limit, after=after
+        )
+    return result
+
+
+@app.get("/orders/{order_id}", response_model=OrderOutput)
+async def get_order(order_id: str, request: Request):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        result = await OrderService().get_order(session, principal, order_id)
     return result
 
 

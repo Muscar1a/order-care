@@ -4,8 +4,9 @@ Ngày quyết định: 25/10/2026. Phạm vi: S-04 và S-05 trong
 [danh sách kiểm tra](checklist.md). Yêu cầu nghiệp vụ theo
 [tài liệu yêu cầu sản phẩm](prd.md).
 
-Tài liệu này ghi quyết định để bắt đầu triển khai. M1-01–M1-03 có cấu trúc
-dữ liệu, xác thực và API hội thoại qua kiểm thử PostgreSQL ngày 26/10/2026.
+Tài liệu này ghi quyết định để bắt đầu triển khai. M1-01–M1-04 có cấu trúc
+dữ liệu, xác thực, API hội thoại và tra cứu đơn qua kiểm thử PostgreSQL
+ngày 26/10/2026.
 Tiến độ và bằng chứng nằm trong danh sách kiểm tra. Chưa có kết quả thử
 mô hình, đo tải hoặc triển khai máy chủ để xác nhận toàn bộ thiết kế.
 

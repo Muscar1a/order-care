@@ -29,9 +29,9 @@ từng phần triển khai; phần nghiệm thu kiểm tra toàn bộ.
 Tham chiếu: tài liệu yêu cầu sản phẩm §6–8, §16.1–16.2 và nghiên cứu dữ liệu
 §7–8. M0 chuẩn bị dữ liệu, quy tắc và đặc tả ca kiểm thử. Các mục dưới đây
 hoàn thành ở mức này. Bộ ca ghi đầu vào và kết quả mong đợi; bộ chạy và
-nghiệm thu hành vi thuộc M1–M4. API hội thoại và phiên xác thực đã có ở
-M1-01–M1-03. Luồng duyệt, bộ thực thi, tác tử và giao diện còn thuộc các
-mục sau. Việc tiếp theo là M1-04.
+nghiệm thu hành vi thuộc M1–M4. API hội thoại, phiên xác thực và tra cứu đơn
+đã có ở M1-01–M1-04. Luồng duyệt, bộ thực thi, tác tử và giao diện còn
+thuộc các mục sau. Việc tiếp theo là M1-05.
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ tranh và khôi phục phải qua kiểm thử trước khi nối LLM, tức mô
 | M1-01 | ☑ | Tạo cấu trúc dữ liệu và quản lý thay đổi cấu trúc | [Mô hình SQLAlchemy](../order_care/db/models/), [AsyncSession](../order_care/db/session.py), [Alembic](../alembic/), [7 ca cấu trúc](../tests/test_m1_01_schema.py), [7 ca migration](../tests/test_m1_migrations.py); đạt trên PostgreSQL thật; liên kết bản dữ liệu và tình huống; ràng buộc thứ tự tin; khởi tạo từ sạch và đối chiếu mô hình đạt; nâng cấp giữ dữ liệu cũ; thiếu ánh xạ, sai khóa ngoại hoặc trùng thứ tự làm giao dịch bị hủy |
 | M1-02 | ☑ | Xác thực và phân quyền — FR-01, NFR-05 | [Dịch vụ xác thực](../order_care/auth/service.py), [Lớp bảo vệ](../order_care/auth/guard.py), [Kiểm thử](../tests/test_m1_02_auth_rbac.py); 4/4 ca đạt: không đọc chéo đơn, ca, hội thoại, đề nghị; phản hồi đồng nhất; chỉ approver mới có quyền duyệt |
 | M1-03 | ☑ | Tạo và lưu hội thoại | [3 API](../order_care/app.py), [dịch vụ](../order_care/conversations/service.py), [20 ca kiểm thử](../tests/test_m1_03_conversations.py), [hướng dẫn](m1-setup.md); đạt trên PostgreSQL thật; kiểm tra chủ sở hữu, vai trò và mã chống giả mạo; gửi lại cùng khóa trả cùng tin; đổi nội dung hoặc hội thoại trả xung đột; gửi đồng thời giữ thứ tự; phiên cơ sở dữ liệu mới đọc được lịch sử; lỗi trước commit không lưu tin hoặc khóa chống trùng |
-| M1-04 | ☐ | Tra cứu đơn và thanh toán — FR-04, FR-05 | Danh sách đơn có phân trang; dữ liệu thuộc đúng khách; trường thiếu có nhãn; tiền BRL do máy chủ tính bằng số nguyên centavo |
+| M1-04 | ☑ | Tra cứu đơn và thanh toán — FR-04, FR-05 | [2 API](../order_care/app.py), [dịch vụ](../order_care/orders/service.py), [schema phản hồi](../order_care/orders/schemas.py), [migration](../alembic/versions/d74e21a098b3_order_read_context.py), [32 ca kiểm thử](../tests/test_m1_04_orders.py); đạt trên PostgreSQL; phân trang theo chủ đơn; đơn không thuộc quyền và đơn thiếu cùng trả 404; tiền centavo không nhân theo số kỳ; thiếu thanh toán trả null; tiền âm, lệch 1 centavo hoặc phương thức chưa hỗ trợ có nhãn cần xem xét; tách bản chụp nguồn và giả lập; che mốc tương lai; khách không đổi ngày nghiệp vụ; dữ liệu đơn giữ nguyên sau đọc |
 | M1-05 | ☐ | Kiểm tra điều kiện hành động — FR-07 | Trả `eligible`, `ineligible` hoặc `needs_review`, mã lý do, số tiền và điều khoản; dữ liệu thiếu, tiền lệch hoặc phương thức chưa hỗ trợ chuyển nhân viên |
 | M1-06 | ☐ | Cấp đề nghị và nhận xác nhận khách — FR-08 | Nội dung gồm đơn, hành động, tiền, lý do và phiên bản; máy chủ cấp bằng chứng gắn nội dung và phiên khách; hết hạn 15 phút; LLM không tự tạo bằng chứng |
 | M1-07 | ☐ | Tạo hồ sơ giao trễ — FR-09 | Một ca mở cho cùng đơn và loại vấn đề; cần khách đồng ý; gửi lại trả ca hiện có; đã giao nhưng khách chưa nhận chuyển xác minh |

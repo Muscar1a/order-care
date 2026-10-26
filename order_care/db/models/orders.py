@@ -33,6 +33,22 @@ class Order(Base):
     payments: Mapped[list["PaymentComponent"]] = relationship(
         back_populates="order", cascade="all, delete-orphan"
     )
+    source_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+    dataset_release_id: Mapped[str | None] = mapped_column(
+        ForeignKey(
+            "dataset_releases.release_id",
+            name="fk_orders_dataset_release",
+        ),
+        nullable=True,
+    )
+    scenario_id: Mapped[str | None] = mapped_column(
+        ForeignKey(
+            "scenarios.scenario_id",
+            name="fk_orders_scenario",
+        ),
+        nullable=True,
+    )
 
 
 class OrderItem(Base):

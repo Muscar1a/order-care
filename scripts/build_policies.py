@@ -292,7 +292,7 @@ def generate_corpus(policies_dir: Path = POLICIES_DIR):
             vi_lines.extend(
                 [
                     f"## {c['title_vi']} (`{cid}`)",
-                    f"Quy tắc tham chiếu: `{c['rule_ref']}` | Băm SHA-256: `{hash_vi}`",
+                    f"Quy tắc tham chiếu: `{c['rule_ref']}`",
                     "",
                     c["text_vi"],
                     "",
@@ -302,7 +302,7 @@ def generate_corpus(policies_dir: Path = POLICIES_DIR):
             en_lines.extend(
                 [
                     f"## {c['title_en']} (`{cid}`)",
-                    f"Rule reference: `{c['rule_ref']}` | SHA-256 hash: `{hash_en}`",
+                    f"Rule reference: `{c['rule_ref']}`",
                     "",
                     c["text_en"],
                     "",
