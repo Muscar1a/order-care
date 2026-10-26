@@ -1,6 +1,28 @@
 """Gói kết nối và mô hình cơ sở dữ liệu Order Care."""
 
-from order_care.db.models import Base
+from order_care.db.models import (
+    ActionQuote,
+    ActionRequest,
+    AgentRun,
+    ApprovalDecision,
+    AuditEvent,
+    Base,
+    Conversation,
+    DatasetRelease,
+    IdempotencyRecord,
+    Message,
+    Order,
+    OrderItem,
+    PaymentComponent,
+    PolicyClause,
+    PolicyRelease,
+    Principal,
+    Scenario,
+    SimulatedExecution,
+    SupportCase,
+    UserSession,
+    utc_now,
+)
 from order_care.db.session import (
     async_engine,
     async_session_factory,
@@ -9,9 +31,29 @@ from order_care.db.session import (
 )
 
 __all__ = [
+    "ActionQuote",
+    "ActionRequest",
+    "AgentRun",
+    "ApprovalDecision",
+    "AuditEvent",
     "Base",
+    "Conversation",
+    "DatasetRelease",
+    "IdempotencyRecord",
+    "Message",
+    "Order",
+    "OrderItem",
+    "PaymentComponent",
+    "PolicyClause",
+    "PolicyRelease",
+    "Principal",
+    "Scenario",
+    "SimulatedExecution",
+    "SupportCase",
+    "UserSession",
     "async_engine",
     "async_session_factory",
     "get_db_session",
     "transaction_scope",
+    "utc_now",
 ]

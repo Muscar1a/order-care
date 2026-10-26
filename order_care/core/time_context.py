@@ -7,14 +7,14 @@ Yêu cầu PRD §6.4:
 4. Đồng hồ máy chủ UTC dùng cho phiên, xác nhận 15 phút, duyệt 24 giờ và nhật ký.
 """
 
-from datetime import date, datetime, time, timedelta, timezone
-from typing import Any, Dict, Optional
+from datetime import date, datetime, timedelta, timezone
+from typing import Any
 from zoneinfo import ZoneInfo
 
 SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
 
 
-def parse_datetime_flexible(val: Any) -> Optional[datetime]:
+def parse_datetime_flexible(val: Any) -> datetime | None:
     if val is None:
         return None
     if isinstance(val, datetime):
@@ -46,7 +46,7 @@ def to_utc(dt: datetime) -> datetime:
 
 
 class TimeContext:
-    def __init__(self, business_time: datetime, server_now_utc: Optional[datetime] = None):
+    def __init__(self, business_time: datetime, server_now_utc: datetime | None = None):
         self.business_time = to_sao_paulo(business_time)
         if server_now_utc is None:
             self.server_now_utc = datetime.now(timezone.utc)
@@ -61,7 +61,7 @@ class TimeContext:
 def is_order_late_local(
     estimated_delivery: datetime,
     business_time: datetime,
-    delivered_date: Optional[datetime] = None
+    delivered_date: datetime | None = None,
 ) -> bool:
     """
     Kiểm tra giao trễ theo ngày địa phương (America/Sao_Paulo).
@@ -93,7 +93,9 @@ def overdue_days(estimated_delivery: datetime, business_time: datetime) -> int:
     return max(0, diff)
 
 
-def mask_future_milestones(order: Dict[str, Any], business_time: datetime) -> Dict[str, Any]:
+def mask_future_milestones(
+    order: dict[str, Any], business_time: datetime
+) -> dict[str, Any]:
     """
     Che giấu các mốc thời gian tương lai xảy ra sau business_time.
     Đồng thời điều chỉnh trạng thái nếu trạng thái tương lai là delivered.
@@ -120,7 +122,9 @@ def mask_future_milestones(order: Dict[str, Any], business_time: datetime) -> Di
     cust_date = parse_datetime_flexible(order.get("order_delivered_customer_date"))
     if cust_date is not None and to_sao_paulo(cust_date) > b_sp:
         # Nếu đã bàn giao bưu cục trước business_time thì trạng thái là shipped
-        carrier_date = parse_datetime_flexible(order.get("order_delivered_carrier_date"))
+        carrier_date = parse_datetime_flexible(
+            order.get("order_delivered_carrier_date")
+        )
         if carrier_date is not None and to_sao_paulo(carrier_date) <= b_sp:
             masked["order_status"] = "shipped"
         else:
@@ -130,9 +134,7 @@ def mask_future_milestones(order: Dict[str, Any], business_time: datetime) -> Di
 
 
 def is_confirmation_expired(
-    created_at_utc: datetime,
-    server_now_utc: datetime,
-    window_minutes: int = 15
+    created_at_utc: datetime, server_now_utc: datetime, window_minutes: int = 15
 ) -> bool:
     """Xác nhận khách hết hạn sau 15 phút theo đồng hồ máy chủ UTC."""
     c_utc = to_utc(created_at_utc)
@@ -141,9 +143,7 @@ def is_confirmation_expired(
 
 
 def is_approval_expired(
-    created_at_utc: datetime,
-    server_now_utc: datetime,
-    window_hours: int = 24
+    created_at_utc: datetime, server_now_utc: datetime, window_hours: int = 24
 ) -> bool:
     """Đề nghị chờ duyệt hết hạn sau 24 giờ theo đồng hồ máy chủ UTC."""
     c_utc = to_utc(created_at_utc)

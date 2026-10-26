@@ -5,7 +5,6 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data"
@@ -151,7 +150,7 @@ def init_demo_schema(conn: sqlite3.Connection):
     conn.commit()
 
 
-def get_raw_manifest_hashes() -> Dict[str, str]:
+def get_raw_manifest_hashes() -> dict[str, str]:
     with MANIFEST_PATH.open(encoding="utf-8") as f:
         manifest = json.load(f)
     result = {}
@@ -172,9 +171,13 @@ def reset_operational_layer(db_path: Path = DEMO_DB_PATH) -> dict:
 
     # Xóa các bảng vận hành
     tables_to_clear = [
-        "conversations", "messages", "support_cases",
-        "action_requests", "approval_decisions", "simulated_executions",
-        "audit_events"
+        "conversations",
+        "messages",
+        "support_cases",
+        "action_requests",
+        "approval_decisions",
+        "simulated_executions",
+        "audit_events",
     ]
     cleared_counts = {}
     for table in tables_to_clear:
@@ -189,7 +192,9 @@ def reset_operational_layer(db_path: Path = DEMO_DB_PATH) -> dict:
     hashes_after = get_raw_manifest_hashes()
     for filename, h_before in hashes_before.items():
         if h_before != hashes_after[filename]:
-            raise RuntimeError(f"NGUY HIỂM: Dữ liệu Olist gốc bị biến đổi trong khi reset: {filename}")
+            raise RuntimeError(
+                f"NGUY HIỂM: Dữ liệu Olist gốc bị biến đổi trong khi reset: {filename}"
+            )
 
     return {
         "status": "reset_success",

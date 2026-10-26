@@ -3,7 +3,7 @@
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional
+
 from pwdlib import PasswordHash
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,14 +20,14 @@ class Principal:
     password_hash: str
     role: str  # 'customer', 'support_agent', 'approver', 'operator'
     full_name: str
-    customer_id_mapping: Optional[str] = None
+    customer_id_mapping: str | None = None
 
 
 class AccountRegistry:
     def __init__(self, accounts_path: Path = ACCOUNTS_JSON_PATH):
         self.accounts_path = accounts_path
-        self._principals_by_username: Dict[str, Principal] = {}
-        self._principals_by_id: Dict[str, Principal] = {}
+        self._principals_by_username: dict[str, Principal] = {}
+        self._principals_by_id: dict[str, Principal] = {}
         self.load()
 
     def load(self):
@@ -47,13 +47,15 @@ class AccountRegistry:
             self._principals_by_username[p.username] = p
             self._principals_by_id[p.principal_id] = p
 
-    def get_by_username(self, username: str) -> Optional[Principal]:
+    def get_by_username(self, username: str) -> Principal | None:
         return self._principals_by_username.get(username)
 
-    def get_by_id(self, principal_id: str) -> Optional[Principal]:
+    def get_by_id(self, principal_id: str) -> Principal | None:
         return self._principals_by_id.get(principal_id)
 
-    def verify_credentials(self, username: str, plain_password: str) -> Optional[Principal]:
+    def verify_credentials(
+        self, username: str, plain_password: str
+    ) -> Principal | None:
         principal = self.get_by_username(username)
         if principal is None:
             return None
