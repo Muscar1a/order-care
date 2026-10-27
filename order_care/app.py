@@ -8,7 +8,15 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from order_care.actions.schemas import ActionRequestOutput, CancelRequestInput
+from order_care.actions.schemas import (
+    ActionRequestOutput,
+    ApprovalDecisionInput,
+    ApprovalDecisionOutput,
+    CancelRequestInput,
+    ExecuteActionInput,
+    ExecutionOutput,
+    RefundRequestInput,
+)
 from order_care.actions.service import ActionService
 from order_care.auth.guard import (
     AuthError,
@@ -331,4 +339,106 @@ async def get_action_request(
             request_id,
         )
         return ActionRequestOutput.model_validate(action_request)
+
+
+@app.post(
+    "/action-requests/refund",
+    response_model=ActionRequestOutput,
+    status_code=201,
+)
+async def create_refund_request(
+    payload: RefundRequestInput,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        action_request = await actions.create_refund_request(
+            session,
+            principal,
+            payload.confirmation_token,
+        )
+        return ActionRequestOutput.model_validate(action_request)
+
+
+@app.post(
+    "/action-requests/{request_id}/withdraw",
+    response_model=ActionRequestOutput,
+)
+async def withdraw_request(
+    request_id: str,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        action_request = await actions.withdraw_request(
+            session,
+            principal,
+            request_id,
+        )
+        return ActionRequestOutput.model_validate(action_request)
+
+
+@app.get(
+    "/approvals",
+    response_model=list[ActionRequestOutput],
+)
+async def list_pending_approvals(
+    request: Request,
+    status: str = Query(default="pending_approval"),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        requests = await actions.list_pending_approvals(
+            session,
+            principal,
+            status=status,
+            limit=limit,
+            offset=offset,
+        )
+        return [ActionRequestOutput.model_validate(r) for r in requests]
+
+
+@app.post(
+    "/action-requests/{request_id}/decision",
+    response_model=ApprovalDecisionOutput,
+    status_code=201,
+)
+async def submit_approval_decision(
+    request_id: str,
+    payload: ApprovalDecisionInput,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        decision = await actions.submit_approval_decision(
+            session,
+            principal,
+            request_id,
+            payload,
+        )
+        return ApprovalDecisionOutput.model_validate(decision)
+
+
+@app.post(
+    "/action-requests/{request_id}/execute",
+    response_model=ExecutionOutput,
+    status_code=201,
+)
+async def execute_approved_request(
+    request_id: str,
+    payload: ExecuteActionInput,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        execution = await actions.execute_approved_request(
+            session,
+            principal,
+            request_id,
+            payload,
+        )
+        return ExecutionOutput.model_validate(execution)
+
 

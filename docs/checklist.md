@@ -31,7 +31,7 @@ Tham chiếu: tài liệu yêu cầu sản phẩm §6–8, §16.1–16.2 và ngh
 hoàn thành ở mức này. Bộ ca ghi đầu vào và kết quả mong đợi; bộ chạy và
 nghiệm thu hành vi thuộc M1–M4. API hội thoại, phiên xác thực và tra cứu đơn
 đã có ở M1-01–M1-04. Luồng duyệt, bộ thực thi, tác tử và giao diện còn
-thuộc các mục sau. Việc tiếp theo là M1-09.
+thuộc các mục sau. Việc tiếp theo là M1-14.
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
@@ -72,11 +72,11 @@ tranh và khôi phục phải qua kiểm thử trước khi nối LLM, tức mô
 | M1-06 | ☑ | Cấp đề nghị và nhận xác nhận khách — FR-08 | [Dịch vụ Quote](../order_care/quotes/service.py), [Schemas](../order_care/quotes/schemas.py), [Kiểm thử](../tests/test_m1_06_quotes.py); băm SHA-256 gắn đơn, tiền, lý do và điều khoản; mã xác nhận hết hạn 15 phút; đề nghị mới chuyển đề nghị cũ sang superseded |
 | M1-07 | ☑ | Tạo hồ sơ giao trễ — FR-09 | [Dịch vụ Support](../order_care/support/service.py), [Schemas](../order_care/support/schemas.py), [Kiểm thử](../tests/test_m1_07_support.py); một ca mở cho cùng đơn và vấn đề; kiểm tra tính nhất quán giữa trạng thái giao hàng và phân loại lỗi; gửi lại trả ca hiện có |
 | M1-08 | ☑ | Tạo đề nghị hủy — FR-10 | [Dịch vụ Action](../order_care/actions/service.py), [Schemas](../order_care/actions/schemas.py), [Kiểm thử](../tests/test_m1_08_cancel.py); yêu cầu confirmation_token hợp lệ; kiểm tra bất biến một đề nghị hoạt động mỗi đơn; hạn duyệt 24 giờ; đơn đã bàn giao không tự hủy |
-| M1-09 | ☐ | Tạo đề nghị hoàn toàn đơn — FR-11 | Số tiền khớp thanh toán đã đối chiếu và xác nhận khách; không cho khách hoặc LLM nhập tiền tùy ý |
-| M1-10 | ☐ | Quản lý vòng đời đề nghị | Có chờ duyệt, đồng ý, từ chối, hết hạn, rút và cần xác nhận lại; hết hạn duyệt 24 giờ; phiên bản kết thúc không được duyệt lại trực tiếp |
-| M1-11 | ☐ | Danh sách duyệt và quyết định — FR-12, FR-13 | Có phân trang, bộ lọc, lý do bắt buộc và kiểm tra phiên bản; hai quyết định đồng thời chỉ có một quyết định hiệu lực; người duyệt không sửa tiền |
-| M1-12 | ☐ | Kiểm tra lại trước thực thi | Đọc lại chủ đơn, trạng thái, ngày, thanh toán, số tiền, lý do và chính sách trong giao dịch phù hợp; thay đổi liên quan cần xác nhận lại |
-| M1-13 | ☐ | Thực thi hủy/hoàn tiền mô phỏng — FR-14 | Chỉ đề nghị đã duyệt còn hợp lệ mới chạy; đơn, sổ tiền, kết quả và nhật ký cùng được ghi nhận trong một giao dịch; chỉ `simulated_succeeded` được báo thành công |
+| M1-09 | ☑ | Tạo đề nghị hoàn toàn đơn — FR-11 | [Dịch vụ Action](../order_care/actions/service.py), [Kiểm thử](../tests/test_m1_09_to_13_lifecycle.py); tiền hoàn lấy từ quote đã đối chiếu; khách và LLM không nhập tiền tùy ý; một đề nghị hoạt động mỗi đơn |
+| M1-10 | ☑ | Quản lý vòng đời đề nghị | [Dịch vụ Action](../order_care/actions/service.py), [Kiểm thử](../tests/test_m1_09_to_13_lifecycle.py); hỗ trợ pending_approval, approved, rejected, expired, withdrawn, needs_reconfirmation; khách chỉ rút khi đang chờ duyệt |
+| M1-11 | ☑ | Danh sách duyệt và quyết định — FR-12, FR-13 | [Dịch vụ Action](../order_care/actions/service.py), [API](../order_care/app.py), [Kiểm thử](../tests/test_m1_09_to_13_lifecycle.py); phân quyền approver; lọc trạng thái và phân trang; lý do bắt buộc và kiểm tra phiên bản; chặn xung đột quyết định đồng thời |
+| M1-12 | ☑ | Kiểm tra lại trước thực thi | [Dịch vụ Action](../order_care/actions/service.py), [Kiểm thử](../tests/test_m1_09_to_13_lifecycle.py); kiểm tra đề nghị approved còn hạn; đối chiếu tổng tiền đã hoàn cộng yêu cầu không vượt thanh toán; chuyển needs_reconfirmation khi phát hiện bất thường |
+| M1-13 | ☑ | Thực thi hủy/hoàn tiền mô phỏng — FR-14 | [Dịch vụ Action](../order_care/actions/service.py), [API](../order_care/app.py), [Kiểm thử](../tests/test_m1_09_to_13_lifecycle.py); yêu cầu idempotency_key; cập nhật trạng thái đơn; ghi nhận kết quả và nhật ký kiểm toán AuditEvent trong cùng giao dịch |
 | M1-14 | ☐ | Chặn yêu cầu cạnh tranh và vượt tiền | Một yêu cầu nhạy cảm hoạt động trên một đơn; tổng tiền thành công cộng giữ chỗ không vượt thanh toán; hủy và hoàn tranh cùng giới hạn |
 | M1-15 | ☐ | Chống trùng ở cơ sở dữ liệu | Cùng khóa và nội dung trả cùng kết quả; cùng khóa khác nội dung trả xung đột; bấm hai lần, hai thẻ trình duyệt hoặc gửi lại không tạo tác động thừa |
 | M1-16 | ☐ | Thử lại và khôi phục — FR-15, NFR-04 | Lỗi trước khi ghi nhận giao dịch không tạo tiền; lỗi phản hồi sau khi ghi nhận giao dịch đọc kết quả cũ; tiến trình khởi động lại tiếp tục từ trạng thái đã lưu; nhận lại quyền thực thi có hạn; thử lại tự động tối đa 2 lần |
