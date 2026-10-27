@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from order_care.actions.schemas import ActionRequestOutput, CancelRequestInput
+from order_care.actions.service import ActionService
 from order_care.auth.guard import (
     AuthError,
     PermissionDeniedError,
@@ -30,10 +32,24 @@ from order_care.eligibility.schemas import (
 from order_care.eligibility.service import EligibilityService
 from order_care.orders.schemas import OrderOutput, OrderPage
 from order_care.orders.service import OrderContextError, OrderService
+from order_care.quotes.schemas import (
+    QuoteConfirmInput,
+    QuoteCreateInput,
+    QuoteOutput,
+)
+from order_care.quotes.service import QuoteService
+from order_care.support.schemas import (
+    SupportCaseCreateInput,
+    SupportCaseOutput,
+)
+from order_care.support.service import SupportCaseService
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 auth = AuthService()
 conversations = ConversationService()
+quotes = QuoteService()
+support_cases = SupportCaseService()
+actions = ActionService()
 
 
 class ConversationInput(BaseModel):
@@ -210,3 +226,109 @@ async def check_action_eligibility(
         )
 
     return result
+
+
+@app.post("/orders/{order_id}/quotes", response_model=QuoteOutput, status_code=201)
+async def create_quote(
+    order_id: str,
+    payload: QuoteCreateInput,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        quote = await quotes.create_quote(
+            session,
+            principal,
+            order_id,
+            payload,
+        )
+        return QuoteOutput.model_validate(quote)
+
+
+@app.post("/quotes/confirm", response_model=QuoteOutput)
+async def confirm_quote(
+    payload: QuoteConfirmInput,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        quote = await quotes.confirm_quote(
+            session,
+            principal,
+            payload,
+        )
+        return QuoteOutput.model_validate(quote)
+
+
+@app.post(
+    "/orders/{order_id}/support-cases",
+    response_model=SupportCaseOutput,
+    status_code=201,
+)
+async def create_support_case(
+    order_id: str,
+    payload: SupportCaseCreateInput,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        case = await support_cases.create_support_case(
+            session,
+            principal,
+            order_id,
+            payload,
+        )
+        return SupportCaseOutput.model_validate(case)
+
+
+@app.get("/support-cases/{case_id}", response_model=SupportCaseOutput)
+async def get_support_case(
+    case_id: str,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        case = await support_cases.get_support_case(
+            session,
+            principal,
+            case_id,
+        )
+        return SupportCaseOutput.model_validate(case)
+
+
+@app.post(
+    "/action-requests/cancel",
+    response_model=ActionRequestOutput,
+    status_code=201,
+)
+async def create_cancel_request(
+    payload: CancelRequestInput,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        action_request = await actions.create_cancel_request(
+            session,
+            principal,
+            payload.confirmation_token,
+        )
+        return ActionRequestOutput.model_validate(action_request)
+
+
+@app.get(
+    "/action-requests/{request_id}",
+    response_model=ActionRequestOutput,
+)
+async def get_action_request(
+    request_id: str,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        action_request = await actions.get_action_request(
+            session,
+            principal,
+            request_id,
+        )
+        return ActionRequestOutput.model_validate(action_request)
+

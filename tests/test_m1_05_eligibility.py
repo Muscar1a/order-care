@@ -5,8 +5,6 @@ from types import SimpleNamespace
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from order_care.eligibility.schemas import EligibilityInput
-from order_care.eligibility.service import EligibilityService
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
@@ -23,6 +21,8 @@ from order_care.db.models import (
     SimulatedExecution,
     utc_now,
 )
+from order_care.eligibility.schemas import EligibilityInput
+from order_care.eligibility.service import EligibilityService
 
 
 @pytest.fixture
