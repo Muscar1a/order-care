@@ -21,6 +21,13 @@ from order_care.conversations.service import (
 )
 from order_care.db.models import Principal
 from order_care.db.session import transaction_scope
+from order_care.eligibility.schemas import (
+    ActionType,
+    DisputeType,
+    EligibilityInput,
+    EligibilityOutput,
+)
+from order_care.eligibility.service import EligibilityService
 from order_care.orders.schemas import OrderOutput, OrderPage
 from order_care.orders.service import OrderContextError, OrderService
 
@@ -176,4 +183,30 @@ async def get_conversation(
             **ConversationOutput.model_validate(conversation).model_dump(),
             messages=[MessageOutput.model_validate(message) for message in messages],
         )
+    return result
+
+
+@app.get(
+    "/orders/{order_id}/eligibility",
+    response_model=EligibilityOutput,
+)
+async def check_action_eligibility(
+    order_id: str,
+    request: Request,
+    action_type: ActionType = Query(),
+    dispute_type: DisputeType | None = Query(default=None),
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(
+            session,
+            request,
+        )
+
+        result = await EligibilityService().check_action_eligibility(
+            session,
+            principal,
+            order_id,
+            EligibilityInput(action_type=action_type, dispute_type=dispute_type),
+        )
+
     return result
