@@ -33,3 +33,10 @@ class SupportCaseOutput(BaseModel):
     notes: str | None
     created_at_utc: datetime
     updated_at_utc: datetime
+
+
+class SupportCaseUpdateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["open", "in_progress", "resolved", "closed_unresolved"]
+    notes: str | None = Field(default=None, max_length=2000)

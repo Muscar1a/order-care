@@ -49,6 +49,7 @@ from order_care.quotes.service import QuoteService
 from order_care.support.schemas import (
     SupportCaseCreateInput,
     SupportCaseOutput,
+    SupportCaseUpdateInput,
 )
 from order_care.support.service import SupportCaseService
 
@@ -442,3 +443,40 @@ async def execute_approved_request(
         return ExecutionOutput.model_validate(execution)
 
 
+@app.get("/agent/support-cases", response_model=list[SupportCaseOutput])
+async def list_agent_support_cases(
+    request: Request,
+    status: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        cases = await support_cases.list_agent_cases(
+            session,
+            principal,
+            status=status,
+            limit=limit,
+            offset=offset,
+        )
+        return [SupportCaseOutput.model_validate(c) for c in cases]
+
+
+@app.patch(
+    "/support-cases/{case_id}",
+    response_model=SupportCaseOutput,
+)
+async def update_support_case(
+    case_id: str,
+    payload: SupportCaseUpdateInput,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        case = await support_cases.update_support_case(
+            session,
+            principal,
+            case_id,
+            payload,
+        )
+        return SupportCaseOutput.model_validate(case)

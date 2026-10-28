@@ -30,6 +30,7 @@ class ActionRequestOutput(BaseModel):
     version: int
     is_active: bool
     approval_expires_at_utc: datetime
+    execution_status: str | None = None
     created_at_utc: datetime
     updated_at_utc: datetime
 

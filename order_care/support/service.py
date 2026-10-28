@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_care.db.models import Principal, SupportCase, utc_now
 from order_care.orders.service import OrderService
-from order_care.support.schemas import SupportCaseCreateInput
+from order_care.support.schemas import SupportCaseCreateInput, SupportCaseUpdateInput
 
 
 class SupportCaseService:
@@ -77,4 +77,49 @@ class SupportCaseService:
         if principal.role == "customer" and case.principal_id != principal.principal_id:
             raise HTTPException(404, "Không tìm thấy hồ sơ hỗ trợ.")
 
+        return case
+
+    async def list_agent_cases(
+        self,
+        session: AsyncSession,
+        principal: Principal,
+        status: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[SupportCase]:
+        if principal.role not in {"agent", "ops", "approver"}:
+            raise HTTPException(
+                403, "Chỉ nhân viên hoặc quản trị viên mới có quyền xem danh sách."
+            )
+
+        stmt = select(SupportCase).order_by(SupportCase.created_at_utc.desc())
+        if status:
+            stmt = stmt.where(SupportCase.status == status)
+        stmt = stmt.limit(limit).offset(offset)
+        return list((await session.execute(stmt)).scalars().all())
+
+    async def update_support_case(
+        self,
+        session: AsyncSession,
+        principal: Principal,
+        case_id: str,
+        payload: SupportCaseUpdateInput,
+    ) -> SupportCase:
+        if principal.role not in {"agent", "ops"}:
+            raise HTTPException(
+                403, "Chỉ nhân viên xử lý mới có quyền cập nhật trạng thái ca."
+            )
+        stmt = (
+            select(SupportCase).where(SupportCase.case_id == case_id).with_for_update()
+        )
+        case = (await session.execute(stmt)).scalar_one_or_none()
+        if case is None:
+            raise HTTPException(404, "Không tìm thấy hồ sơ hỗ trợ.")
+        case.status = payload.status
+        if payload.notes:
+            existing_notes = case.notes or ""
+            new_note_entry = f"[{utc_now().isoformat()}] {principal.principal_id}: {payload.notes.strip()}"
+            case.notes = f"{existing_notes}\n{new_note_entry}".strip()
+        case.updated_at_utc = utc_now()
+        await session.flush()
         return case

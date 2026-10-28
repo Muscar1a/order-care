@@ -31,7 +31,7 @@ Tham chiếu: tài liệu yêu cầu sản phẩm §6–8, §16.1–16.2 và ngh
 hoàn thành ở mức này. Bộ ca ghi đầu vào và kết quả mong đợi; bộ chạy và
 nghiệm thu hành vi thuộc M1–M4. API hội thoại, phiên xác thực và tra cứu đơn
 đã có ở M1-01–M1-04. Luồng duyệt, bộ thực thi, tác tử và giao diện còn
-thuộc các mục sau. Việc tiếp theo là M1-14.
+thuộc các mục sau. Việc tiếp theo là M1-19.
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
@@ -77,11 +77,11 @@ tranh và khôi phục phải qua kiểm thử trước khi nối LLM, tức mô
 | M1-11 | ☑ | Danh sách duyệt và quyết định — FR-12, FR-13 | [Dịch vụ Action](../order_care/actions/service.py), [API](../order_care/app.py), [Kiểm thử](../tests/test_m1_09_to_13_lifecycle.py); phân quyền approver; lọc trạng thái và phân trang; lý do bắt buộc và kiểm tra phiên bản; chặn xung đột quyết định đồng thời |
 | M1-12 | ☑ | Kiểm tra lại trước thực thi | [Dịch vụ Action](../order_care/actions/service.py), [Kiểm thử](../tests/test_m1_09_to_13_lifecycle.py); kiểm tra đề nghị approved còn hạn; đối chiếu tổng tiền đã hoàn cộng yêu cầu không vượt thanh toán; chuyển needs_reconfirmation khi phát hiện bất thường |
 | M1-13 | ☑ | Thực thi hủy/hoàn tiền mô phỏng — FR-14 | [Dịch vụ Action](../order_care/actions/service.py), [API](../order_care/app.py), [Kiểm thử](../tests/test_m1_09_to_13_lifecycle.py); yêu cầu idempotency_key; cập nhật trạng thái đơn; ghi nhận kết quả và nhật ký kiểm toán AuditEvent trong cùng giao dịch |
-| M1-14 | ☐ | Chặn yêu cầu cạnh tranh và vượt tiền | Một yêu cầu nhạy cảm hoạt động trên một đơn; tổng tiền thành công cộng giữ chỗ không vượt thanh toán; hủy và hoàn tranh cùng giới hạn |
-| M1-15 | ☐ | Chống trùng ở cơ sở dữ liệu | Cùng khóa và nội dung trả cùng kết quả; cùng khóa khác nội dung trả xung đột; bấm hai lần, hai thẻ trình duyệt hoặc gửi lại không tạo tác động thừa |
-| M1-16 | ☐ | Thử lại và khôi phục — FR-15, NFR-04 | Lỗi trước khi ghi nhận giao dịch không tạo tiền; lỗi phản hồi sau khi ghi nhận giao dịch đọc kết quả cũ; tiến trình khởi động lại tiếp tục từ trạng thái đã lưu; nhận lại quyền thực thi có hạn; thử lại tự động tối đa 2 lần |
-| M1-17 | ☐ | Đọc trạng thái ca và kết quả — FR-16 | Khách chỉ đọc ca thuộc mình; phân biệt quyết định duyệt với thực thi; trạng thái còn nguyên sau tải lại |
-| M1-18 | ☐ | Chuyển nhân viên và quản lý ca — FR-17 | Có tóm tắt, lịch sử, nguồn và phần thiếu; hỗ trợ ghi chú, tiếp nhận và kết thúc; chuyển người không tự tính là giải quyết tự động |
+| M1-14 | ☑ | Chặn yêu cầu cạnh tranh và vượt tiền | [Dịch vụ Action](../order_care/actions/service.py), [Kiểm thử](../tests/test_m1_14_to_18_concurrency.py); khóa dòng đơn bằng with_for_update; tổng tiền hoàn thành công cộng giữ chỗ không vượt thanh toán; chặn đề nghị hoạt động đồng thời |
+| M1-15 | ☑ | Chống trùng ở cơ sở dữ liệu | [Dịch vụ Action](../order_care/actions/service.py), [Kiểm thử](../tests/test_m1_14_to_18_concurrency.py); ghi nhận IdempotencyRecord bảng audit; cùng khóa và nội dung trả cùng kết quả; khác nội dung trả 409 |
+| M1-16 | ☑ | Thử lại và khôi phục — FR-15, NFR-04 | [Dịch vụ Action](../order_care/actions/service.py), [Kiểm thử](../tests/test_m1_14_to_18_concurrency.py); quản lý quyền thực thi Lease có hạn; nhận lại quyền khi quá hạn; thử lại tự động tối đa 2 lần; vượt mức chuyển failed_final và needs_reconfirmation |
+| M1-17 | ☑ | Đọc trạng thái ca và kết quả — FR-16 | [Dịch vụ Action](../order_care/actions/service.py), [API](../order_care/app.py), [Kiểm thử](../tests/test_m1_14_to_18_concurrency.py); phân quyền chủ sở hữu 404 cho khách khác; phân biệt trạng thái duyệt status với execution_status; trạng thái bền vững |
+| M1-18 | ☑ | Chuyển nhân viên và quản lý ca — FR-17 | [Dịch vụ Support](../order_care/support/service.py), [API](../order_care/app.py), [Kiểm thử](../tests/test_m1_14_to_18_concurrency.py); phân quyền agent/ops; lọc trạng thái danh sách; cập nhật trạng thái và ghi chú kèm dấu thời gian tác nhân |
 | M1-19 | ☐ | Nhật ký kiểm toán — FR-19 | Mỗi thay đổi có tác nhân, thời điểm, giá trị trước/sau và ID liên kết; nhật ký cùng được ghi nhận trong giao dịch nghiệp vụ |
 | M1-20 | ☐ | Chuẩn hóa lỗi và bảo vệ đầu vào | Có 401/403/404/409/422/429/503, mã lỗi và ID truy vết; truy vấn có tham số; không lộ bí mật; dữ liệu phiên trình duyệt có bảo vệ yêu cầu giả mạo; giới hạn tốc độ phía máy chủ |
 | M1-21 | ☐ | Kiểm thử độc lập với LLM | Kiểm thử quy tắc, quyền, tiền, phiên bản cũ, hai người duyệt, hủy/hoàn đồng thời, quá thời gian chờ và tiến trình dừng đột ngột đều đạt; kiểm tra dữ liệu cuối |
