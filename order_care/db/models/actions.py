@@ -105,6 +105,14 @@ class ActionRequest(Base):
         back_populates="request"
     )
 
+    @property
+    def execution_status(self) -> str | None:
+        return getattr(self, "_execution_status", None)
+
+    @execution_status.setter
+    def execution_status(self, value: str | None) -> None:
+        self._execution_status = value
+
     __table_args__ = (
         # Bất biến 2: Một đơn chỉ có một đề nghị nhạy cảm hoạt động tại cùng thời điểm
         Index(
