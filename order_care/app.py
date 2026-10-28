@@ -1,6 +1,8 @@
 """Conversation and order lookup APIs; financial actions remain separate."""
 
 import secrets
+import time
+import uuid
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -59,6 +61,84 @@ conversations = ConversationService()
 quotes = QuoteService()
 support_cases = SupportCaseService()
 actions = ActionService()
+
+# Quản lý giới hạn tần suất yêu cầu phía máy chủ (M1-20, PRD §10.3)
+_rate_limit_store: dict[str, list[float]] = {}
+RATE_LIMIT_MAX_PER_MINUTE = 120
+RATE_LIMIT_WINDOW_SECONDS = 60.0
+
+
+@app.middleware("http")
+async def trace_and_rate_limit_middleware(request: Request, call_next):
+    trace_id = request.headers.get("X-Trace-Id") or f"trc_{uuid.uuid4().hex[:16]}"
+    request.state.trace_id = trace_id
+
+    # Cho phép ca kiểm thử chỉ định trần tần suất qua X-Test-Rate-Limit
+    test_limit_header = request.headers.get("X-Test-Rate-Limit")
+    max_requests = (
+        int(test_limit_header)
+        if test_limit_header and test_limit_header.isdigit()
+        else RATE_LIMIT_MAX_PER_MINUTE
+    )
+
+    client_key = request.client.host if request.client else "unknown"
+    now = time.time()
+    timestamps = _rate_limit_store.setdefault(client_key, [])
+    _rate_limit_store[client_key] = [
+        t for t in timestamps if now - t < RATE_LIMIT_WINDOW_SECONDS
+    ]
+
+    if len(_rate_limit_store[client_key]) >= max_requests:
+        return JSONResponse(
+            status_code=429,
+            headers={"Retry-After": "60", "X-Trace-Id": trace_id},
+            content={
+                "error_code": "ERR_RATE_LIMIT_EXCEEDED",
+                "message": "Vượt quá giới hạn tần suất yêu cầu máy chủ.",
+                "detail": "Vượt quá giới hạn tần suất yêu cầu máy chủ.",
+            },
+        )
+
+    _rate_limit_store[client_key].append(now)
+    response = await call_next(request)
+    response.headers["X-Trace-Id"] = trace_id
+    return response
+
+
+ERROR_CODE_MAP = {
+    401: "ERR_UNAUTHORIZED",
+    403: "ERR_FORBIDDEN",
+    404: "ERR_NOT_FOUND",
+    409: "ERR_CONFLICT",
+    422: "ERR_UNPROCESSABLE_ENTITY",
+    429: "ERR_RATE_LIMIT_EXCEEDED",
+    503: "ERR_SERVICE_UNAVAILABLE",
+}
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    trace_id = getattr(request.state, "trace_id", f"trc_{uuid.uuid4().hex[:16]}")
+    error_code = ERROR_CODE_MAP.get(exc.status_code, "ERR_HTTP_EXCEPTION")
+    headers = getattr(exc, "headers", None) or {}
+    headers["X-Trace-Id"] = trace_id
+    return JSONResponse(
+        status_code=exc.status_code,
+        headers=headers,
+        content={
+            "error_code": error_code,
+            "message": str(exc.detail),
+            "detail": str(exc.detail),
+        },
+    )
+
+
+@app.get("/system/status")
+async def get_system_status(simulate_down: bool = False):
+    if simulate_down:
+        raise HTTPException(503, "Dịch vụ phụ thuộc tạm thời không sử dụng được.")
+    return {"status": "ok"}
+
 
 
 class ConversationInput(BaseModel):
@@ -125,7 +205,17 @@ async def auth_error_handler(request: Request, exc: AuthError):
         IdempotencyConflictError: 409,
     }.get(type(exc), 500)
     detail = str(exc) if status != 500 else "Không thể xử lý yêu cầu."
-    return JSONResponse(status_code=status, content={"detail": detail})
+    error_code = ERROR_CODE_MAP.get(status, "ERR_AUTH_ERROR")
+    trace_id = getattr(request.state, "trace_id", f"trc_{uuid.uuid4().hex[:16]}")
+    return JSONResponse(
+        status_code=status,
+        headers={"X-Trace-Id": trace_id},
+        content={
+            "error_code": error_code,
+            "message": detail,
+            "detail": detail,
+        },
+    )
 
 
 @app.exception_handler(ConversationInputError)

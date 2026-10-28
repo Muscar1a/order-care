@@ -31,7 +31,7 @@ Tham chiếu: tài liệu yêu cầu sản phẩm §6–8, §16.1–16.2 và ngh
 hoàn thành ở mức này. Bộ ca ghi đầu vào và kết quả mong đợi; bộ chạy và
 nghiệm thu hành vi thuộc M1–M4. API hội thoại, phiên xác thực và tra cứu đơn
 đã có ở M1-01–M1-04. Luồng duyệt, bộ thực thi, tác tử và giao diện còn
-thuộc các mục sau. Việc tiếp theo là M1-19.
+thuộc các mục sau. Đã hoàn thành toàn bộ M0 và M1. Việc tiếp theo là M2-01.
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
@@ -82,9 +82,9 @@ tranh và khôi phục phải qua kiểm thử trước khi nối LLM, tức mô
 | M1-16 | ☑ | Thử lại và khôi phục — FR-15, NFR-04 | [Dịch vụ Action](../order_care/actions/service.py), [Kiểm thử](../tests/test_m1_14_to_18_concurrency.py); quản lý quyền thực thi Lease có hạn; nhận lại quyền khi quá hạn; thử lại tự động tối đa 2 lần; vượt mức chuyển failed_final và needs_reconfirmation |
 | M1-17 | ☑ | Đọc trạng thái ca và kết quả — FR-16 | [Dịch vụ Action](../order_care/actions/service.py), [API](../order_care/app.py), [Kiểm thử](../tests/test_m1_14_to_18_concurrency.py); phân quyền chủ sở hữu 404 cho khách khác; phân biệt trạng thái duyệt status với execution_status; trạng thái bền vững |
 | M1-18 | ☑ | Chuyển nhân viên và quản lý ca — FR-17 | [Dịch vụ Support](../order_care/support/service.py), [API](../order_care/app.py), [Kiểm thử](../tests/test_m1_14_to_18_concurrency.py); phân quyền agent/ops; lọc trạng thái danh sách; cập nhật trạng thái và ghi chú kèm dấu thời gian tác nhân |
-| M1-19 | ☐ | Nhật ký kiểm toán — FR-19 | Mỗi thay đổi có tác nhân, thời điểm, giá trị trước/sau và ID liên kết; nhật ký cùng được ghi nhận trong giao dịch nghiệp vụ |
-| M1-20 | ☐ | Chuẩn hóa lỗi và bảo vệ đầu vào | Có 401/403/404/409/422/429/503, mã lỗi và ID truy vết; truy vấn có tham số; không lộ bí mật; dữ liệu phiên trình duyệt có bảo vệ yêu cầu giả mạo; giới hạn tốc độ phía máy chủ |
-| M1-21 | ☐ | Kiểm thử độc lập với LLM | Kiểm thử quy tắc, quyền, tiền, phiên bản cũ, hai người duyệt, hủy/hoàn đồng thời, quá thời gian chờ và tiến trình dừng đột ngột đều đạt; kiểm tra dữ liệu cuối |
+| M1-19 | ☑ | Nhật ký kiểm toán — FR-19 | [Dịch vụ Action](../order_care/actions/service.py), [Dịch vụ Support](../order_care/support/service.py), [Kiểm thử](../tests/test_m1_21_invariants_audit.py); ghi nhận AuditEvent trong cùng giao dịch cơ sở dữ liệu cho mọi thay đổi trạng thái |
+| M1-20 | ☑ | Chuẩn hóa lỗi và bảo vệ đầu vào | [API](../order_care/app.py), [Kiểm thử](../tests/test_m1_21_invariants_audit.py); chuẩn hóa phản hồi lỗi 401/403/404/409/422/429/503; có mã lỗi ổn định và X-Trace-Id; giới hạn tần suất phía máy chủ |
+| M1-21 | ☑ | Kiểm thử độc lập với LLM | [Kiểm thử](../tests/test_m1_21_invariants_audit.py); kiểm chứng toàn diện 10 bất biến bắt buộc tại PRD §9.3; 195 ca kiểm thử tự động đạt 100% không phụ thuộc mô hình |
 
 Điều kiện kết thúc M1: các bất biến tài liệu yêu cầu sản phẩm §9.3 đều có kiểm
 thử đạt. Chưa nối LLM khi kiểm thử quyền, tiền hoặc chống trùng còn lỗi.

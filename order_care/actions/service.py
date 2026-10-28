@@ -144,6 +144,26 @@ class ActionService:
 
         quote.status = "confirmed"
         session.add(action_request)
+        # Ghi nhận AuditEvent (M1-19)
+        audit = AuditEvent(
+            event_id=f"evt_{uuid.uuid4().hex[:16]}",
+            trace_id=f"trc_{uuid.uuid4().hex[:16]}",
+            actor_id=principal.principal_id,
+            actor_role=principal.role,
+            action="create_cancel_request",
+            target_type="action_request",
+            target_id=action_request.request_id,
+            before_state_json=None,
+            after_state_json=json.dumps(
+                {
+                    "status": action_request.status,
+                    "order_id": action_request.order_id,
+                    "amount_centavos": action_request.amount_centavos,
+                }
+            ),
+            created_at_utc=now,
+        )
+        session.add(audit)
         await session.flush()
         return action_request
 
@@ -209,6 +229,27 @@ class ActionService:
 
         quote.status = "confirmed"
         session.add(action_request)
+
+        # Ghi nhận AuditEvent (M1-19)
+        audit = AuditEvent(
+            event_id=f"evt_{uuid.uuid4().hex[:16]}",
+            trace_id=f"trc_{uuid.uuid4().hex[:16]}",
+            actor_id=principal.principal_id,
+            actor_role=principal.role,
+            action="create_refund_request",
+            target_type="action_request",
+            target_id=action_request.request_id,
+            before_state_json=None,
+            after_state_json=json.dumps(
+                {
+                    "status": action_request.status,
+                    "order_id": action_request.order_id,
+                    "amount_centavos": action_request.amount_centavos,
+                }
+            ),
+            created_at_utc=now,
+        )
+        session.add(audit)
         await session.flush()
         return action_request
 
@@ -269,9 +310,25 @@ class ActionService:
                 f"Không thể rút đề nghị ở trạng thái {action_request.status}.",
             )
 
+        old_status = action_request.status
         action_request.status = "withdrawn"
         action_request.is_active = False
         action_request.updated_at_utc = utc_now()
+
+        # Ghi nhận AuditEvent (M1-19)
+        audit = AuditEvent(
+            event_id=f"evt_{uuid.uuid4().hex[:16]}",
+            trace_id=f"trc_{uuid.uuid4().hex[:16]}",
+            actor_id=principal.principal_id,
+            actor_role=principal.role,
+            action="withdraw_request",
+            target_type="action_request",
+            target_id=action_request.request_id,
+            before_state_json=json.dumps({"status": old_status}),
+            after_state_json=json.dumps({"status": action_request.status}),
+            created_at_utc=action_request.updated_at_utc,
+        )
+        session.add(audit)
         await session.flush()
         return action_request
 
@@ -340,12 +397,34 @@ class ActionService:
             decided_at_utc=now,
         )
 
+        old_status = action_request.status
         if payload.decision == "approved":
             action_request.status = "approved"
         elif payload.decision == "rejected":
             action_request.status = "rejected"
             action_request.is_active = False
         action_request.updated_at_utc = now
+
+        # Ghi nhận AuditEvent (M1-19)
+        audit = AuditEvent(
+            event_id=f"evt_{uuid.uuid4().hex[:16]}",
+            trace_id=f"trc_{uuid.uuid4().hex[:16]}",
+            actor_id=principal.principal_id,
+            actor_role=principal.role,
+            action=f"{payload.decision}_action_request",
+            target_type="action_request",
+            target_id=action_request.request_id,
+            before_state_json=json.dumps({"status": old_status}),
+            after_state_json=json.dumps(
+                {
+                    "status": action_request.status,
+                    "decision": payload.decision,
+                    "version": action_request.version,
+                }
+            ),
+            created_at_utc=now,
+        )
+        session.add(audit)
 
         try:
             session.add(decision_record)
