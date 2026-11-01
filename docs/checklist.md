@@ -31,7 +31,7 @@ Tham chiếu: tài liệu yêu cầu sản phẩm §6–8, §16.1–16.2 và ngh
 hoàn thành ở mức này. Bộ ca ghi đầu vào và kết quả mong đợi; bộ chạy và
 nghiệm thu hành vi thuộc M1–M4. API hội thoại, phiên xác thực và tra cứu đơn
 đã có ở M1-01–M1-04. Luồng duyệt, bộ thực thi, tác tử và giao diện còn
-thuộc các mục sau. Đã hoàn thành toàn bộ M0 và M1. Việc tiếp theo là M2-01.
+thuộc các mục sau. Đã hoàn thành toàn bộ M0, M1 và M2-01. Việc tiếp theo là M2-02.
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
@@ -96,7 +96,7 @@ xuất điều khoản để hỗ trợ câu trả lời.
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
-| M2-01 | ☐ | Kết nối mô hình qua cấu hình môi trường | Bí mật nằm ngoài mã; có mô hình giả cho kiểm thử; thiếu khóa hoặc dịch vụ lỗi có hành vi rõ |
+| M2-01 | ☑ | Kết nối mô hình qua cấu hình môi trường | [Cấu hình](../order_care/llm/config.py), [Client](../order_care/llm/client.py), [Kiểm thử](../tests/test_m2_01_llm_client.py); 9/9 ca kiểm thử đạt: hỗ trợ Google/OpenAI, nạp từ .env, chặn vượt ngân sách 2,50 USD, báo lỗi thiếu khóa, xử lý lỗi hạn mức |
 | M2-02 | ☐ | Duy trì ngữ cảnh nhiều lượt — FR-02 | Hiểu “đơn đó”; hỏi lại khi nhiều đơn; đổi đơn không mang xác nhận cũ; không dùng dữ liệu phiên khác |
 | M2-03 | ☐ | Nhận nhiều ý định — FR-03 | Tách yêu cầu tra cứu, hủy, hoàn; hỏi phần thiếu; xác nhận riêng từng thao tác có tác động |
 | M2-04 | ☐ | Tạo kho chính sách và truy xuất — FR-06 | Lọc cửa hàng, ngày và phiên bản trước chọn tối đa 5 đoạn; đoạn giữ điều kiện, ngoại lệ và nguồn; không coi dữ liệu đơn hoặc nhận xét khách hàng là chính sách |
