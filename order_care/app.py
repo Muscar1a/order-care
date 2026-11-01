@@ -234,6 +234,21 @@ async def create_conversation(payload: ConversationInput, request: Request):
     return result
 
 
+@app.patch("/conversations/{conversation_id}", response_model=ConversationOutput)
+async def update_conversation(
+    conversation_id: str,
+    payload: ConversationInput,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        conversation = await conversations.set_selected_order(
+            session, principal, conversation_id, payload.selected_order_id
+        )
+        result = ConversationOutput.model_validate(conversation)
+    return result
+
+
 @app.exception_handler(OrderContextError)
 async def order_context_error_handler(request: Request, exc: OrderContextError):
     return JSONResponse(status_code=503, content={"detail": str(exc)})

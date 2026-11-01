@@ -32,6 +32,24 @@ class QuoteService:
         )
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
+    async def supersede_quotes_for_order(
+        self,
+        session: AsyncSession,
+        principal_id: str,
+        order_id: str,
+    ) -> int:
+        """Đánh dấu mọi đề nghị đang 'issued' của đơn thành 'superseded'."""
+        result = await session.execute(
+            update(ActionQuote)
+            .where(
+                ActionQuote.order_id == order_id,
+                ActionQuote.principal_id == principal_id,
+                ActionQuote.status == "issued",
+            )
+            .values(status="superseded")
+        )
+        return result.rowcount
+
     async def create_quote(
         self,
         session: AsyncSession,
@@ -63,14 +81,10 @@ class QuoteService:
             else "POL-DEMO"
         )
 
-        await session.execute(
-            update(ActionQuote)
-            .where(
-                ActionQuote.order_id == order_id,
-                ActionQuote.principal_id == principal.principal_id,
-                ActionQuote.status == "issued",
-            )
-            .values(status="superseded")
+        await self.supersede_quotes_for_order(
+            session=session,
+            principal_id=principal.principal_id,
+            order_id=order_id,
         )
 
         quote_hash = self.calculate_quote_hash(

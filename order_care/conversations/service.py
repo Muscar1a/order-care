@@ -19,6 +19,7 @@ from order_care.db.models import (
     Principal,
     Scenario,
 )
+from order_care.quotes.service import QuoteService
 
 
 def utc_now() -> datetime:
@@ -36,8 +37,9 @@ class ConversationInputError(ValueError):
 class ConversationService:
     """Caller owns the transaction and commits before reporting success."""
 
-    def __init__(self, guard: AccessGuard | None = None):
+    def __init__(self, guard: AccessGuard | None = None, quote_service: QuoteService | None = None):
         self.guard = guard or AccessGuard()
+        self.quote_service = quote_service or QuoteService()
 
     async def create_conversation(
         self,
@@ -67,6 +69,32 @@ class ConversationService:
         session.add(conversation)
         await session.flush()
         return conversation
+
+    async def set_selected_order(
+        self,
+        session: AsyncSession,
+        principal: Principal,
+        conversation_id: str,
+        order_id: str | None,
+    ) -> Conversation:
+        """Cập nhật đơn được chọn và vô hiệu hóa đề nghị của đơn trước nếu đổi đơn."""
+        conv = await self.guard.get_accessible_conversation(
+            session, principal, conversation_id
+        )
+        old_order_id = conv.selected_order_id
+
+        if order_id is not None:
+            await self.guard.get_accessible_order(session, principal, order_id)
+
+        if old_order_id and old_order_id != order_id:
+            await self.quote_service.supersede_quotes_for_order(
+                session, principal.principal_id, old_order_id
+            )
+
+        conv.selected_order_id = order_id
+        conv.updated_at_utc = utc_now()
+        await session.flush()
+        return conv
 
     async def add_message(
         self,
