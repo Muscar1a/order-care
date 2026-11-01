@@ -31,7 +31,7 @@ Tham chiếu: tài liệu yêu cầu sản phẩm §6–8, §16.1–16.2 và ngh
 hoàn thành ở mức này. Bộ ca ghi đầu vào và kết quả mong đợi; bộ chạy và
 nghiệm thu hành vi thuộc M1–M4. API hội thoại, phiên xác thực và tra cứu đơn
 đã có ở M1-01–M1-04. Luồng duyệt, bộ thực thi, tác tử và giao diện còn
-thuộc các mục sau. Đã hoàn thành toàn bộ M0, M1, M2-01 và M2-02. Việc tiếp theo là M2-03.
+thuộc các mục sau. Đã hoàn thành toàn bộ M0, M1, M2-01, M2-02 và M2-03. Việc tiếp theo là M2-04.
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ xuất điều khoản để hỗ trợ câu trả lời.
 | --- | --- | --- | --- |
 | M2-01 | ☑ | Kết nối mô hình qua cấu hình môi trường | [Cấu hình](../order_care/llm/config.py), [Client](../order_care/llm/client.py), [Kiểm thử](../tests/test_m2_01_llm_client.py); 9/9 ca kiểm thử đạt: hỗ trợ Google/OpenAI, nạp từ .env, chặn vượt ngân sách 2,50 USD, báo lỗi thiếu khóa, xử lý lỗi hạn mức |
 | M2-02 | ☑ | Duy trì ngữ cảnh nhiều lượt — FR-02 | [Quản lý ngữ cảnh](../order_care/conversations/context.py), [Kiểm thử](../tests/test_m2_02_context.py); 8/8 ca kiểm thử đạt: hiểu "đơn đó", hỏi lại khi nhiều đơn, đổi đơn vô hiệu hóa đề nghị cũ, cách ly phiên và chặn đọc chéo |
-| M2-03 | ☐ | Nhận nhiều ý định — FR-03 | Tách yêu cầu tra cứu, hủy, hoàn; hỏi phần thiếu; xác nhận riêng từng thao tác có tác động |
+| M2-03 | ☑ | Nhận nhiều ý định — FR-03 | [Điều phối ý định](../order_care/conversations/intent.py), [Kiểm thử](../tests/test_m2_03_intent.py); 8/8 ca kiểm thử đạt: phân biệt câu hỏi chính sách với lệnh hủy/hoàn, hỏi phần thiếu, tách tác động và vô hiệu hóa đề nghị khi đổi ý |
 | M2-04 | ☐ | Tạo kho chính sách và truy xuất — FR-06 | Lọc cửa hàng, ngày và phiên bản trước chọn tối đa 5 đoạn; đoạn giữ điều kiện, ngoại lệ và nguồn; không coi dữ liệu đơn hoặc nhận xét khách hàng là chính sách |
 | M2-05 | ☐ | Hiển thị nguồn trích chính xác | Mỗi khẳng định chính sách có điều khoản mở được đúng phiên bản; thiếu hoặc mâu thuẫn tạo `needs_review`; ngưỡng truy xuất chọn bằng tập phát triển |
 | M2-06 | ☐ | Cấp đúng 7 công cụ trong tài liệu yêu cầu sản phẩm §10.1 | Có `list_my_orders`, `get_order`, `search_policy`, `check_action_eligibility`, `create_support_case`, `create_action_request`, `get_case_status`; máy chủ gắn danh tính và phạm vi |

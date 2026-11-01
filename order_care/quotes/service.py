@@ -50,6 +50,26 @@ class QuoteService:
         )
         return result.rowcount
 
+    async def supersede_quotes_on_intent_switch(
+        self,
+        session: AsyncSession,
+        principal_id: str,
+        order_id: str,
+        new_action_type: str,
+    ) -> int:
+        """Vô hiệu hóa đề nghị khi khách đổi ý định sang thao tác khác trên cùng đơn."""
+        result = await session.execute(
+            update(ActionQuote)
+            .where(
+                ActionQuote.order_id == order_id,
+                ActionQuote.principal_id == principal_id,
+                ActionQuote.action_type != new_action_type,
+                ActionQuote.status == "issued",
+            )
+            .values(status="superseded")
+        )
+        return result.rowcount
+
     async def create_quote(
         self,
         session: AsyncSession,

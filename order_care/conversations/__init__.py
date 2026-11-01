@@ -2,6 +2,13 @@ from order_care.conversations.context import (
     ConversationContextManager,
     OrderResolutionResult,
 )
+from order_care.conversations.intent import (
+    IntentAnalysisResult,
+    IntentClassifier,
+    MultiIntentCoordinator,
+    MultiIntentExecutionPlan,
+    UserIntent,
+)
 from order_care.conversations.service import (
     ConversationInputError,
     ConversationService,
@@ -13,5 +20,10 @@ __all__ = [
     "ConversationInputError",
     "ConversationService",
     "IdempotencyConflictError",
+    "IntentAnalysisResult",
+    "IntentClassifier",
+    "MultiIntentCoordinator",
+    "MultiIntentExecutionPlan",
     "OrderResolutionResult",
+    "UserIntent",
 ]
