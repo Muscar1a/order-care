@@ -1,6 +1,7 @@
 """Client gọi mô hình ngôn ngữ với bộ theo dõi ngân sách và xử lý lỗi."""
 
 import json
+import re
 import uuid
 from abc import ABC, abstractmethod
 from typing import Any
@@ -18,6 +19,42 @@ from order_care.llm.types import (
     ToolCall,
     ToolDefinition,
 )
+
+
+def extract_and_clean_thoughts(
+    text: str | None,
+    thought: str | None = None,
+) -> tuple[str | None, str | None]:
+    """Tách riêng quá trình suy luận (thought/reasoning) khỏi nội dung câu trả lời cuối."""
+    cleaned_text = text
+    accumulated_thought = thought
+
+    if cleaned_text:
+        # Bóc tách các thẻ suy luận dạng <think>...</think> hoặc <thought>...</thought>
+        matches = re.findall(
+            r"<(?:think|thought)>(.*?)</(?:think|thought)>",
+            cleaned_text,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+        if matches:
+            tag_thoughts = "\n\n".join(m.strip() for m in matches if m.strip())
+            accumulated_thought = (
+                f"{accumulated_thought}\n\n{tag_thoughts}".strip()
+                if accumulated_thought
+                else tag_thoughts
+            )
+            cleaned_text = re.sub(
+                r"<(?:think|thought)>.*?</(?:think|thought)>",
+                "",
+                cleaned_text,
+                flags=re.DOTALL | re.IGNORECASE,
+            ).strip()
+
+    cleaned_text = cleaned_text.strip() if cleaned_text else None
+    accumulated_thought = (
+        accumulated_thought.strip() if accumulated_thought else None
+    )
+    return cleaned_text, accumulated_thought
 
 
 class BaseLLMClient(ABC):
@@ -157,11 +194,14 @@ class GoogleGenAIClient(BaseLLMClient):
 
         tool_calls: list[ToolCall] = []
         text_content: str | None = None
+        thought_content: str | None = None
 
         if raw_res.candidates and raw_res.candidates[0].content:
             parts = raw_res.candidates[0].content.parts or []
             for part in parts:
-                if part.text:
+                if getattr(part, "thought", None) is True:
+                    thought_content = (thought_content or "") + (part.text or "")
+                elif part.text:
                     text_content = (text_content or "") + part.text
                 if part.function_call and part.function_call.name:
                     call_id = f"call_{uuid.uuid4().hex[:8]}"
@@ -173,6 +213,10 @@ class GoogleGenAIClient(BaseLLMClient):
                         )
                     )
 
+        clean_content, final_thought = extract_and_clean_thoughts(
+            text_content, thought_content
+        )
+
         in_tokens = 0
         out_tokens = 0
         if raw_res.usage_metadata:
@@ -183,7 +227,8 @@ class GoogleGenAIClient(BaseLLMClient):
         self.record_spend(cost)
 
         return LLMResponse(
-            content=text_content,
+            content=clean_content,
+            thought=final_thought,
             tool_calls=tool_calls,
             usage=TokenUsage(input_tokens=in_tokens, output_tokens=out_tokens),
             estimated_cost_usd=cost,
@@ -280,8 +325,13 @@ class OpenAIClient(BaseLLMClient):
         cost = self.estimate_cost(in_tokens, out_tokens, self.settings.openai_model)
         self.record_spend(cost)
 
+        raw_content = choice.message.content
+        reasoning = getattr(choice.message, "reasoning_content", None)
+        clean_content, final_thought = extract_and_clean_thoughts(raw_content, reasoning)
+
         return LLMResponse(
-            content=choice.message.content,
+            content=clean_content,
+            thought=final_thought,
             tool_calls=tool_calls,
             usage=TokenUsage(input_tokens=in_tokens, output_tokens=out_tokens),
             estimated_cost_usd=cost,

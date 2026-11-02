@@ -7,7 +7,7 @@ def verify_grounding(
     text: str,
     tool_results: list[dict[str, Any]],
 ) -> tuple[str, str | None]:
-    """Bảo đảm câu trả lời khớp với dữ liệu thật của máy chủ — PRD M2-10."""
+    """Bảo đảm câu trả lời khớp với dữ liệu thật của máy chủ"""
     text_lower = text.lower()
     warning = None
 

@@ -56,3 +56,4 @@ class AgentTurnResult:
     tool_calls_made: list[dict[str, Any]] = field(default_factory=list)
     clarification_prompt: str | None = None
     grounding_warning: str | None = None
+    thought: str | None = None

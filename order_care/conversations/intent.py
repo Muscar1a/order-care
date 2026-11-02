@@ -24,6 +24,7 @@ class UserIntent(str, Enum):
     CANCEL = "cancel"                  # Yêu cầu hủy đơn
     REFUND = "refund"                  # Yêu cầu hoàn tiền
     ESCALATE = "escalate"              # Khiếu nại hàng lỗi, thiếu hàng, gặp nhân viên
+    GENERAL = "general"                # Chào hỏi, giới thiệu, câu hỏi mở tổng quát
     UNKNOWN = "unknown"                # Ý định mập mờ, chưa rõ
 
 
@@ -178,7 +179,7 @@ class IntentClassifier:
             detected.append(UserIntent.ESCALATE)
 
         if not detected:
-            return [UserIntent.UNKNOWN]
+            return [UserIntent.GENERAL]
 
         return detected
 

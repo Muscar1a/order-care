@@ -119,7 +119,7 @@ bản đầu.
 
 | Mã | Xong | Công việc | Bằng chứng hoàn thành |
 | --- | --- | --- | --- |
-| M3-01 | ☐ | Đăng nhập và hiển thị đúng vai trò | Khách, nhân viên và người duyệt vào đúng màn hình; môi trường công khai không có đăng nhập quản trị bỏ xác thực |
+| M3-01 | ☑ | Đăng nhập và hiển thị đúng vai trò | [Giao diện React](../frontend/src/components/auth/LoginView.tsx), [API](../order_care/app.py), [Kiểm thử](../tests/test_m3_01_auth_ui.py); 4/4 ca kiểm thử đạt; giao diện SPA React Vite chuyển đổi vai trò Khách, Nhân viên, Người duyệt, cấm truy cập chéo |
 | M3-02 | ☐ | Hội thoại Việt/Anh và chọn đơn — FR-24 | Có thẻ đơn, ngày mô phỏng, tiền BRL, nhãn trường thiếu và nguồn; mã dài đọc và sao chép được |
 | M3-03 | ☐ | Mở điều khoản từ câu trả lời | Xem được tên chính sách, phiên bản và điều khoản từng dùng; truy cập có kiểm tra quyền |
 | M3-04 | ☐ | Thẻ xác nhận hủy/hoàn tiền | Hiển thị đúng đơn, tiền, lý do và tác động; có xác nhận/hủy; xác nhận do khách gửi trực tiếp tới máy chủ |

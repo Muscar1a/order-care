@@ -74,6 +74,7 @@ class LLMMessage:
 
     role: Literal["system", "user", "assistant", "tool"]
     content: str | None = None
+    thought: str | None = None
     tool_calls: list[ToolCall] = field(default_factory=list)
     tool_call_id: str | None = None
     name: str | None = None
@@ -105,6 +106,7 @@ class LLMResponse:
     """Kết quả hoàn thành của một lần gọi mô hình."""
 
     content: str | None = None
+    thought: str | None = None
     tool_calls: list[ToolCall] = field(default_factory=list)
     usage: TokenUsage = field(default_factory=TokenUsage)
     estimated_cost_usd: float = 0.0

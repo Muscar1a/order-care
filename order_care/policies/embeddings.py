@@ -42,6 +42,7 @@ class EmbeddingService:
             res = await self._client.aio.models.embed_content(
                 model=self.model,
                 contents=text,
+                config={"output_dimensionality": 768},
             )
             if res.embeddings and res.embeddings[0].values:
                 return res.embeddings[0].values

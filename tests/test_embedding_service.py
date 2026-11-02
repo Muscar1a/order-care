@@ -58,6 +58,7 @@ async def test_get_embedding_with_api_client():
     mock_client.aio.models.embed_content.assert_awaited_once_with(
         model="gemini-embedding-2",
         contents="Chính sách hoàn tiền",
+        config={"output_dimensionality": 768},
     )
 
 

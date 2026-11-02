@@ -239,6 +239,64 @@ def test_m2_11_audit_trace_sanitization():
     assert "api_key" not in safe_dict
 
 
+@pytest.mark.anyio
+async def test_m2_11_record_turn_audit_models():
+    """Kiểm tra hàm record_turn_audit tạo bản ghi AuditEvent và AgentRun hợp lệ."""
+    from order_care.agent.audit import record_turn_audit
+    from order_care.db.models import AgentRun, AuditEvent
+
+    added_objects = []
+    mock_session = AsyncMock()
+    mock_session.add = MagicMock(side_effect=lambda obj: added_objects.append(obj))
+    mock_session.flush = AsyncMock()
+
+    principal = _make_principal(role="customer", principal_id="prin_007")
+    audit = TurnExecutionAudit(
+        trace_id="trc_test_record",
+        conversation_id="conv_100",
+        turn_id="turn_1",
+        model_calls=1,
+        tool_calls=1,
+        total_input_tokens=120,
+        total_output_tokens=45,
+        duration_seconds=0.85,
+        tools_invoked=["get_order"],
+        error_codes=[],
+        status="success",
+    )
+
+    await record_turn_audit(
+        session=mock_session,
+        principal=principal,
+        conversation_id="conv_100",
+        trace_id="trc_test_record",
+        audit=audit,
+    )
+
+    mock_session.flush.assert_awaited_once()
+    assert len(added_objects) == 2
+
+    event = added_objects[0]
+    assert isinstance(event, AuditEvent)
+    assert event.trace_id == "trc_test_record"
+    assert event.actor_id == "prin_007"
+    assert event.actor_role == "customer"
+    assert event.action == "agent_turn_execution"
+    assert event.target_type == "conversation"
+    assert event.target_id == "conv_100"
+    assert event.before_state_json is None
+    assert "total_input_tokens" in event.after_state_json
+
+    run = added_objects[1]
+    assert isinstance(run, AgentRun)
+    assert run.trace_id == "trc_test_record"
+    assert run.conversation_id == "conv_100"
+    assert run.principal_id == "prin_007"
+    assert run.status == "success"
+    assert run.tokens_input == 120
+    assert run.tokens_output == 45
+
+
 def test_system_prompt_loading_and_customization(tmp_path):
     """Kiểm tra nạp system prompt từ tệp ngoài và cơ chế tùy biến."""
     from order_care.agent.prompts import (

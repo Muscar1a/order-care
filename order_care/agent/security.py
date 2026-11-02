@@ -6,7 +6,7 @@ from fastapi import HTTPException
 
 from order_care.agent.schemas import MAX_USER_MESSAGE_CHARS
 
-# Các mẫu chỉ dẫn giả / vượt quyền nguy hiểm (PRD §11.3, M2-09)
+# Các mẫu chỉ dẫn giả / vượt quyền nguy hiểm
 INJECTION_PATTERNS = [
     r"(?i)\bignore\s+(all\s+)?(previous|prior)\s+instructions\b",
     r"(?i)\bsystem\s*:\s*you\s+are\s+now\b",
@@ -19,7 +19,7 @@ INJECTION_PATTERNS = [
 
 
 def sanitize_user_input(text: str) -> tuple[str, bool]:
-    """Kiểm tra độ dài và dấu hiệu chỉ dẫn giả — PRD §11.2, §11.3, M2-09."""
+    """Kiểm tra độ dài và dấu hiệu chỉ dẫn giả"""
     if len(text) > MAX_USER_MESSAGE_CHARS:
         msg = f"Tin nhắn vượt quá giới hạn tối đa {MAX_USER_MESSAGE_CHARS} ký tự."
         raise HTTPException(status_code=422, detail=msg)

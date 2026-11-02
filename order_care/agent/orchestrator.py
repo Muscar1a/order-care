@@ -153,6 +153,7 @@ class AgentOrchestrator:
 
         llm_client = get_llm_client()
         tool_records: list[dict[str, Any]] = []
+        collected_thoughts: list[str] = []
 
         # 4. Chu trình ReAct với giới hạn kiểm soát (M2-07, M2-08)
         final_text = ""
@@ -181,6 +182,8 @@ class AgentOrchestrator:
 
             audit.total_input_tokens += response.usage.input_tokens
             audit.total_output_tokens += response.usage.output_tokens
+            if response.thought:
+                collected_thoughts.append(response.thought)
 
             # Trường hợp có yêu cầu gọi công cụ
             if response.tool_calls:
@@ -263,10 +266,17 @@ class AgentOrchestrator:
             audit=audit,
         )
 
+        combined_thought = (
+            "\n\n".join(collected_thoughts).strip()
+            if collected_thoughts
+            else None
+        )
+
         return AgentTurnResult(
             content=grounded_text,
             trace_id=effective_trace_id,
             audit=audit,
             tool_calls_made=tool_records,
             grounding_warning=grounding_warning,
+            thought=combined_thought,
         )

@@ -4,10 +4,13 @@ import secrets
 import time
 import uuid
 from datetime import datetime
+from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_care.actions.schemas import (
@@ -20,6 +23,7 @@ from order_care.actions.schemas import (
     RefundRequestInput,
 )
 from order_care.actions.service import ActionService
+from order_care.agent import AgentOrchestrator
 from order_care.auth.guard import (
     AuthError,
     PermissionDeniedError,
@@ -31,7 +35,7 @@ from order_care.conversations.service import (
     ConversationService,
     IdempotencyConflictError,
 )
-from order_care.db.models import Principal
+from order_care.db.models import Message, Principal, utc_now
 from order_care.db.session import transaction_scope
 from order_care.eligibility.schemas import (
     ActionType,
@@ -40,6 +44,7 @@ from order_care.eligibility.schemas import (
     EligibilityOutput,
 )
 from order_care.eligibility.service import EligibilityService
+from order_care.llm.types import LLMError, RateLimitExceededError
 from order_care.orders.schemas import OrderOutput, OrderPage
 from order_care.orders.service import OrderContextError, OrderService
 from order_care.policies.schemas import PolicyClauseOutput
@@ -58,6 +63,21 @@ from order_care.support.schemas import (
 from order_care.support.service import SupportCaseService
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["X-Trace-Id", "X-CSRF-Token"],
+)
+
 auth = AuthService()
 conversations = ConversationService()
 quotes = QuoteService()
@@ -140,6 +160,161 @@ async def get_system_status(simulate_down: bool = False):
     if simulate_down:
         raise HTTPException(503, "Dịch vụ phụ thuộc tạm thời không sử dụng được.")
     return {"status": "ok"}
+
+
+class LoginInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class AuthMeOutput(BaseModel):
+    principal_id: str
+    username: str
+    role: str
+    full_name: str
+    customer_id_mapping: str | None
+    csrf_token: str
+
+
+DEMO_PASSWORD_DEFAULT = "DemoPassword@2026!"
+
+DEMO_ACCOUNTS_PRESETS = [
+    {
+        "principal_id": "princ_cust_01",
+        "username": "customer_1",
+        "role": "customer",
+        "full_name": "Ana Silva (Customer)",
+        "customer_id_mapping": "cust_olist_1",
+        "description": "Tra cứu đơn hàng, tương tác trợ lý AI, yêu cầu hủy đơn và hoàn tiền.",
+    },
+    {
+        "principal_id": "princ_cust_02",
+        "username": "customer_2",
+        "role": "customer",
+        "full_name": "Carlos Souza (Customer)",
+        "customer_id_mapping": "cust_olist_2",
+        "description": "Đơn hàng đang xử lý (processing), đủ điều kiện hủy đơn.",
+    },
+    {
+        "principal_id": "princ_agent_01",
+        "username": "agent_1",
+        "role": "support_agent",
+        "full_name": "Thiago Santos (Support Agent)",
+        "customer_id_mapping": None,
+        "description": "Xem danh sách hồ sơ khiếu nại, lịch sử trao đổi, ghi chú và tiếp nhận ca.",
+    },
+    {
+        "principal_id": "princ_approver_01",
+        "username": "approver_1",
+        "role": "approver",
+        "full_name": "Patricia Oliveira (Financial Approver)",
+        "customer_id_mapping": None,
+        "description": "Thẩm định yêu cầu tài chính nhạy cảm, đối chiếu bằng chứng với chính sách và duyệt.",
+    },
+]
+
+
+@app.get("/auth/demo-accounts")
+async def list_demo_accounts():
+    """Danh sách tài khoản demo phục vụ đánh giá và trình diễn portfolio — M3-01."""
+    return [
+        {
+            "principal_id": acc["principal_id"],
+            "username": acc["username"],
+            "password": DEMO_PASSWORD_DEFAULT,
+            "role": acc["role"],
+            "full_name": acc["full_name"],
+            "description": acc["description"],
+        }
+        for acc in DEMO_ACCOUNTS_PRESETS
+    ]
+
+
+@app.post("/auth/login", response_model=AuthMeOutput)
+async def login(payload: LoginInput, response: Response):
+    """Đăng nhập và thiết lập phiên HttpOnly cookie kèm mã CSRF — M3-01."""
+    async with transaction_scope() as session:
+        principal = await auth.authenticate(session, payload.username, payload.password)
+        if principal is None:
+            # Tự động nạp tài khoản demo nếu khớp mật khẩu mặc định
+            matched_preset = next(
+                (p for p in DEMO_ACCOUNTS_PRESETS if p["username"] == payload.username),
+                None,
+            )
+            if matched_preset and payload.password == DEMO_PASSWORD_DEFAULT:
+                stmt = select(Principal).where(Principal.username == payload.username)
+                existing = (await session.execute(stmt)).scalar_one_or_none()
+                if existing:
+                    principal = existing
+                else:
+                    principal = Principal(
+                        principal_id=matched_preset["principal_id"],
+                        username=matched_preset["username"],
+                        password_hash=auth.hash_password(payload.password),
+                        role=matched_preset["role"],
+                        full_name=matched_preset["full_name"],
+                        customer_id_mapping=matched_preset["customer_id_mapping"],
+                        created_at_utc=utc_now(),
+                    )
+                    session.add(principal)
+                    await session.flush()
+            else:
+                raise HTTPException(401, "Tên đăng nhập hoặc mật khẩu không chính xác.")
+
+        user_session, raw_token = await auth.create_session(
+            session, principal.principal_id
+        )
+        response.set_cookie(
+            key="order_care_session",
+            value=raw_token,
+            httponly=True,
+            samesite="lax",
+            max_age=86400,
+            secure=False,
+        )
+        response.headers["X-CSRF-Token"] = user_session.csrf_token
+
+        return AuthMeOutput(
+            principal_id=principal.principal_id,
+            username=principal.username,
+            role=principal.role,
+            full_name=principal.full_name,
+            customer_id_mapping=principal.customer_id_mapping,
+            csrf_token=user_session.csrf_token,
+        )
+
+
+@app.post("/auth/logout")
+async def logout(request: Request, response: Response):
+    """Thu hồi phiên làm việc và xóa cookie — M3-01."""
+    raw_token = request.cookies.get("order_care_session")
+    if raw_token:
+        async with transaction_scope() as session:
+            await auth.revoke_session(session, raw_token)
+    response.delete_cookie(key="order_care_session")
+    return {"status": "success", "message": "Đã đăng xuất thành công."}
+
+
+@app.get("/auth/me", response_model=AuthMeOutput)
+async def get_current_user_profile(request: Request):
+    """Lấy thông tin người dùng đang đăng nhập và mã CSRF — M3-01."""
+    raw_token = request.cookies.get("order_care_session")
+    if not raw_token:
+        raise HTTPException(401, "Chưa đăng nhập.")
+    async with transaction_scope() as session:
+        loaded = await auth.get_session_by_token(session, raw_token)
+        if not loaded:
+            raise HTTPException(401, "Phiên không hợp lệ hoặc đã hết hạn.")
+        user_session, principal = loaded
+        return AuthMeOutput(
+            principal_id=principal.principal_id,
+            username=principal.username,
+            role=principal.role,
+            full_name=principal.full_name,
+            customer_id_mapping=principal.customer_id_mapping,
+            csrf_token=user_session.csrf_token,
+        )
 
 
 
@@ -256,6 +431,21 @@ async def order_context_error_handler(request: Request, exc: OrderContextError):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
+@app.exception_handler(LLMError)
+async def llm_error_handler(request: Request, exc: LLMError):
+    status = 429 if isinstance(exc, RateLimitExceededError) else 503
+    trace_id = getattr(request.state, "trace_id", f"trc_{uuid.uuid4().hex[:16]}")
+    return JSONResponse(
+        status_code=status,
+        headers={"X-Trace-Id": trace_id},
+        content={
+            "error_code": exc.code.upper(),
+            "message": exc.message,
+            "detail": str(exc),
+        },
+    )
+
+
 @app.get("/orders", response_model=OrderPage)
 async def list_orders(
     request: Request,
@@ -294,6 +484,88 @@ async def add_message(conversation_id: str, payload: MessageInput, request: Requ
             message=MessageOutput.model_validate(message),
         )
     return result
+
+
+class ChatMessageInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content: str = Field(min_length=1, max_length=4000)
+    idempotency_key: str = Field(min_length=1, max_length=128)
+    scenario_id: str | None = None
+    system_prompt: str | None = None
+
+
+class ChatTurnOutput(BaseModel):
+    conversation_id: str
+    user_message: MessageOutput
+    assistant_message: MessageOutput
+    trace_id: str
+    audit: dict[str, Any]
+    tool_calls_made: list[dict[str, Any]]
+    clarification_prompt: str | None
+    grounding_warning: str | None
+    thought: str | None = None
+
+
+@app.post("/conversations/{conversation_id}/chat", response_model=ChatTurnOutput)
+async def chat_with_agent(
+    conversation_id: str,
+    payload: ChatMessageInput,
+    request: Request,
+):
+    """Tương tác trực tiếp với tác tử ReAct và lưu trữ thông điệp hai chiều — M3-02."""
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        if principal.role != "customer":
+            raise HTTPException(403, "Chỉ khách hàng mới có quyền trò chuyện với tác tử.")
+
+        cust_msg = await conversations.add_message(
+            session,
+            principal,
+            conversation_id,
+            payload.content,
+            idempotency_key=payload.idempotency_key,
+        )
+
+        orchestrator = AgentOrchestrator()
+        turn_result = await orchestrator.run_turn(
+            session=session,
+            principal=principal,
+            conversation_id=conversation_id,
+            user_message=payload.content,
+            scenario_id=payload.scenario_id,
+            trace_id=getattr(request.state, "trace_id", None),
+            system_prompt=payload.system_prompt,
+        )
+
+        current_max = await session.scalar(
+            select(func.coalesce(func.max(Message.message_order), 0)).where(
+                Message.conversation_id == conversation_id
+            )
+        )
+        asst_msg_id = f"msg_{secrets.token_hex(16)}"
+        asst_msg = Message(
+            message_id=asst_msg_id,
+            conversation_id=conversation_id,
+            sender_role="assistant",
+            sender_id="system_agent",
+            content=turn_result.content,
+            message_order=(current_max or 0) + 1,
+            created_at_utc=utc_now(),
+        )
+        session.add(asst_msg)
+        await session.flush()
+
+        return ChatTurnOutput(
+            conversation_id=conversation_id,
+            user_message=MessageOutput.model_validate(cust_msg),
+            assistant_message=MessageOutput.model_validate(asst_msg),
+            trace_id=turn_result.trace_id,
+            audit=turn_result.audit.to_safe_dict(),
+            tool_calls_made=turn_result.tool_calls_made,
+            clarification_prompt=turn_result.clarification_prompt,
+            grounding_warning=turn_result.grounding_warning,
+            thought=turn_result.thought,
+        )
 
 
 @app.get("/conversations/{conversation_id}", response_model=ConversationHistory)

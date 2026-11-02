@@ -193,3 +193,14 @@ async def test_multi_intent_coordinator_execution_plan():
     assert plan.mutating_action == UserIntent.CANCEL
     assert not plan.analysis.requires_clarification
     assert not plan.intent_switched
+
+
+def test_greeting_and_identity_queries_are_general_intent():
+    """Kiểm tra lời chào hỏi và câu hỏi định danh là GENERAL, không bắt bẻ làm rõ mập mờ."""
+    classifier = IntentClassifier()
+
+    for text in ["Xin chào", "Chào bạn", "Hello", "Bạn là ai", "Giới thiệu về bạn"]:
+        result = classifier.analyze(text, current_order_id=None)
+        assert result.primary_intent == UserIntent.GENERAL
+        assert not result.requires_clarification
+        assert result.clarification_prompt is None

@@ -35,7 +35,7 @@ class AccessGuard:
     @staticmethod
     def can_manage_cases(principal: Principal) -> bool:
         """Kiểm tra quyền tiếp nhận hoặc xử lý hồ sơ ca hỗ trợ."""
-        return principal.role in ("support_agent", "operator", "approver")
+        return principal.role in ("support_agent", "agent", "operator", "approver")
 
     @staticmethod
     def assert_can_read_resources(principal: Principal) -> None:

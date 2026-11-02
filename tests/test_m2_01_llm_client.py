@@ -229,3 +229,67 @@ async def test_openai_client_error_handling():
     )
     with pytest.raises(ProviderUnavailableError):
         await client.complete([LLMMessage(role="user", content="Test")])
+
+
+def test_extract_and_clean_thoughts():
+    """Kiểm tra bóc tách thinking process khỏi nội dung phản hồi cuối."""
+    from order_care.llm.client import extract_and_clean_thoughts
+
+    # 1. Trường hợp có thẻ <think>
+    raw_1 = "<think>Tra cứu đơn dev_01\nCần lịch sự</think>Chào bạn, đơn của bạn đã giao."
+    content_1, thought_1 = extract_and_clean_thoughts(raw_1)
+    assert content_1 == "Chào bạn, đơn của bạn đã giao."
+    assert thought_1 == "Tra cứu đơn dev_01\nCần lịch sự"
+
+    # 2. Trường hợp có thẻ <thought>
+    raw_2 = "<thought>Kiểm tra quyền truy cập</thought>Đơn hàng hợp lệ."
+    content_2, thought_2 = extract_and_clean_thoughts(raw_2)
+    assert content_2 == "Đơn hàng hợp lệ."
+    assert thought_2 == "Kiểm tra quyền truy cập"
+
+    # 3. Trường hợp thought được truyền từ part.thought của SDK
+    raw_3 = "Câu trả lời cuối cùng."
+    sdk_thought = "Suy nghĩ nội bộ từ SDK"
+    content_3, thought_3 = extract_and_clean_thoughts(raw_3, thought=sdk_thought)
+    assert content_3 == "Câu trả lời cuối cùng."
+    assert thought_3 == "Suy nghĩ nội bộ từ SDK"
+
+    # 4. Trường hợp không có thought
+    raw_4 = "Nội dung thông thường không có suy nghĩ."
+    content_4, thought_4 = extract_and_clean_thoughts(raw_4)
+    assert content_4 == "Nội dung thông thường không có suy nghĩ."
+    assert thought_4 is None
+
+
+@pytest.mark.anyio
+async def test_google_client_separates_thinking_part():
+    """Kiểm tra GoogleGenAIClient tách riêng part.thought khỏi content."""
+    settings = LLMSettings(google_api_key="fake_key", google_model="gemma-4-26b-a4b-it")
+    with patch("google.genai.Client"):
+        client = GoogleGenAIClient(settings=settings)
+
+    mock_part_thought = MagicMock()
+    mock_part_thought.thought = True
+    mock_part_thought.text = "Suy nghĩ nội bộ: Tìm đơn hàng dev_ord_027..."
+    mock_part_thought.function_call = None
+
+    mock_part_answer = MagicMock()
+    mock_part_answer.thought = None
+    mock_part_answer.text = "Chào bạn! Đơn hàng của bạn đang được vận chuyển."
+    mock_part_answer.function_call = None
+
+    mock_candidate = MagicMock()
+    mock_candidate.content.parts = [mock_part_thought, mock_part_answer]
+
+    mock_res = MagicMock()
+    mock_res.candidates = [mock_candidate]
+    mock_res.usage_metadata.prompt_token_count = 100
+    mock_res.usage_metadata.candidates_token_count = 50
+
+    client.client.aio.models.generate_content = AsyncMock(return_value=mock_res)
+
+    res = await client.complete([LLMMessage(role="user", content="Đơn hàng của tôi đâu?")])
+
+    # Đảm bảo content chỉ chứa câu trả lời cuối, KHÔNG chứa suy nghĩ nội bộ
+    assert res.content == "Chào bạn! Đơn hàng của bạn đang được vận chuyển."
+    assert res.thought == "Suy nghĩ nội bộ: Tìm đơn hàng dev_ord_027..."
