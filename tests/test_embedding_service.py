@@ -1,0 +1,77 @@
+import math
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+
+from order_care.policies.embeddings import EmbeddingService
+
+
+@pytest.mark.anyio
+async def test_get_embedding_empty_text():
+    service = EmbeddingService(api_key=None)
+    vec = await service.get_embedding("")
+    assert len(vec) == 768
+    assert all(x == 0.0 for x in vec)
+
+    vec_spaces = await service.get_embedding("   ")
+    assert len(vec_spaces) == 768
+    assert all(x == 0.0 for x in vec_spaces)
+
+
+@pytest.mark.anyio
+async def test_get_embedding_mock_fallback_deterministic():
+    service = EmbeddingService(api_key=None)
+    vec1 = await service.get_embedding("Đơn hàng giao trễ")
+    vec2 = await service.get_embedding("Đơn hàng giao trễ")
+    assert len(vec1) == 768
+    assert vec1 == vec2
+
+    norm = math.sqrt(sum(x * x for x in vec1))
+    assert math.isclose(norm, 1.0, rel_tol=1e-3)
+
+
+@pytest.mark.anyio
+async def test_get_embeddings_batch():
+    service = EmbeddingService(api_key=None)
+    vectors = await service.get_embeddings(["Câu 1", "Câu 2"])
+    assert len(vectors) == 2
+    assert len(vectors[0]) == 768
+    assert len(vectors[1]) == 768
+    assert vectors[0] != vectors[1]
+
+
+@pytest.mark.anyio
+async def test_get_embedding_with_api_client():
+    service = EmbeddingService(api_key="fake-key")
+
+    mock_client = MagicMock()
+    mock_resp = MagicMock()
+    mock_item = MagicMock()
+    mock_item.values = [0.1] * 768
+    mock_resp.embeddings = [mock_item]
+
+    mock_client.aio.models.embed_content = AsyncMock(return_value=mock_resp)
+    service._client = mock_client
+
+    vec = await service.get_embedding("Chính sách hoàn tiền")
+    assert vec == [0.1] * 768
+    mock_client.aio.models.embed_content.assert_awaited_once_with(
+        model="gemini-embedding-2",
+        contents="Chính sách hoàn tiền",
+    )
+
+
+@pytest.mark.anyio
+async def test_get_embedding_api_exception_fallback():
+    service = EmbeddingService(api_key="fake-key")
+
+    mock_client = MagicMock()
+    mock_client.aio.models.embed_content = AsyncMock(
+        side_effect=RuntimeError("Google GenAI API connection failed")
+    )
+    service._client = mock_client
+
+    vec = await service.get_embedding("Chính sách hoàn tiền")
+    assert len(vec) == 768
+    expected_mock = service._generate_mock_vector("Chính sách hoàn tiền")
+    assert vec == expected_mock

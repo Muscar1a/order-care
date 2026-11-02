@@ -1,0 +1,120 @@
+# Danh mục 7 công cụ tác tử chuẩn hóa theo PRD §10.1 (FR-04, FR-06, FR-07, FR-09, FR-10, FR-11, FR-16)
+
+tools:
+  - name: list_my_orders
+    description: "Tra cứu danh sách ngắn các đơn hàng thuộc quyền sở hữu của khách hàng đang đăng nhập."
+    parameters:
+      type: object
+      properties:
+        limit:
+          type: integer
+          description: "Số lượng đơn hàng tối đa cần lấy (1-50)."
+          default: 10
+        after:
+          type: string
+          description: "Con trỏ phân trang (mã order_id của đơn trước)."
+
+  - name: get_order
+    description: "Tra cứu chi tiết một đơn hàng theo mã: trạng thái, mốc thời gian, dòng hàng, tổng tiền và nguồn."
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: "Mã đơn hàng cần tra cứu (ví dụ: dev_ord_027)."
+      required:
+        - order_id
+
+  - name: search_policy
+    description: "Truy xuất tối đa 5 điều khoản chính sách theo ngữ nghĩa và chủ đề trong phiên bản hiệu lực."
+    parameters:
+      type: object
+      properties:
+        query:
+          type: string
+          description: "Câu hỏi hoặc nội dung chính sách cần tìm kiếm."
+        topic:
+          type: string
+          description: "Chủ đề chính sách cần lọc (cancellation, refund, shipping_delay, order_status, ...)."
+        language:
+          type: string
+          enum:
+            - vi
+            - en
+          description: "Ngôn ngữ cần tra cứu (mặc định vi)."
+          default: vi
+      required:
+        - query
+
+  - name: check_action_eligibility
+    description: "Kiểm tra điều kiện thực hiện thao tác (cancel hoặc refund) cho đơn hàng và tính số tiền hoàn hợp lệ."
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: "Mã đơn hàng cần kiểm tra."
+        action_type:
+          type: string
+          enum:
+            - cancel
+            - refund
+          description: "Loại thao tác cần kiểm tra."
+        reason:
+          type: string
+          description: "Lý do của yêu cầu (ví dụ: Giao hàng trễ, Đổi ý, Hàng hư hỏng)."
+      required:
+        - order_id
+        - action_type
+        - reason
+
+  - name: create_support_case
+    description: "Tạo ca hỗ trợ mới (hoặc trả ca mở hiện có) khi gặp sự cố giao trễ hoặc chưa nhận được hàng."
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: "Mã đơn hàng liên quan."
+        issue_type:
+          type: string
+          enum:
+            - late_delivery
+            - delivered_not_received
+          description: "Loại vấn đề gặp phải."
+        description:
+          type: string
+          description: "Mô tả chi tiết sự cố từ khách hàng."
+      required:
+        - order_id
+        - issue_type
+        - description
+
+  - name: create_action_request
+    description: "Gửi đề nghị thao tác nhạy cảm (hủy đơn hoặc hoàn tiền) lên hàng đợi duyệt kèm bằng chứng xác nhận từ khách hàng."
+    parameters:
+      type: object
+      properties:
+        action_type:
+          type: string
+          enum:
+            - cancel
+            - refund
+          description: "Loại đề nghị thao tác."
+        confirmation_token:
+          type: string
+          description: "Mã bằng chứng xác nhận do khách hàng tạo qua giao diện bảo mật."
+      required:
+        - action_type
+        - confirmation_token
+
+  - name: get_case_status
+    description: "Đọc trạng thái và tiến độ xử lý của một ca hỗ trợ hoặc đề nghị thao tác thuộc quyền sở hữu của khách hàng."
+    parameters:
+      type: object
+      properties:
+        case_id:
+          type: string
+          description: "Mã hồ sơ ca hỗ trợ (case_...) hoặc đề nghị thao tác (req_...)."
+      required:
+        - case_id

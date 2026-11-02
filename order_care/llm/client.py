@@ -75,6 +75,7 @@ class GoogleGenAIClient(BaseLLMClient):
             raise MissingAPIKeyError("google")
 
         from google import genai
+
         self.client = genai.Client(api_key=self.settings.google_api_key)
 
     async def complete(
@@ -130,7 +131,7 @@ class GoogleGenAIClient(BaseLLMClient):
                 types.FunctionDeclaration(
                     name=t.name,
                     description=t.description,
-                    parameters=t.parameters,
+                    parameters_json_schema=t.parameters,
                 )
                 for t in tools
             ]
@@ -158,10 +159,11 @@ class GoogleGenAIClient(BaseLLMClient):
         text_content: str | None = None
 
         if raw_res.candidates and raw_res.candidates[0].content:
-            for part in raw_res.candidates[0].content.parts:
+            parts = raw_res.candidates[0].content.parts or []
+            for part in parts:
                 if part.text:
                     text_content = (text_content or "") + part.text
-                if part.function_call:
+                if part.function_call and part.function_call.name:
                     call_id = f"call_{uuid.uuid4().hex[:8]}"
                     tool_calls.append(
                         ToolCall(
@@ -198,6 +200,7 @@ class OpenAIClient(BaseLLMClient):
             raise MissingAPIKeyError("openai")
 
         from openai import AsyncOpenAI
+
         self.client = AsyncOpenAI(api_key=self.settings.openai_api_key)
 
     async def complete(

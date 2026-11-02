@@ -42,6 +42,8 @@ from order_care.eligibility.schemas import (
 from order_care.eligibility.service import EligibilityService
 from order_care.orders.schemas import OrderOutput, OrderPage
 from order_care.orders.service import OrderContextError, OrderService
+from order_care.policies.schemas import PolicyClauseOutput
+from order_care.policies.service import get_clause_by_id
 from order_care.quotes.schemas import (
     QuoteConfirmInput,
     QuoteCreateInput,
@@ -585,3 +587,31 @@ async def update_support_case(
             payload,
         )
         return SupportCaseOutput.model_validate(case)
+
+
+@app.get(
+    "/policies/{version}/clauses/{clause_id}",
+    response_model=PolicyClauseOutput,
+)
+async def get_policy_clause_by_id(
+    version: str,
+    clause_id: str,
+    request: Request,
+    language: str = Query(default="vi", pattern="^(vi|en)$"),
+):
+    """Đọc chính xác nguồn trích điều khoản chính sách — PRD §10.2."""
+    async with transaction_scope() as session:
+        await current_principal(session, request)
+        clause = await get_clause_by_id(
+            session,
+            version=version,
+            clause_id=clause_id,
+            language=language,
+        )
+        if not clause:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Policy clause '{clause_id}' in version '{version}' not found",
+            )
+        return clause
+
