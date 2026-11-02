@@ -97,6 +97,20 @@ class SupportCaseService:
 
         return case
 
+    async def list_customer_cases(
+        self,
+        session: AsyncSession,
+        principal: Principal,
+        limit: int = 50,
+    ) -> list[SupportCase]:
+        stmt = (
+            select(SupportCase)
+            .where(SupportCase.principal_id == principal.principal_id)
+            .order_by(SupportCase.created_at_utc.desc())
+            .limit(limit)
+        )
+        return list((await session.execute(stmt)).scalars().all())
+
     async def list_agent_cases(
         self,
         session: AsyncSession,

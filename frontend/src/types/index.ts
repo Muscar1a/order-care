@@ -38,15 +38,31 @@ export interface OrderPayment {
 
 export interface Order {
   order_id: string;
-  customer_id: string;
+  customer_id?: string;
   order_status: string;
   order_purchase_timestamp: string;
   order_approved_at: string | null;
   order_delivered_carrier_date: string | null;
   order_delivered_customer_date: string | null;
   order_estimated_delivery_date: string;
-  scenario_id: string | null;
-  data_source: string;
+  source_type?: 'raw' | 'synthetic' | 'unknown';
+  dataset_release_id?: string | null;
+  scenario_id?: string | null;
+  business_time?: string | null;
+  missing_fields?: string[];
+  hidden_fields?: string[];
+  data_quality?: 'ok' | 'needs_review';
+  issues?: string[];
+  money?: {
+    currency?: string;
+    items_total_centavos?: number | null;
+    freight_total_centavos?: number | null;
+    order_total_centavos?: number | null;
+    paid_total_centavos?: number | null;
+    difference_centavos?: number | null;
+    paid_total_brl?: string | null;
+    issues?: string[];
+  };
   items: OrderItem[];
   payments: OrderPayment[];
 }
@@ -139,7 +155,7 @@ export interface SupportCase {
   scenario_id: string | null;
   issue_type: string;
   source: string;
-  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  status: 'open' | 'in_progress' | 'waiting_customer' | 'waiting_approval' | 'resolved' | 'closed';
   notes: string;
   created_at_utc: string;
   updated_at_utc: string;
@@ -154,7 +170,16 @@ export interface ActionRequest {
   reason: string;
   policy_clause_id: string;
   policy_version: string;
-  status: 'pending' | 'approved' | 'rejected' | 'executed';
+  version?: number;
+  status:
+    | 'pending'
+    | 'pending_approval'
+    | 'approved'
+    | 'rejected'
+    | 'executed'
+    | 'withdrawn'
+    | 'expired'
+    | 'needs_reconfirmation';
   created_at_utc: string;
   decided_at_utc?: string | null;
   decision_reason?: string | null;

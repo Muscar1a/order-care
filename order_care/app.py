@@ -668,6 +668,27 @@ async def create_support_case(
         )
         return SupportCaseOutput.model_validate(case)
 
+@app.get('/customer/support-cases', response_model=list[SupportCaseOutput])
+async def list_customer_support_cases(
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=100),
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        cases = await support_cases.list_customer_cases(session, principal, limit=limit)
+        return [SupportCaseOutput.model_validate(c) for c in cases]
+
+
+@app.get('/customer/action-requests', response_model=list[ActionRequestOutput])
+async def list_customer_action_requests(
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=100),
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        reqs = await actions.list_customer_requests(session, principal, limit=limit)
+        return [ActionRequestOutput.model_validate(r) for r in reqs]
+
 
 @app.get("/support-cases/{case_id}", response_model=SupportCaseOutput)
 async def get_support_case(

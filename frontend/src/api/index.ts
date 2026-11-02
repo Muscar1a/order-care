@@ -112,6 +112,10 @@ export const actionsApi = {
     return apiFetch<ActionRequest[]>('/approvals');
   },
 
+  async listCustomerActionRequests(): Promise<ActionRequest[]> {
+    return apiFetch<ActionRequest[]>('/customer/action-requests');
+  },
+
   async getActionRequest(requestId: string): Promise<ActionRequest> {
     return apiFetch<ActionRequest>(`/action-requests/${requestId}`);
   },
@@ -130,22 +134,39 @@ export const actionsApi = {
     });
   },
 
-  async submitDecision(requestId: string, decision: 'approved' | 'rejected', reason: string): Promise<void> {
-    return apiFetch(`/action-requests/${requestId}/decision`, {
+  async withdrawRequest(requestId: string): Promise<ActionRequest> {
+    return apiFetch<ActionRequest>(`/action-requests/${requestId}/withdraw`, {
       method: 'POST',
-      body: JSON.stringify({ decision, reason }),
     });
   },
 
-  async executeAction(requestId: string): Promise<void> {
+  async submitDecision(
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    reason: string,
+    requestVersion = 1
+  ): Promise<void> {
+    return apiFetch(`/action-requests/${requestId}/decision`, {
+      method: 'POST',
+      body: JSON.stringify({ decision, reason, request_version: requestVersion }),
+    });
+  },
+
+  async executeAction(requestId: string, idempotencyKey?: string): Promise<void> {
+    const key =
+      idempotencyKey || `idemp_exec_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
     return apiFetch(`/action-requests/${requestId}/execute`, {
       method: 'POST',
-      body: JSON.stringify({}),
+      body: JSON.stringify({ idempotency_key: key }),
     });
   },
 };
 
 export const supportApi = {
+  async listCustomerSupportCases(): Promise<SupportCase[]> {
+    return apiFetch<SupportCase[]>('/customer/support-cases');
+  },
+
   async listAgentSupportCases(status?: string): Promise<SupportCase[]> {
     const params = new URLSearchParams();
     if (status) params.append('status', status);
@@ -165,8 +186,9 @@ export const supportApi = {
 };
 
 export const policiesApi = {
-  async getClause(version: string, clauseId: string): Promise<PolicyClause> {
-    return apiFetch<PolicyClause>(`/policies/${version}/clauses/${clauseId}`);
+  async getClause(version: string, clauseId: string, language?: string): Promise<PolicyClause> {
+    const query = language ? `?language=${encodeURIComponent(language)}` : '';
+    return apiFetch<PolicyClause>(`/policies/${version}/clauses/${clauseId}${query}`);
   },
 };
 

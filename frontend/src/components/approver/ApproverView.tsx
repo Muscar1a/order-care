@@ -76,7 +76,12 @@ export const ApproverView: React.FC = () => {
     try {
       setIsSubmitting(true);
       setErrorMessage(null);
-      await actionsApi.submitDecision(selectedRequest.request_id, decision, decisionReason.trim());
+      await actionsApi.submitDecision(
+        selectedRequest.request_id,
+        decision,
+        decisionReason.trim(),
+        selectedRequest.version || 1
+      );
       setSuccessMessage(
         t(
           `Đã ghi nhận quyết định '${decision === 'approved' ? 'Phê duyệt' : 'Từ chối'}' cho yêu cầu ${selectedRequest.request_id}.`,
@@ -271,11 +276,13 @@ export const ApproverView: React.FC = () => {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-slate-500">{t('Khách hàng ID:', 'Customer ID:')}</span>
-                        <span className="font-mono text-slate-700">{relatedOrder.customer_id.substring(0, 16)}...</span>
+                        <span className="font-mono text-slate-700">
+                          {relatedOrder.customer_id ? `${relatedOrder.customer_id.substring(0, 16)}...` : '-'}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-slate-500">{t('Nguồn dữ liệu:', 'Data Source:')}</span>
-                        <span className="font-mono text-slate-700">{relatedOrder.data_source}</span>
+                        <span className="font-mono text-slate-700">{relatedOrder.source_type || 'raw'}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-slate-500">{t('Ngày mua:', 'Purchase Date:')}</span>
@@ -295,7 +302,7 @@ export const ApproverView: React.FC = () => {
               </div>
 
               {/* Decision Section */}
-              {selectedRequest.status === 'pending' ? (
+              {selectedRequest.status === 'pending_approval' || selectedRequest.status === 'pending' ? (
                 <div className="pt-4 border-t border-slate-100 space-y-4">
                   <label className="block text-xs font-bold text-slate-700">
                     {t('Lý do quyết định (Bắt buộc):', 'Decision Reason (Required):')}

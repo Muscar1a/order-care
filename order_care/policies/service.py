@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_care.db.models import PolicyClause, PolicyRelease, utc_now
@@ -214,7 +214,10 @@ async def get_clause_by_id(
         .join(PolicyRelease, PolicyClause.release_id == PolicyRelease.release_id)
         .where(
             PolicyRelease.version == version,
-            PolicyClause.clause_id == clause_id,
+            or_(
+                PolicyClause.clause_id == clause_id,
+                PolicyClause.rule_id == clause_id,
+            ),
             PolicyClause.language == language,
         )
     )

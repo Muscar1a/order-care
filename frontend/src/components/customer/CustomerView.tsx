@@ -12,6 +12,9 @@ import {
   Loader2,
   X,
   RefreshCw,
+  Search,
+  Copy,
+  Check,
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -20,12 +23,18 @@ import { ordersApi, conversationsApi, policiesApi, quotesApi, actionsApi } from 
 import type { Order, Conversation, Message, PolicyClause, ActionQuote, TurnExecutionAudit } from '../../types';
 import { StatusBadge } from '../common/StatusBadge';
 import { CurrencyDisplay } from '../common/CurrencyDisplay';
+import { OrderDetailCard } from './OrderDetailCard';
+import { PolicyClauseDrawer } from './PolicyClauseDrawer';
+import { ActionQuoteCard } from './ActionQuoteCard';
+import { CustomerCasesDrawer } from './CustomerCasesDrawer';
 
 export const CustomerView: React.FC = () => {
   const { t } = useLanguage();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [orderSearchQuery, setOrderSearchQuery] = useState('');
+  const [copiedListOrderId, setCopiedListOrderId] = useState<string | null>(null);
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputMessage, setInputMessage] = useState('');
@@ -37,9 +46,13 @@ export const CustomerView: React.FC = () => {
   const [isConfirmingQuote, setIsConfirmingQuote] = useState(false);
   const [quoteConfirmSuccess, setQuoteConfirmSuccess] = useState<string | null>(null);
 
-  // Policy modal/drawer (M3-03)
-  const [selectedClause, setSelectedClause] = useState<PolicyClause | null>(null);
-  const [isLoadingClause, setIsLoadingClause] = useState(false);
+  // Case tracking drawer (M3-05)
+  const [isCasesDrawerOpen, setIsCasesDrawerOpen] = useState(false);
+
+  // Policy drawer (M3-03)
+  const [openedClauseId, setOpenedClauseId] = useState<string | null>(null);
+  const [openedPolicyVersion, setOpenedPolicyVersion] = useState<string>('DEMO-1.0');
+  const [usedPolicyClauses, setUsedPolicyClauses] = useState<string[]>([]);
 
   // Latest audit trace
   const [lastAudit, setLastAudit] = useState<TurnExecutionAudit | null>(null);
@@ -151,17 +164,32 @@ export const CustomerView: React.FC = () => {
     }
   };
 
-  const handleOpenClause = async (clauseId: string, version = 'DEMO-1.0') => {
-    try {
-      setIsLoadingClause(true);
-      const clause = await policiesApi.getClause(version, clauseId);
-      setSelectedClause(clause);
-    } catch (err) {
-      console.error('Failed to load clause:', err);
-    } finally {
-      setIsLoadingClause(false);
-    }
+  const handleOpenClause = (clauseId: string, version = 'DEMO-1.0') => {
+    setOpenedClauseId(clauseId);
+    setOpenedPolicyVersion(version);
+    setUsedPolicyClauses((prev) => (prev.includes(clauseId) ? prev : [...prev, clauseId]));
   };
+
+  // Track clauses referenced in the active conversation
+  useEffect(() => {
+    const clauseRegex = /\b(POL-\d+|CANC-\d+|REF-\d+|NOTIF-\d+|ACC-\d+|STAT-\d+|DEL-\d+|DISP-\d+|APP-\d+)\b/gi;
+    const found = new Set<string>(usedPolicyClauses);
+    for (const msg of messages) {
+      if (msg.sender_role === 'assistant') {
+        const matches = msg.content.match(clauseRegex);
+        if (matches) {
+          matches.forEach((c) => found.add(c.toUpperCase()));
+        }
+      }
+    }
+    if (activeQuote?.policy_clause_id) {
+      found.add(activeQuote.policy_clause_id.toUpperCase());
+    }
+    const arr = Array.from(found);
+    if (arr.length !== usedPolicyClauses.length) {
+      setUsedPolicyClauses(arr);
+    }
+  }, [messages, activeQuote]);
 
   const handleConfirmQuoteAction = async () => {
     if (!activeQuote) return;
@@ -186,24 +214,88 @@ export const CustomerView: React.FC = () => {
     }
   };
 
+  const handleCopyListOrderId = (e: React.MouseEvent, orderId: string) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(orderId);
+    setCopiedListOrderId(orderId);
+    setTimeout(() => setCopiedListOrderId(null), 2000);
+  };
+
+  const filteredOrders = orders.filter((order) => {
+    if (!orderSearchQuery.trim()) return true;
+    const q = orderSearchQuery.toLowerCase().trim();
+    return (
+      order.order_id.toLowerCase().includes(q) ||
+      order.order_status.toLowerCase().includes(q)
+    );
+  });
+
   const selectedOrder = orders.find((o) => o.order_id === selectedOrderId);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Order Selector Card (FR-24) */}
-        <div className="lg:col-span-4 space-y-4">
+        {/* Left Column: Order Selector & Order Detail Card (FR-24) */}
+        <div className="lg:col-span-5 space-y-4">
+          {/* Support Cases & Requests Tracker Link (M3-05) */}
+          <div className="flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-100 shadow-2xs">
+            <div className="flex items-center space-x-2.5">
+              <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                <FileText className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-bold text-xs text-indigo-950">
+                  {t('Hồ sơ & Yêu cầu xử lý (M3-05)', 'My Cases & Requests')}
+                </h3>
+                <p className="text-[11px] text-indigo-700/80">
+                  {t('Theo dõi trạng thái sau khi tải lại trang', 'Track requests across sessions')}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsCasesDrawerOpen(true)}
+              className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-semibold transition-all shadow-2xs flex items-center space-x-1 cursor-pointer"
+            >
+              <span>{t('Xem hồ sơ', 'View Cases')}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Order List & Filter */}
           <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center space-x-2">
                 <Package className="w-5 h-5 text-blue-600" />
                 <h2 className="font-bold text-slate-900 text-sm">
                   {t('Đơn hàng của bạn', 'My Orders')}
                 </h2>
               </div>
-              <span className="text-xs text-slate-400 font-mono">
-                {orders.length} {t('đơn', 'orders')}
+              <span className="text-xs text-slate-500 font-mono bg-slate-100 px-2 py-0.5 rounded-full">
+                {filteredOrders.length}/{orders.length} {t('đơn', 'orders')}
               </span>
+            </div>
+
+            {/* Search Filter Box */}
+            <div className="relative mt-2.5">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+              <input
+                type="text"
+                value={orderSearchQuery}
+                onChange={(e) => setOrderSearchQuery(e.target.value)}
+                placeholder={t('Tìm kiếm mã đơn hoặc trạng thái...', 'Filter by order ID or status...')}
+                className="w-full pl-9 pr-8 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50/50"
+              />
+              {orderSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setOrderSearchQuery('')}
+                  className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                  title={t('Xóa tìm kiếm', 'Clear search')}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             {isLoadingOrders ? (
@@ -215,43 +307,77 @@ export const CustomerView: React.FC = () => {
               <div className="py-8 text-center text-xs text-slate-400">
                 {t('Chưa có đơn hàng nào trong hệ thống.', 'No orders available.')}
               </div>
+            ) : filteredOrders.length === 0 ? (
+              <div className="py-6 text-center text-xs text-slate-500 space-y-2">
+                <p>{t(`Không tìm thấy đơn hàng khớp với "${orderSearchQuery}".`, `No orders match "${orderSearchQuery}".`)}</p>
+                <button
+                  type="button"
+                  onClick={() => setOrderSearchQuery('')}
+                  className="text-blue-600 underline text-xs font-medium"
+                >
+                  {t('Xem tất cả đơn hàng', 'Show all orders')}
+                </button>
+              </div>
             ) : (
-              <div className="space-y-2.5 mt-3 max-h-[500px] overflow-y-auto pr-1">
-                {orders.map((order) => {
+              <div className="space-y-2 mt-2.5 max-h-52 overflow-y-auto pr-1">
+                {filteredOrders.map((order) => {
                   const isSelected = order.order_id === selectedOrderId;
-                  const totalCentavos = order.items.reduce(
-                    (sum, i) => sum + i.price_centavos + i.freight_value_centavos,
-                    0
-                  );
+                  const totalCentavos =
+                    order.money?.order_total_centavos ??
+                    order.items.reduce(
+                      (sum, i) => sum + i.price_centavos + i.freight_value_centavos,
+                      0
+                    );
 
                   return (
                     <div
                       key={order.order_id}
                       onClick={() => setSelectedOrderId(order.order_id)}
-                      className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedOrderId(order.order_id);
+                        }
+                      }}
+                      className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
                         isSelected
-                          ? 'border-blue-500 bg-blue-50/40 shadow-xs'
+                          ? 'border-blue-500 bg-blue-50/50 shadow-xs ring-1 ring-blue-500/30'
                           : 'border-slate-200 hover:border-slate-300 bg-white'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-mono text-xs font-bold text-slate-900 truncate max-w-[170px]">
-                          {order.order_id}
-                        </span>
+                      <div className="flex items-center justify-between mb-1 gap-2">
+                        <div className="flex items-center space-x-1.5 min-w-0">
+                          <span
+                            className="font-mono text-xs font-bold text-slate-900 truncate max-w-[140px] sm:max-w-[180px]"
+                            title={order.order_id}
+                          >
+                            {order.order_id}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => handleCopyListOrderId(e, order.order_id)}
+                            className="p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors shrink-0 cursor-pointer"
+                            title={t('Sao chép mã đơn', 'Copy order ID')}
+                            aria-label={t('Sao chép mã đơn', 'Copy order ID')}
+                          >
+                            {copiedListOrderId === order.order_id ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
                         <StatusBadge status={order.order_status} />
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-slate-500">
+                      <div className="flex items-center justify-between text-[11px] text-slate-500">
                         <CurrencyDisplay centavos={totalCentavos} />
-                        <span className="text-[11px]">
-                          {new Date(order.order_purchase_timestamp).toLocaleDateString()}
-                        </span>
-                      </div>
-
-                      <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                        <span>{t('Dự kiến giao:', 'Est. delivery:')}</span>
-                        <span className="font-medium text-slate-600">
-                          {new Date(order.order_estimated_delivery_date).toLocaleDateString()}
+                        <span>
+                          {order.order_purchase_timestamp
+                            ? new Date(order.order_purchase_timestamp).toLocaleDateString()
+                            : '-'}
                         </span>
                       </div>
                     </div>
@@ -260,6 +386,28 @@ export const CustomerView: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Full Selected Order Detail Card (FR-24) */}
+          {selectedOrder ? (
+            <OrderDetailCard
+              order={selectedOrder}
+              onClearSelection={() => setSelectedOrderId(null)}
+              onQuickQuery={(prompt) => setInputMessage(prompt)}
+            />
+          ) : (
+            <div className="bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-400 space-y-1">
+              <Package className="w-6 h-6 mx-auto text-slate-300" />
+              <p className="font-medium text-slate-600">
+                {t('Chưa chọn đơn hàng cụ thể', 'No order currently selected')}
+              </p>
+              <p>
+                {t(
+                  'Chọn một đơn ở danh sách phía trên để xem lộ trình, kiểm tra giao trễ và dòng tiền chi tiết.',
+                  'Select an order above to review timeline, delivery SLA, and financial breakdown.'
+                )}
+              </p>
+            </div>
+          )}
 
           {/* Quick Policy Reference Card */}
           <div className="bg-slate-900 text-white rounded-2xl p-4 shadow-md space-y-3">
@@ -280,7 +428,7 @@ export const CustomerView: React.FC = () => {
                 <button
                   key={code}
                   onClick={() => handleOpenClause(code)}
-                  className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md text-[11px] font-mono border border-slate-700 transition-colors"
+                  className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md text-[11px] font-mono border border-slate-700 transition-colors cursor-pointer"
                 >
                   {code}
                 </button>
@@ -290,7 +438,7 @@ export const CustomerView: React.FC = () => {
         </div>
 
         {/* Center Column: Chat Conversation Stream (M3-02) */}
-        <div className="lg:col-span-8 flex flex-col bg-white rounded-2xl shadow-xs border border-slate-200 h-[640px]">
+        <div className="lg:col-span-7 flex flex-col bg-white rounded-2xl shadow-xs border border-slate-200 h-[680px]">
           {/* Header */}
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 rounded-t-2xl">
             <div className="flex items-center space-x-3">
@@ -301,13 +449,30 @@ export const CustomerView: React.FC = () => {
                 <h3 className="text-sm font-bold text-slate-900">
                   {t('Trợ lý AI Order Care', 'Order Care Assistant')}
                 </h3>
-                <div className="text-[11px] text-slate-500 flex items-center space-x-1.5">
+                <div className="text-[11px] text-slate-500 flex items-center space-x-1.5 flex-wrap">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span>
-                    {selectedOrder
-                      ? `${t('Đang gắn với đơn', 'Focused on')}: ${selectedOrder.order_id.substring(0, 14)}...`
-                      : t('Chưa chọn đơn hàng', 'No order selected')}
-                  </span>
+                  {selectedOrder ? (
+                    <span className="inline-flex items-center space-x-1">
+                      <span>{t('Đang gắn đơn:', 'Focused on:')}</span>
+                      <span className="font-mono font-bold text-slate-800">
+                        {selectedOrder.order_id.substring(0, 14)}...
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => handleCopyListOrderId(e, selectedOrder.order_id)}
+                        className="p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        title={t('Sao chép mã đơn', 'Copy order ID')}
+                      >
+                        {copiedListOrderId === selectedOrder.order_id ? (
+                          <Check className="w-3 h-3 text-emerald-600" />
+                        ) : (
+                          <Copy className="w-3 h-3" />
+                        )}
+                      </button>
+                    </span>
+                  ) : (
+                    <span>{t('Chưa chọn đơn hàng', 'No order selected')}</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -384,7 +549,7 @@ export const CustomerView: React.FC = () => {
                               em: ({ children }) => <em className="italic">{children}</em>,
                               code: ({ node, className, children, ...props }: any) => {
                                 const text = String(children).replace(/\n$/, '');
-                                if (/^(POL|REF|CANC|NOTIF)-\d+$/i.test(text.trim())) {
+                                if (/^(POL|REF|CANC|NOTIF|ACC|STAT|DEL|DISP|APP)-\d+$/i.test(text.trim())) {
                                   return (
                                     <button
                                       type="button"
@@ -400,6 +565,27 @@ export const CustomerView: React.FC = () => {
                                   <code className="px-1.5 py-0.5 rounded-md bg-slate-200/90 text-slate-800 font-mono text-xs" {...props}>
                                     {children}
                                   </code>
+                                );
+                              },
+                              a: ({ href, children, ...props }: any) => {
+                                const match = href?.match(/\/policies\/([^/]+)\/clauses\/([^/]+)/);
+                                if (match) {
+                                  const [, version, clauseId] = match;
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenClause(clauseId, version)}
+                                      className="inline-flex items-center text-blue-600 hover:text-blue-800 underline font-semibold cursor-pointer"
+                                      title={t('Bấm để xem chi tiết điều khoản', 'Click to view clause details')}
+                                    >
+                                      {children}
+                                    </button>
+                                  );
+                                }
+                                return (
+                                  <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline" {...props}>
+                                    {children}
+                                  </a>
                                 );
                               },
                               ul: ({ children }) => <ul className="list-disc pl-5 mb-2 space-y-1">{children}</ul>,
@@ -446,58 +632,13 @@ export const CustomerView: React.FC = () => {
 
           {/* Action Quote Proposal Card (M3-04) */}
           {activeQuote && (
-            <div className="mx-4 mb-2 p-3.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 text-amber-950 shadow-sm animate-in fade-in slide-in-from-bottom-2">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center space-x-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span className="font-bold text-xs uppercase tracking-wider text-amber-900">
-                    {t('Đề nghị thao tác tài chính tạm thời', 'Temporary Financial Action Quote')}
-                  </span>
-                </div>
-                <span className="text-[11px] font-mono bg-amber-200/60 px-2 py-0.5 rounded text-amber-800">
-                  {activeQuote.action_type.toUpperCase()}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-                <div>
-                  <span className="text-amber-700/80 block">{t('Số tiền đề xuất:', 'Proposed Amount:')}</span>
-                  <CurrencyDisplay centavos={activeQuote.amount_centavos} className="text-sm text-amber-950 font-bold" />
-                </div>
-                <div>
-                  <span className="text-amber-700/80 block">{t('Điều khoản căn cứ:', 'Policy Basis:')}</span>
-                  <button
-                    onClick={() => handleOpenClause(activeQuote.policy_clause_id)}
-                    className="font-mono text-blue-700 underline font-semibold"
-                  >
-                    {activeQuote.policy_clause_id}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={handleConfirmQuoteAction}
-                  disabled={isConfirmingQuote}
-                  className="flex-1 py-1.5 px-3 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-xs flex items-center justify-center space-x-1.5 transition-colors"
-                >
-                  {isConfirmingQuote ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <>
-                      <span>{t('Xác nhận đề nghị (Gửi máy chủ)', 'Confirm Proposal (Submit to Server)')}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </>
-                  )}
-                </button>
-                <button
-                  onClick={() => setActiveQuote(null)}
-                  className="py-1.5 px-3 bg-white border border-amber-300 hover:bg-amber-100/50 text-amber-900 rounded-lg text-xs font-semibold transition-colors"
-                >
-                  {t('Hủy', 'Dismiss')}
-                </button>
-              </div>
-            </div>
+            <ActionQuoteCard
+              quote={activeQuote}
+              onConfirm={handleConfirmQuoteAction}
+              onDismiss={() => setActiveQuote(null)}
+              onOpenClause={handleOpenClause}
+              isConfirming={isConfirmingQuote}
+            />
           )}
 
           {quoteConfirmSuccess && (
@@ -531,46 +672,21 @@ export const CustomerView: React.FC = () => {
         </div>
       </div>
 
-      {/* Policy Modal / Drawer (M3-03) */}
-      {selectedClause && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center space-x-2">
-                <BookOpen className="w-5 h-5 text-blue-600" />
-                <h3 className="font-bold text-slate-900 text-base">
-                  {selectedClause.clause_id} — {selectedClause.title}
-                </h3>
-              </div>
-              <button
-                onClick={() => setSelectedClause(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      {/* Policy Drawer (M3-03) */}
+      <PolicyClauseDrawer
+        clauseId={openedClauseId}
+        policyVersion={openedPolicyVersion}
+        usedClauses={usedPolicyClauses}
+        onSelectClause={(cid, ver) => handleOpenClause(cid, ver || 'DEMO-1.0')}
+        onClose={() => setOpenedClauseId(null)}
+      />
 
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between text-slate-500">
-                <span>{t('Phiên bản chính sách:', 'Policy Version:')} <strong>{selectedClause.policy_version}</strong></span>
-                <span>{t('Chủ đề:', 'Topic:')} <strong className="uppercase">{selectedClause.topic}</strong></span>
-              </div>
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-800 leading-relaxed max-h-60 overflow-y-auto whitespace-pre-wrap font-sans">
-                {selectedClause.text_content}
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button
-                onClick={() => setSelectedClause(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold transition-colors"
-              >
-                {t('Đóng', 'Close')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Case Tracking Drawer (M3-05) */}
+      <CustomerCasesDrawer
+        isOpen={isCasesDrawerOpen}
+        onClose={() => setIsCasesDrawerOpen(false)}
+        onSelectOrder={(oid) => setSelectedOrderId(oid)}
+      />
     </div>
   );
 };

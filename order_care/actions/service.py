@@ -332,6 +332,20 @@ class ActionService:
         await session.flush()
         return action_request
 
+    async def list_customer_requests(
+        self,
+        session: AsyncSession,
+        principal: Principal,
+        limit: int = 50,
+    ) -> list[ActionRequest]:
+        stmt = (
+            select(ActionRequest)
+            .where(ActionRequest.principal_id == principal.principal_id)
+            .order_by(ActionRequest.created_at_utc.desc())
+            .limit(limit)
+        )
+        return list((await session.execute(stmt)).scalars().all())
+
     async def list_pending_approvals(
         self,
         session: AsyncSession,
