@@ -100,7 +100,6 @@ def present_order(
     is_scenario = bool(
         order.is_scenario_override
         or order.scenario_id
-        or order.source_type == "synthetic"
     )
 
     business_time = None
@@ -139,7 +138,7 @@ def present_order(
         missing.append("source_type")
         issues.append("unknown_source")
 
-    if release is None:
+    if is_scenario and release is None:
         missing.append("dataset_release_id")
         issues.append("missing_dataset_release")
 

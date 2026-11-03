@@ -30,6 +30,12 @@ from order_care.auth.guard import (
     ResourceNotFoundError,
 )
 from order_care.auth.service import AuthService
+from order_care.catalog import (
+    CheckoutInput,
+    CheckoutOutput,
+    ProductCatalogOutput,
+    catalog_service,
+)
 from order_care.conversations.service import (
     ConversationInputError,
     ConversationService,
@@ -466,6 +472,22 @@ async def get_order(order_id: str, request: Request):
         principal = await current_principal(session, request)
         result = await OrderService().get_order(session, principal, order_id)
     return result
+
+
+@app.get("/products", response_model=ProductCatalogOutput)
+async def list_products(
+    category: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    sort_by: str | None = Query(default=None),
+):
+    return catalog_service.get_catalog(category=category, search=search, sort_by=sort_by)
+
+
+@app.post("/customer/checkout", response_model=CheckoutOutput, status_code=201)
+async def customer_checkout(payload: CheckoutInput, request: Request):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        return await catalog_service.checkout(session, principal, payload)
 
 
 @app.post("/conversations/{conversation_id}/messages", response_model=MessageReceipt)

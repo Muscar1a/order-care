@@ -15,6 +15,7 @@ import {
   Search,
   Copy,
   Check,
+  ShoppingBag,
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -28,11 +29,19 @@ import { PolicyClauseDrawer } from './PolicyClauseDrawer';
 import { ActionQuoteCard } from './ActionQuoteCard';
 import { CustomerCasesDrawer } from './CustomerCasesDrawer';
 
-export const CustomerView: React.FC = () => {
+interface CustomerViewProps {
+  initialOrderId?: string;
+  onNavigateToShopping?: () => void;
+}
+
+export const CustomerView: React.FC<CustomerViewProps> = ({
+  initialOrderId,
+  onNavigateToShopping,
+}) => {
   const { t } = useLanguage();
 
   const [orders, setOrders] = useState<Order[]>([]);
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(initialOrderId || null);
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
   const [copiedListOrderId, setCopiedListOrderId] = useState<string | null>(null);
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
@@ -74,7 +83,9 @@ export const CustomerView: React.FC = () => {
         setIsLoadingOrders(true);
         const res = await ordersApi.listOrders(20);
         setOrders(res.orders || []);
-        if (res.orders && res.orders.length > 0) {
+        if (initialOrderId) {
+          setSelectedOrderId(initialOrderId);
+        } else if (res.orders && res.orders.length > 0) {
           setSelectedOrderId(res.orders[0].order_id);
         }
       } catch (err) {
@@ -84,7 +95,13 @@ export const CustomerView: React.FC = () => {
       }
     };
     loadOrders();
-  }, []);
+  }, [initialOrderId]);
+
+  useEffect(() => {
+    if (initialOrderId) {
+      setSelectedOrderId(initialOrderId);
+    }
+  }, [initialOrderId]);
 
   // Initialize or load conversation when selected order changes
   useEffect(() => {
@@ -271,9 +288,21 @@ export const CustomerView: React.FC = () => {
                   {t('Đơn hàng của bạn', 'My Orders')}
                 </h2>
               </div>
-              <span className="text-xs text-slate-500 font-mono bg-slate-100 px-2 py-0.5 rounded-full">
-                {filteredOrders.length}/{orders.length} {t('đơn', 'orders')}
-              </span>
+              <div className="flex items-center space-x-2">
+                {onNavigateToShopping && (
+                  <button
+                    type="button"
+                    onClick={onNavigateToShopping}
+                    className="flex items-center space-x-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-xl border border-indigo-200/60 shadow-2xs transition-all cursor-pointer"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <span>{t('Mua sắm', 'Store')}</span>
+                  </button>
+                )}
+                <span className="text-xs text-slate-500 font-mono bg-slate-100 px-2 py-0.5 rounded-full">
+                  {filteredOrders.length}/{orders.length} {t('đơn', 'orders')}
+                </span>
+              </div>
             </div>
 
             {/* Search Filter Box */}

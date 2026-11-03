@@ -24,13 +24,32 @@ interface OrderDetailCardProps {
   className?: string;
 }
 
+const FIELD_LABELS: Record<string, { vi: string; en: string }> = {
+  order_delivered_carrier_date: {
+    vi: 'Ngày bàn giao vận chuyển (chưa phát sinh)',
+    en: 'Carrier delivery date (pending)',
+  },
+  order_delivered_customer_date: {
+    vi: 'Ngày khách nhận hàng (chưa phát sinh)',
+    en: 'Customer receipt date (pending)',
+  },
+  dataset_release_id: {
+    vi: 'Mã phiên bản Olist gốc (đơn tạo mới)',
+    en: 'Original Olist release ID',
+  },
+  order_approved_at: {
+    vi: 'Thời điểm duyệt thanh toán',
+    en: 'Payment approval date',
+  },
+};
+
 export const OrderDetailCard: React.FC<OrderDetailCardProps> = ({
   order,
   onClearSelection,
   onQuickQuery,
   className = '',
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   const handleCopyId = (e: React.MouseEvent) => {
@@ -253,16 +272,45 @@ export const OrderDetailCard: React.FC<OrderDetailCardProps> = ({
             </div>
           )}
 
-          {/* Cảnh báo trường dữ liệu khuyết thiếu */}
-          {order.missing_fields && order.missing_fields.length > 0 && (
-            <div className="flex items-start space-x-1.5 p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 mt-0.5" />
-              <span>
-                <strong>{t('Trường thiếu:', 'Missing fields:')}</strong>{' '}
-                {order.missing_fields.join(', ')}
-              </span>
-            </div>
-          )}
+          {/* Cảnh báo trường dữ liệu khuyết thiếu bất thường */}
+          {(() => {
+            const anomalies = (order.missing_fields || []).filter((f) => {
+              if (f === 'dataset_release_id') return false;
+              if (
+                order.order_status === 'processing' ||
+                order.order_status === 'created' ||
+                order.order_status === 'approved'
+              ) {
+                if (
+                  f === 'order_delivered_carrier_date' ||
+                  f === 'order_delivered_customer_date'
+                ) {
+                  return false;
+                }
+              }
+              return true;
+            });
+
+            if (anomalies.length === 0) return null;
+
+            return (
+              <div className="flex items-start space-x-1.5 p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 mt-0.5" />
+                <span>
+                  <strong>{t('Dữ liệu khuyết thiếu:', 'Data anomalies:')}</strong>{' '}
+                  {anomalies
+                    .map((f) =>
+                      FIELD_LABELS[f]
+                        ? lang === 'vi'
+                          ? FIELD_LABELS[f].vi
+                          : FIELD_LABELS[f].en
+                        : f
+                    )
+                    .join(', ')}
+                </span>
+              </div>
+            );
+          })()}
         </div>
       </div>
 

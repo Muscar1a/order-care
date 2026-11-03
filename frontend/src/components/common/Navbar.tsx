@@ -9,6 +9,7 @@ import {
   Globe,
   ChevronDown,
   Sparkles,
+  ShoppingBag,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -26,7 +27,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
   const handleQuickSwitch = async (username: string) => {
     setShowSwitchDropdown(false);
     await demoLogin(username);
-    if (username.startsWith('customer')) onNavigate('customer');
+    if (username.startsWith('customer')) onNavigate('shopping');
     else if (username.startsWith('agent')) onNavigate('agent');
     else if (username.startsWith('approver')) onNavigate('approver');
   };
@@ -53,7 +54,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
     <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand Logo & Name */}
-        <div className="flex items-center space-x-3 cursor-pointer" onClick={() => onNavigate('customer')}>
+        <div className="flex items-center space-x-3 cursor-pointer" onClick={() => onNavigate('shopping')}>
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
             <Bot className="w-5 h-5" />
           </div>
@@ -71,6 +72,18 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
         {/* View Navigation for Portfolio Reviewers */}
         <nav className="hidden md:flex items-center space-x-1 bg-slate-100 p-1 rounded-xl text-sm font-medium">
           <button
+            onClick={() => onNavigate('shopping')}
+            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg transition-all ${
+              currentView === 'shopping'
+                ? 'bg-white text-indigo-600 shadow-xs font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span>{t('Cửa hàng', 'Shopping')}</span>
+          </button>
+
+          <button
             onClick={() => onNavigate('customer')}
             className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg transition-all ${
               currentView === 'customer'
@@ -78,8 +91,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <User className="w-4 h-4" />
-            <span>{t('Khách hàng', 'Customer')}</span>
+            <Bot className="w-4 h-4" />
+            <span>{t('Trợ lý & Đơn hàng', 'AI Support')}</span>
           </button>
 
           <button

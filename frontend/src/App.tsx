@@ -5,6 +5,7 @@ import { DemoBanner } from './components/common/DemoBanner';
 import { Navbar } from './components/common/Navbar';
 import { LoginView } from './components/auth/LoginView';
 import { CustomerView } from './components/customer/CustomerView';
+import { ShoppingView } from './components/shopping/ShoppingView';
 import { ApproverView } from './components/approver/ApproverView';
 import { AgentView } from './components/agent/AgentView';
 import { OpsView } from './components/ops/OpsView';
@@ -12,14 +13,15 @@ import { Loader2 } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const { user, role, isLoading } = useAuth();
-  const [currentView, setCurrentView] = useState<string>('customer');
+  const [currentView, setCurrentView] = useState<string>('shopping');
+  const [targetOrderId, setTargetOrderId] = useState<string | undefined>(undefined);
 
   // Sync initial view to role once user logs in
   useEffect(() => {
     if (user && role) {
       if (role === 'approver') setCurrentView('approver');
       else if (role === 'support_agent' || role === 'agent') setCurrentView('agent');
-      else setCurrentView('customer');
+      else setCurrentView('shopping');
     }
   }, [user, role]);
 
@@ -47,11 +49,22 @@ const AppContent: React.FC = () => {
             onSuccess={(targetRole) => {
               if (targetRole === 'approver') setCurrentView('approver');
               else if (targetRole === 'agent') setCurrentView('agent');
-              else setCurrentView('customer');
+              else setCurrentView('shopping');
             }}
           />
+        ) : currentView === 'shopping' ? (
+          <ShoppingView
+            onNavigateToOrder={(orderId) => {
+              setTargetOrderId(orderId);
+              setCurrentView('customer');
+            }}
+            onNavigateToSupport={() => setCurrentView('customer')}
+          />
         ) : currentView === 'customer' ? (
-          <CustomerView />
+          <CustomerView
+            initialOrderId={targetOrderId}
+            onNavigateToShopping={() => setCurrentView('shopping')}
+          />
         ) : currentView === 'approver' ? (
           <ApproverView />
         ) : currentView === 'agent' ? (
@@ -59,7 +72,13 @@ const AppContent: React.FC = () => {
         ) : currentView === 'ops' ? (
           <OpsView />
         ) : (
-          <CustomerView />
+          <ShoppingView
+            onNavigateToOrder={(orderId) => {
+              setTargetOrderId(orderId);
+              setCurrentView('customer');
+            }}
+            onNavigateToSupport={() => setCurrentView('customer')}
+          />
         )}
       </main>
 

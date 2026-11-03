@@ -10,6 +10,9 @@ import type {
   SupportCase,
   ActionRequest,
   PolicyClause,
+  ProductCatalogResponse,
+  CheckoutInput,
+  CheckoutOutput,
 } from '../types';
 
 export const authApi = {
@@ -195,5 +198,27 @@ export const policiesApi = {
 export const systemApi = {
   async getStatus(): Promise<{ status: string }> {
     return apiFetch<{ status: string }>('/system/status');
+  },
+};
+
+export const catalogApi = {
+  async getProducts(params?: {
+    category?: string;
+    search?: string;
+    sort_by?: string;
+  }): Promise<ProductCatalogResponse> {
+    const sp = new URLSearchParams();
+    if (params?.category) sp.append('category', params.category);
+    if (params?.search) sp.append('search', params.search);
+    if (params?.sort_by) sp.append('sort_by', params.sort_by);
+    const qs = sp.toString() ? `?${sp.toString()}` : '';
+    return apiFetch<ProductCatalogResponse>(`/products${qs}`);
+  },
+
+  async checkout(payload: CheckoutInput): Promise<CheckoutOutput> {
+    return apiFetch<CheckoutOutput>('/customer/checkout', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 };

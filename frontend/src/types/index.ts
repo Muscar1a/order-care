@@ -185,3 +185,66 @@ export interface ActionRequest {
   decision_reason?: string | null;
   executed_at_utc?: string | null;
 }
+
+export interface ProductItem {
+  product_id: string;
+  category: string;
+  category_name_vi: string;
+  category_name_en: string;
+  name_vi: string;
+  name_en: string;
+  description_vi: string;
+  description_en: string;
+  price_centavos: number;
+  price_brl: string;
+  freight_centavos: number;
+  freight_brl: string;
+  weight_g: number;
+  length_cm: number;
+  height_cm: number;
+  width_cm: number;
+  photos_qty: number;
+  rating: number;
+  review_count: number;
+  badge?: string | null;
+}
+
+export interface CategoryItem {
+  id: string;
+  name_vi: string;
+  name_en: string;
+  count: number;
+}
+
+export interface ProductCatalogResponse {
+  products: ProductItem[];
+  categories: CategoryItem[];
+  total: number;
+}
+
+export interface CartItem {
+  product: ProductItem;
+  quantity: number;
+}
+
+export interface CheckoutInput {
+  items: {
+    product_id: string;
+    quantity: number;
+  }[];
+  payment_type: 'credit_card' | 'boleto' | 'voucher' | 'debit_card';
+  shipping_address?: string;
+}
+
+export interface CheckoutOutput {
+  order_id: string;
+  order_status: string;
+  items_count: number;
+  items_total_centavos: number;
+  freight_total_centavos: number;
+  order_total_centavos: number;
+  order_total_brl: string;
+  estimated_delivery_date: string;
+  purchase_timestamp: string;
+  source_type: string;
+}
