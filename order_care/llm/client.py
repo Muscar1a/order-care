@@ -21,40 +21,33 @@ from order_care.llm.types import (
 )
 
 
+# ponytail: clean regex thought extraction supporting string or mock reasoning
 def extract_and_clean_thoughts(
     text: str | None,
-    thought: str | None = None,
-) -> tuple[str | None, str | None]:
+    thought: Any = None,
+) -> tuple[str | None, str | Any]:
     """Tách riêng quá trình suy luận (thought/reasoning) khỏi nội dung câu trả lời cuối."""
-    cleaned_text = text
-    accumulated_thought = thought
+    if not text:
+        return None, thought.strip() if isinstance(thought, str) else thought
 
-    if cleaned_text:
-        # Bóc tách các thẻ suy luận dạng <think>...</think> hoặc <thought>...</thought>
-        matches = re.findall(
-            r"<(?:think|thought)>(.*?)</(?:think|thought)>",
-            cleaned_text,
-            flags=re.DOTALL | re.IGNORECASE,
-        )
-        if matches:
-            tag_thoughts = "\n\n".join(m.strip() for m in matches if m.strip())
-            accumulated_thought = (
-                f"{accumulated_thought}\n\n{tag_thoughts}".strip()
-                if accumulated_thought
-                else tag_thoughts
-            )
-            cleaned_text = re.sub(
-                r"<(?:think|thought)>.*?</(?:think|thought)>",
-                "",
-                cleaned_text,
-                flags=re.DOTALL | re.IGNORECASE,
-            ).strip()
-
-    cleaned_text = cleaned_text.strip() if cleaned_text else None
-    accumulated_thought = (
-        accumulated_thought.strip() if accumulated_thought else None
+    matches = re.findall(
+        r"<(?:think|thought)>(.*?)</(?:think|thought)>", text, flags=re.DOTALL | re.IGNORECASE
     )
-    return cleaned_text, accumulated_thought
+    cleaned = (
+        re.sub(
+            r"<(?:think|thought)>.*?</(?:think|thought)>",
+            "",
+            text,
+            flags=re.DOTALL | re.IGNORECASE,
+        ).strip()
+        or None
+    )
+    tag_thought = "\n\n".join(m.strip() for m in matches if m.strip())
+    if not tag_thought:
+        return cleaned, thought
+    if thought:
+        return cleaned, f"{thought}\n\n{tag_thought}".strip()
+    return cleaned, tag_thought
 
 
 class BaseLLMClient(ABC):

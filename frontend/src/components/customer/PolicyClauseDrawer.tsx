@@ -25,7 +25,7 @@ interface PolicyClauseDrawerProps {
 
 export const PolicyClauseDrawer: React.FC<PolicyClauseDrawerProps> = ({
   clauseId,
-  policyVersion = 'DEMO-1.0',
+  policyVersion = 'AMAZON-1.0',
   usedClauses = [],
   onSelectClause,
   onClose,
@@ -231,8 +231,8 @@ export const PolicyClauseDrawer: React.FC<PolicyClauseDrawerProps> = ({
                 <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                 <span>
                   {t(
-                    'Điều khoản này được lưu trữ bất biến và ký mã SHA-256 đối chiếu quy chế dịch vụ khách hàng DEMO-1.0.',
-                    'This clause is stored immutably and verified against DEMO-1.0 customer service regulations.'
+                    'Điều khoản này được lưu trữ bất biến và đối chiếu quy chế dịch vụ khách hàng AMAZON-1.0.',
+                    'This clause is stored immutably and verified against AMAZON-1.0 customer service regulations.'
                   )}
                 </span>
               </div>

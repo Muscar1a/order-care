@@ -30,7 +30,7 @@ class PolicySearchQuery(BaseModel):
 
     query: str = Field(min_length=1, max_length=1000)
     language: Literal["vi", "en"] = "vi"
-    version: str = "DEMO-1.0"
+    version: str = "AMAZON-1.0"
     topic: str | None = None
     business_time: datetime | None = None
     limit: int = Field(default=5, ge=1, le=5)

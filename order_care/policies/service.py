@@ -22,25 +22,20 @@ CORPUS_PATH = (
 )
 
 
+# ponytail: stdlib one-liner replaces multi-line hashlib boilerplate
 def _compute_sha256(content: bytes) -> str:
-    hasher = hashlib.sha256()
-    hasher.update(content)
-    return hasher.hexdigest()
+    return hashlib.sha256(content).hexdigest()
 
 
+# ponytail: stdlib one-liner parses ISO timestamp directly to UTC
 def _parse_iso_utc(date_str: str) -> datetime:
-    cleaned = date_str.replace("Z", "+00:00")
-    dt = datetime.fromisoformat(cleaned)
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt
+    dt = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
+# ponytail: compact dot product on unit-normalized vectors
 def _cosine_similarity(vec1: list[float], vec2: list[float]) -> float:
-    if not vec1 or not vec2 or len(vec1) != len(vec2):
-        return 0.0
-    dot = sum(a * b for a, b in zip(vec1, vec2))
-    return max(0.0, min(1.0, float(dot)))
+    return max(0.0, min(1.0, float(sum(a * b for a, b in zip(vec1, vec2))))) if vec1 and vec2 and len(vec1) == len(vec2) else 0.0
 
 
 async def load_corpus_into_db(
@@ -57,7 +52,7 @@ async def load_corpus_into_db(
     sha256_hash = _compute_sha256(content_bytes)
     data = json.loads(content_bytes.decode("utf-8"))
 
-    version = data.get("policy_version", "DEMO-1.0")
+    version = data.get("policy_version", "AMAZON-1.0")
     release_id = f"rel_{version.lower().replace('.', '_')}"
     clauses_data = data.get("clauses", [])
 

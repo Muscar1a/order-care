@@ -60,7 +60,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
 
   // Policy drawer (M3-03)
   const [openedClauseId, setOpenedClauseId] = useState<string | null>(null);
-  const [openedPolicyVersion, setOpenedPolicyVersion] = useState<string>('DEMO-1.0');
+  const [openedPolicyVersion, setOpenedPolicyVersion] = useState<string>('AMAZON-1.0');
   const [usedPolicyClauses, setUsedPolicyClauses] = useState<string[]>([]);
 
   // Latest audit trace
@@ -181,7 +181,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
     }
   };
 
-  const handleOpenClause = (clauseId: string, version = 'DEMO-1.0') => {
+  const handleOpenClause = (clauseId: string, version = 'AMAZON-1.0') => {
     setOpenedClauseId(clauseId);
     setOpenedPolicyVersion(version);
     setUsedPolicyClauses((prev) => (prev.includes(clauseId) ? prev : [...prev, clauseId]));
@@ -189,7 +189,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
 
   // Track clauses referenced in the active conversation
   useEffect(() => {
-    const clauseRegex = /\b(POL-\d+|CANC-\d+|REF-\d+|NOTIF-\d+|ACC-\d+|STAT-\d+|DEL-\d+|DISP-\d+|APP-\d+)\b/gi;
+    const clauseRegex = /\b(AMZ-[A-Z0-9-]+|POL-[A-Z0-9-]+|CANC-\d+|REF-\d+|NOTIF-\d+|ACC-\d+|STAT-\d+|DEL-\d+|DISP-\d+|APP-\d+)\b/gi;
     const found = new Set<string>(usedPolicyClauses);
     for (const msg of messages) {
       if (msg.sender_role === 'assistant') {
@@ -578,7 +578,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                               em: ({ children }) => <em className="italic">{children}</em>,
                               code: ({ node, className, children, ...props }: any) => {
                                 const text = String(children).replace(/\n$/, '');
-                                if (/^(POL|REF|CANC|NOTIF|ACC|STAT|DEL|DISP|APP)-\d+$/i.test(text.trim())) {
+                                if (/^(AMZ-[A-Z0-9-]+|POL-[A-Z0-9-]+|(POL|REF|CANC|NOTIF|ACC|STAT|DEL|DISP|APP)-\d+)$/i.test(text.trim())) {
                                   return (
                                     <button
                                       type="button"
@@ -706,7 +706,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         clauseId={openedClauseId}
         policyVersion={openedPolicyVersion}
         usedClauses={usedPolicyClauses}
-        onSelectClause={(cid, ver) => handleOpenClause(cid, ver || 'DEMO-1.0')}
+        onSelectClause={(cid, ver) => handleOpenClause(cid, ver || 'AMAZON-1.0')}
         onClose={() => setOpenedClauseId(null)}
       />
 

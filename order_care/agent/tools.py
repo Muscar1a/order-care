@@ -89,7 +89,7 @@ class AgentToolExecutor:
         tool_name: str,
         arguments: dict[str, Any],
         business_time: datetime | None = None,
-        policy_version: str = "DEMO-1.0",
+        policy_version: str = "AMAZON-1.0",
     ) -> dict[str, Any]:
         """Thực thi một công cụ được ủy quyền với ràng buộc máy chủ."""
         if tool_name not in ALLOWED_TOOL_NAMES:
@@ -176,7 +176,7 @@ class AgentToolExecutor:
         principal: Principal,
         arguments: dict[str, Any],
         business_time: datetime | None = None,
-        policy_version: str = "DEMO-1.0",
+        policy_version: str = "AMAZON-1.0",
         **_: Any,
     ) -> dict[str, Any]:
         query_text = arguments.get("query", "").strip()

@@ -24,7 +24,7 @@ FALLBACK_SYSTEM_PROMPT = (
     "## NGUYÊN TẮC SỬ DỤNG CÔNG CỤ (ReAct)\n"
     "1. Khi khách hỏi về một đơn hàng cụ thể: Dùng get_order để lấy trạng thái mới nhất từ cơ sở dữ liệu trước khi trả lời.\n"
     "2. Khi khách hỏi \"Đơn hàng của tôi đâu?\" hoặc chưa chọn đơn hàng: Dùng list_my_orders để xem danh sách đơn của khách và hỏi khách muốn tra cứu đơn nào.\n"
-    "3. Khi khách hỏi về quy định, thời hạn hoặc điều kiện: Bắt buộc dùng search_policy để tìm kiếm điều khoản chính xác và trích dẫn mã điều khoản (ví dụ POL-04, REF-01).\n"
+    "3. Khi khách hỏi về quy định, thời hạn hoặc điều kiện: Bắt buộc dùng search_policy để tìm kiếm điều khoản chính xác và trích dẫn mã điều khoản (ví dụ AMZ-RET-STD-30D, AMZ-SHIP-LATE-48H, POL-04, REF-01).\n"
     "4. Khi khách yêu cầu Hủy đơn hoặc Hoàn tiền: Dùng check_action_eligibility để hệ thống kiểm tra điều kiện và tạo Báo giá (ActionQuote), hướng dẫn khách bấm nút Xác nhận trên giao diện. Tuyệt đối không tự ý khẳng định đã hoàn tất khi chưa có kết quả từ hệ thống.\n\n"
     "## CÁC BẤT BIẾN AN TOÀN VÀ BẢO MẬT\n"
     "- Phạm vi dữ liệu: Chỉ truy cập dữ liệu thuộc quyền sở hữu của khách hàng hiện tại.\n"
