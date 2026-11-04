@@ -172,8 +172,8 @@ class ConversationContextManager:
                     selected_order_id=None,
                     needs_clarification=True,
                     clarification_message=(
-                        "Bạn có nhiều đơn hàng. Vui lòng cho biết cụ thể mã đơn "
-                        f"bạn đang nhắc đến ({', '.join(customer_orders[:5])})."
+                        "Dạ, tôi thấy Quý khách có nhiều đơn hàng. Quý khách vui lòng cho tôi biết cụ thể mã đơn "
+                        f"Quý khách đang nhắc đến ({', '.join(customer_orders[:5])}) giúp tôi nhé ạ."
                     ),
                     available_orders=customer_orders,
                 )
@@ -204,8 +204,8 @@ class ConversationContextManager:
                     selected_order_id=None,
                     needs_clarification=True,
                     clarification_message=(
-                        "Bạn có nhiều đơn hàng. Vui lòng chọn mã đơn cần hỗ trợ: "
-                        f"{', '.join(customer_orders[:5])}."
+                        "Dạ, tôi thấy Quý khách có nhiều đơn hàng. Quý khách vui lòng chọn mã đơn cần hỗ trợ: "
+                        f"{', '.join(customer_orders[:5])} giúp tôi nhé ạ."
                     ),
                     available_orders=customer_orders,
                 )

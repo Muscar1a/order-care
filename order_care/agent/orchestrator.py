@@ -1,5 +1,6 @@
 """Agent ReAct orchestrator with turn limits, injection defense, and grounding — M2-07 to M2-11."""
 
+import asyncio
 import json
 import logging
 import time
@@ -30,7 +31,12 @@ from order_care.conversations.context import ConversationContextManager
 from order_care.conversations.intent import IntentClassifier, MultiIntentCoordinator
 from order_care.db.models import Principal
 from order_care.llm.client import get_llm_client
-from order_care.llm.types import LLMMessage, LLMResponse
+from order_care.llm.types import (
+    LLMMessage,
+    LLMResponse,
+    ProviderUnavailableError,
+    RateLimitExceededError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -175,10 +181,35 @@ class AgentOrchestrator:
                 break
 
             audit.model_calls += 1
-            response: LLMResponse = await llm_client.complete(
-                messages=messages,
-                tools=AGENT_TOOLS,
-            )
+            # ponytail: retry transient provider/rate errors up to MAX_TRANSIENT_RETRIES (FR-15, M2-08)
+            response: LLMResponse | None = None
+            last_exc: Exception | None = None
+            for attempt in range(MAX_TRANSIENT_RETRIES + 1):
+                try:
+                    response = await llm_client.complete(
+                        messages=messages,
+                        tools=AGENT_TOOLS,
+                    )
+                    break
+                except (ProviderUnavailableError, RateLimitExceededError) as exc:
+                    last_exc = exc
+                    if attempt < MAX_TRANSIENT_RETRIES:
+                        await asyncio.sleep(0.5 * (2**attempt))
+                        continue
+
+            if response is None:
+                err_code = (
+                    "ERR_RATE_LIMIT_EXCEEDED"
+                    if isinstance(last_exc, RateLimitExceededError)
+                    else "ERR_PROVIDER_UNAVAILABLE"
+                )
+                audit.status = "provider_unavailable"
+                audit.error_codes.append(err_code)
+                final_text = (
+                    "Hệ thống đang gặp sự cố kết nối với mô hình AI hoặc tạm thời quá tải. "
+                    "Quý khách vui lòng gửi lại sau ít phút."
+                )
+                break
 
             audit.total_input_tokens += response.usage.input_tokens
             audit.total_output_tokens += response.usage.output_tokens

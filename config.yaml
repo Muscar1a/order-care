@@ -1,0 +1,21 @@
+# ==============================================================================
+# Order Care — Cấu hình Mô hình Ngôn ngữ & Vận hành (PRD §11)
+# Lưu ý: Các khóa API bí mật (API key, mật khẩu DB) lưu trong .env, KHÔNG lưu ở đây.
+# ==============================================================================
+
+# Nhà cung cấp mô hình chính: "google" hoặc "openai"
+llm_provider: openai
+
+# Cấu hình Google AI Studio
+google_model: gemma-4-26b-a4b-it
+
+# Cấu hình OpenAI (khi chuyển sang nhà cung cấp openai)
+openai_model: gpt-5-nano
+
+# Cấu hình mô hình tạo vector nhúng (Policy Search / RAG)
+embedding_model: gemini-embedding-2
+
+# Giới hạn vận hành và ngân sách
+timeout_seconds: 30.0
+max_retries: 2
+max_budget_usd: 2.50

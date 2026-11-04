@@ -14,12 +14,14 @@ class EmbeddingService:
     def __init__(
         self,
         api_key: str | None = None,
-        model: str = "gemini-embedding-2",
+        model: str | None = None,
+        use_mock: bool = False,
     ):
-        self.api_key = api_key or llm_settings.google_api_key
-        self.model = model
+        self.use_mock = use_mock or (api_key == "")
+        self.api_key = None if self.use_mock else (api_key if api_key is not None else llm_settings.google_api_key)
+        self.model = model or getattr(llm_settings, "embedding_model", "gemini-embedding-2")
         self._client = None
-        if self.api_key:
+        if self.api_key and not self.use_mock:
             from google import genai
 
             self._client = genai.Client(api_key=self.api_key)

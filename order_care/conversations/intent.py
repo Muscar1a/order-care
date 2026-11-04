@@ -252,14 +252,27 @@ class IntentClassifier:
 
             if missing_fields:
                 requires_clarification = True
-                parts = []
-                if "order_id" in missing_fields:
-                    parts.append("mã đơn hàng cụ thể")
-                if "reason" in missing_fields:
-                    parts.append("lý do thực hiện yêu cầu")
-                clarification_prompt = (
-                    f"Để thực hiện {primary.value}, vui lòng cung cấp thêm: {', '.join(parts)}."
-                )
+                action_names = {
+                    UserIntent.CANCEL: "hủy đơn hàng",
+                    UserIntent.REFUND: "hoàn tiền",
+                    UserIntent.ESCALATE: "chuyển nhân viên hỗ trợ",
+                }
+                action_str = action_names.get(primary, "xử lý yêu cầu")
+
+                if "order_id" in missing_fields and "reason" in missing_fields:
+                    clarification_prompt = (
+                        f"Dạ, để tôi hỗ trợ {action_str} chu đáo nhất, Quý khách vui lòng cho tôi xin "
+                        f"mã đơn hàng cụ thể và lý do yêu cầu (ví dụ: đổi ý, đặt nhầm sản phẩm, hoặc giao trễ...) ạ."
+                    )
+                elif "order_id" in missing_fields:
+                    clarification_prompt = (
+                        f"Dạ, để tôi hỗ trợ {action_str}, Quý khách vui lòng cung cấp mã đơn hàng cần xử lý giúp tôi nhé ạ."
+                    )
+                else:
+                    clarification_prompt = (
+                        f"Dạ, để tôi hỗ trợ {action_str} nhanh chóng, Quý khách có thể chia sẻ thêm lý do "
+                        f"(ví dụ: muốn đổi ý, đặt nhầm sản phẩm, hoặc giao hàng quá lâu...) giúp tôi được không ạ?"
+                    )
 
         return IntentAnalysisResult(
             primary_intent=primary,

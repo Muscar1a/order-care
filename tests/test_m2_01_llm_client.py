@@ -293,3 +293,60 @@ async def test_google_client_separates_thinking_part():
     # Đảm bảo content chỉ chứa câu trả lời cuối, KHÔNG chứa suy nghĩ nội bộ
     assert res.content == "Chào bạn! Đơn hàng của bạn đang được vận chuyển."
     assert res.thought == "Suy nghĩ nội bộ: Tìm đơn hàng dev_ord_027..."
+
+
+def test_yaml_config_loading(tmp_path):
+    """Kiểm tra LLMSettings nạp cấu hình từ tệp YAML."""
+    yaml_file = tmp_path / "config.yaml"
+    yaml_file.write_text(
+        "llm_provider: openai\n"
+        "google_model: custom-gemini-pro\n"
+        "openai_model: gpt-4o\n"
+        "openai_base_url: https://api.deepseek.com/v1\n"
+        "timeout_seconds: 45.0\n"
+        "max_retries: 3\n",
+        encoding="utf-8",
+    )
+
+    with patch("order_care.llm.config.CONFIG_YAML_PATH", yaml_file):
+        settings = LLMSettings()
+
+    assert settings.llm_provider == "openai"
+    assert settings.google_model == "custom-gemini-pro"
+    assert settings.openai_model == "gpt-4o"
+    assert settings.openai_base_url == "https://api.deepseek.com/v1"
+    assert settings.timeout_seconds == 45.0
+    assert settings.max_retries == 3
+
+
+def test_yaml_config_nested_block(tmp_path):
+    """Kiểm tra LLMSettings hỗ trợ cả khối lồng nhau 'llm' trong tệp YAML."""
+    yaml_file = tmp_path / "config.yaml"
+    yaml_file.write_text(
+        "llm:\n"
+        "  provider: openai\n"
+        "  google_model: gemini-2.5-flash\n"
+        "  openai_model: gpt-4o-mini\n",
+        encoding="utf-8",
+    )
+
+    with patch("order_care.llm.config.CONFIG_YAML_PATH", yaml_file):
+        settings = LLMSettings()
+
+    assert settings.llm_provider == "openai"
+    assert settings.google_model == "gemini-2.5-flash"
+    assert settings.openai_model == "gpt-4o-mini"
+
+
+def test_openai_client_custom_base_url():
+    """Kiểm tra OpenAIClient truyền đúng base_url tùy chỉnh khi khởi tạo."""
+    settings = LLMSettings(
+        openai_api_key="test_key",
+        openai_base_url="https://api.deepseek.com/v1",
+    )
+    with patch("openai.AsyncOpenAI") as mock_openai:
+        OpenAIClient(settings=settings)
+        mock_openai.assert_called_once_with(
+            api_key="test_key",
+            base_url="https://api.deepseek.com/v1",
+        )

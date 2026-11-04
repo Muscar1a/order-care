@@ -34,7 +34,7 @@ def test_amazon_policy_corpus_structure():
         corpus = json.load(f)
 
     assert corpus["policy_version"] == "AMAZON-1.0"
-    clauses = corpus["clauses"]
+    clauses = [c for c in corpus["clauses"] if c.get("policy_version") == "AMAZON-1.0"]
     assert len(clauses) >= 60
 
     found_topics = set()
@@ -64,7 +64,8 @@ def test_amazon_markdown_files_exist_and_clean():
     with CORPUS_PATH.open(encoding="utf-8") as f:
         corpus = json.load(f)
 
-    for c in corpus["clauses"]:
+    amazon_clauses = [c for c in corpus["clauses"] if c.get("policy_version") == "AMAZON-1.0"]
+    for c in amazon_clauses:
         cid = c["clause_id"]
         vi_file = vi_dir / f"{cid}.md"
         en_file = en_dir / f"{cid}.md"

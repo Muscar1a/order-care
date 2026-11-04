@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from order_care.agent.orchestrator import (
     MAX_MODEL_CALLS_PER_TURN,
     MAX_TOOL_CALLS_PER_TURN,
+    MAX_TRANSIENT_RETRIES,
     MAX_USER_MESSAGE_CHARS,
     AgentOrchestrator,
     TurnExecutionAudit,
@@ -17,7 +18,13 @@ from order_care.auth.guard import AccessGuard
 from order_care.conversations.context import ConversationContextManager
 from order_care.conversations.intent import IntentClassifier, MultiIntentCoordinator
 from order_care.db.models import Conversation, Order, Principal
-from order_care.llm.types import LLMMessage, LLMResponse, TokenUsage, ToolCall
+from order_care.llm.types import (
+    LLMMessage,
+    LLMResponse,
+    ProviderUnavailableError,
+    TokenUsage,
+    ToolCall,
+)
 
 
 def _make_principal(role: str = "customer", principal_id: str = "prin_cust_1") -> Principal:
@@ -162,6 +169,86 @@ async def test_m2_08_turn_limits_max_model_calls():
     assert result.audit.model_calls <= MAX_MODEL_CALLS_PER_TURN
     assert result.audit.status in {"model_calls_exceeded", "tool_calls_exceeded"}
     assert "giới hạn" in result.content.lower()
+
+
+@pytest.mark.anyio
+async def test_m2_08_transient_retry_success():
+    """Kiểm tra tự động thử lại khi gặp ProviderUnavailableError và thành công sau đó."""
+    orchestrator = AgentOrchestrator()
+    session = AsyncMock()
+    session.add = MagicMock()
+    principal = _make_principal()
+    conv = _make_conversation()
+
+    success_resp = LLMResponse(
+        content="Xin chào Quý khách!",
+        tool_calls=[],
+        usage=TokenUsage(input_tokens=100, output_tokens=20),
+    )
+
+    mock_llm = MagicMock()
+    # Lần 1 ném lỗi ProviderUnavailableError, lần 2 trả về kết quả thành công
+    mock_llm.complete = AsyncMock(
+        side_effect=[
+            ProviderUnavailableError("google", "503 Model overloaded"),
+            success_resp,
+        ]
+    )
+
+    with (
+        patch("order_care.agent.orchestrator.get_llm_client", return_value=mock_llm),
+        patch("asyncio.sleep", AsyncMock()),
+        patch.object(AccessGuard, "get_accessible_conversation", AsyncMock(return_value=conv)),
+        patch.object(AccessGuard, "get_accessible_order", AsyncMock(return_value=_make_order())),
+        patch.object(ConversationContextManager, "get_customer_orders", AsyncMock(return_value=["dev_ord_027"])),
+        patch.object(ConversationContextManager, "build_llm_messages", AsyncMock(return_value=[])),
+    ):
+        result = await orchestrator.run_turn(
+            session=session,
+            principal=principal,
+            conversation_id="conv_001",
+            user_message="Xin chào",
+        )
+
+    assert result.audit.status == "success"
+    assert "Xin chào" in result.content
+    assert mock_llm.complete.call_count == 2
+
+
+@pytest.mark.anyio
+async def test_m2_08_transient_retry_exhausted():
+    """Kiểm tra khi thử lại hết số lần tối đa thì kết thúc an toàn và trả thông báo lịch sự."""
+    orchestrator = AgentOrchestrator()
+    session = AsyncMock()
+    session.add = MagicMock()
+    principal = _make_principal()
+    conv = _make_conversation()
+
+    mock_llm = MagicMock()
+    mock_llm.complete = AsyncMock(
+        side_effect=ProviderUnavailableError("google", "503 Service unavailable")
+    )
+
+    with (
+        patch("order_care.agent.orchestrator.get_llm_client", return_value=mock_llm),
+        patch("asyncio.sleep", AsyncMock()),
+        patch.object(AccessGuard, "get_accessible_conversation", AsyncMock(return_value=conv)),
+        patch.object(AccessGuard, "get_accessible_order", AsyncMock(return_value=_make_order())),
+        patch.object(ConversationContextManager, "get_customer_orders", AsyncMock(return_value=["dev_ord_027"])),
+        patch.object(ConversationContextManager, "build_llm_messages", AsyncMock(return_value=[])),
+    ):
+        result = await orchestrator.run_turn(
+            session=session,
+            principal=principal,
+            conversation_id="conv_001",
+            user_message="Xin chào",
+        )
+
+    assert result.audit.status == "provider_unavailable"
+    assert "ERR_PROVIDER_UNAVAILABLE" in result.audit.error_codes
+    assert "sự cố kết nối" in result.content
+    # 1 lần gọi chính + MAX_TRANSIENT_RETRIES lần thử lại
+    assert mock_llm.complete.call_count == 1 + MAX_TRANSIENT_RETRIES
 
 
 # M2-09: Chống chỉ dẫn giả và phát ngôn sai

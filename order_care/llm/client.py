@@ -239,7 +239,10 @@ class OpenAIClient(BaseLLMClient):
 
         from openai import AsyncOpenAI
 
-        self.client = AsyncOpenAI(api_key=self.settings.openai_api_key)
+        client_kwargs: dict[str, Any] = {"api_key": self.settings.openai_api_key}
+        if self.settings.openai_base_url:
+            client_kwargs["base_url"] = self.settings.openai_base_url
+        self.client = AsyncOpenAI(**client_kwargs)
 
     async def complete(
         self,

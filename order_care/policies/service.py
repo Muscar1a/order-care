@@ -52,63 +52,69 @@ async def load_corpus_into_db(
     sha256_hash = _compute_sha256(content_bytes)
     data = json.loads(content_bytes.decode("utf-8"))
 
-    version = data.get("policy_version", "AMAZON-1.0")
-    release_id = f"rel_{version.lower().replace('.', '_')}"
+    default_version = data.get("policy_version", "AMAZON-1.0")
     clauses_data = data.get("clauses", [])
 
     if not clauses_data:
         return 0
 
-    eff_from_list = [_parse_iso_utc(c["effective_from"]) for c in clauses_data]
-    eff_to_list = [_parse_iso_utc(c["effective_to"]) for c in clauses_data]
-    earliest_eff_from = min(eff_from_list)
-    latest_eff_to = max(eff_to_list)
-
-    release = await session.get(PolicyRelease, release_id)
-    if release is None:
-        release = PolicyRelease(
-            release_id=release_id,
-            version=version,
-            effective_from=earliest_eff_from,
-            effective_to=latest_eff_to,
-            sha256=sha256_hash,
-            created_at_utc=utc_now(),
-        )
-        session.add(release)
-        await session.flush()
+    clauses_by_version: dict[str, list[dict[str, Any]]] = {}
+    for c in clauses_data:
+        v = c.get("policy_version", default_version)
+        clauses_by_version.setdefault(v, []).append(c)
 
     if embedding_service is None:
         embedding_service = EmbeddingService()
 
     total_records = 0
-    for clause_item in clauses_data:
-        clause_id = clause_item["clause_id"]
-        rule_id = clause_item.get("rule_ref", "POL-00")
-        topic = clause_item.get("document_id", "general")
+    for v, v_clauses in clauses_by_version.items():
+        release_id = f"rel_{v.lower().replace('.', '_')}"
+        eff_from_list = [_parse_iso_utc(c["effective_from"]) for c in v_clauses]
+        eff_to_list = [_parse_iso_utc(c["effective_to"]) for c in v_clauses]
+        earliest_eff_from = min(eff_from_list)
+        latest_eff_to = max(eff_to_list)
 
-        for lang in ("vi", "en"):
-            clause_pk = f"{version}_{clause_id}_{lang}"
-            title = clause_item.get(f"title_{lang}") or clause_item.get("title", "")
-            text_content = clause_item.get(f"text_{lang}") or clause_item.get("text", "")
-
-            existing = await session.get(PolicyClause, clause_pk)
-            if existing is not None:
-                continue
-
-            emb = await embedding_service.get_embedding(text_content)
-            new_clause = PolicyClause(
-                clause_pk=clause_pk,
+        release = await session.get(PolicyRelease, release_id)
+        if release is None:
+            release = PolicyRelease(
                 release_id=release_id,
-                clause_id=clause_id,
-                rule_id=rule_id,
-                topic=topic,
-                language=lang,
-                title=title,
-                text_content=text_content,
-                embedding=emb,
+                version=v,
+                effective_from=earliest_eff_from,
+                effective_to=latest_eff_to,
+                sha256=sha256_hash,
+                created_at_utc=utc_now(),
             )
-            session.add(new_clause)
-            total_records += 1
+            session.add(release)
+            await session.flush()
+
+        for clause_item in v_clauses:
+            clause_id = clause_item["clause_id"]
+            rule_id = clause_item.get("rule_ref", "POL-00")
+            topic = clause_item.get("document_id", "general")
+
+            for lang in ("vi", "en"):
+                clause_pk = f"{v}_{clause_id}_{lang}"
+                title = clause_item.get(f"title_{lang}") or clause_item.get("title", "")
+                text_content = clause_item.get(f"text_{lang}") or clause_item.get("text", "")
+
+                existing = await session.get(PolicyClause, clause_pk)
+                if existing is not None:
+                    continue
+
+                emb = await embedding_service.get_embedding(text_content)
+                new_clause = PolicyClause(
+                    clause_pk=clause_pk,
+                    release_id=release_id,
+                    clause_id=clause_id,
+                    rule_id=rule_id,
+                    topic=topic,
+                    language=lang,
+                    title=title,
+                    text_content=text_content,
+                    embedding=emb,
+                )
+                session.add(new_clause)
+                total_records += 1
 
     await session.flush()
     return total_records
