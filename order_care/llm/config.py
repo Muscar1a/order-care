@@ -39,9 +39,9 @@ class YamlModelConfigSettingsSource(YamlConfigSettingsSource):
 class LLMSettings(BaseSettings):
     """Cấu hình kết nối và giới hạn chi phí của mô hình."""
 
-    llm_provider: Literal["google", "openai"] = Field(
+    llm_provider: str = Field(
         default="google",
-        description="Nhà cung cấp mô hình: google (mặc định), openai.",
+        description="Nhà cung cấp mô hình: google (mặc định).",
     )
     google_api_key: str | None = Field(
         default=None,
@@ -54,18 +54,6 @@ class LLMSettings(BaseSettings):
     embedding_model: str = Field(
         default="gemini-embedding-2",
         description="Mã mô hình vector embeddings.",
-    )
-    openai_api_key: str | None = Field(
-        default=None,
-        description="Khóa API OpenAI (lấy từ .env).",
-    )
-    openai_model: str = Field(
-        default="gpt-6-luna",
-        description="Mã mô hình OpenAI.",
-    )
-    openai_base_url: str | None = Field(
-        default=None,
-        description="URL gốc tùy chỉnh cho OpenAI hoặc dịch vụ tương thích.",
     )
     max_budget_usd: float = Field(
         default=2.50,

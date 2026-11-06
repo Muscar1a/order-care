@@ -1,14 +1,17 @@
 """Phân hệ thanh toán và hoàn tiền Order Care."""
 
-from order_care.payments.factory import get_payment_gateway, reset_payment_gateway
-from order_care.payments.gateway import PaymentGateway, PaymentResult, RefundResult
-from order_care.payments.sandbox import SandboxPaymentGateway
+from order_care.payments.sandbox import RefundResult, SandboxPaymentGateway
+
+_default_gateway = SandboxPaymentGateway()
+
+
+def get_payment_gateway() -> SandboxPaymentGateway:
+    """Trả về phiên bản cổng thanh toán trực tiếp."""
+    return _default_gateway
+
 
 __all__ = [
-    "PaymentGateway",
-    "PaymentResult",
     "RefundResult",
     "SandboxPaymentGateway",
     "get_payment_gateway",
-    "reset_payment_gateway",
 ]

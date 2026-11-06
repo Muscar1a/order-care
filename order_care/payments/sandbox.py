@@ -1,74 +1,39 @@
-"""Bộ chuyển đổi Sandbox cho Cổng thanh toán (SandboxPaymentGateway).
+"""Sandbox cho Cổng thanh toán (SandboxPaymentGateway).
 
-Mô phỏng an toàn các giao dịch tài chính thu tiền và hoàn tiền trong môi trường kiểm thử/vận hành nội bộ.
+Mô phỏng an toàn giao dịch hoàn tiền trong môi trường kiểm thử/vận hành nội bộ.
 """
 
-import hmac
-import hashlib
 import secrets
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any
-
-from order_care.payments.gateway import PaymentGateway, PaymentResult, RefundResult
+from typing import Any, Literal
 
 
-class SandboxPaymentGateway(PaymentGateway):
-    """Cổng thanh toán giả lập an toàn phục vụ nội bộ và kiểm thử."""
+@dataclass
+class RefundResult:
+    success: bool
+    refund_id: str
+    order_id: str
+    amount_centavos: int
+    currency: str
+    status: Literal["succeeded", "failed", "pending"]
+    gateway_reference: str | None = None
+    error_code: str | None = None
+    error_message: str | None = None
+    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    raw_response: dict[str, Any] = field(default_factory=dict)
+
+
+class SandboxPaymentGateway:
+    """Cổng thanh toán giả lập an toàn phục vụ hoàn tiền."""
 
     def __init__(self, simulate_network_latency: bool = False):
         self._simulate_latency = simulate_network_latency
-        self._transactions: dict[str, dict[str, Any]] = {}
         self._refunds: dict[str, dict[str, Any]] = {}
 
     @property
     def provider_name(self) -> str:
         return "sandbox"
-
-    async def process_charge(
-        self,
-        order_id: str,
-        amount_centavos: int,
-        currency: str = "BRL",
-        payment_method: str = "credit_card",
-        metadata: dict[str, Any] | None = None,
-    ) -> PaymentResult:
-        """Xử lý thu tiền mô phỏng thành công ngay lập tức."""
-        if amount_centavos <= 0:
-            return PaymentResult(
-                success=False,
-                transaction_id="",
-                amount_centavos=amount_centavos,
-                currency=currency,
-                status="failed",
-                error_code="INVALID_AMOUNT",
-                error_message="Số tiền thanh toán phải lớn hơn 0 centavos.",
-            )
-
-        txn_id = f"txn_sbx_{secrets.token_hex(8)}"
-        now = datetime.now(timezone.utc)
-
-        record = {
-            "transaction_id": txn_id,
-            "order_id": order_id,
-            "amount_centavos": amount_centavos,
-            "currency": currency,
-            "payment_method": payment_method,
-            "status": "succeeded",
-            "timestamp": now.isoformat(),
-            "metadata": metadata or {},
-        }
-        self._transactions[txn_id] = record
-
-        return PaymentResult(
-            success=True,
-            transaction_id=txn_id,
-            amount_centavos=amount_centavos,
-            currency=currency,
-            status="succeeded",
-            gateway_reference=f"gw_ref_{secrets.token_hex(6)}",
-            timestamp=now,
-            raw_response=record,
-        )
 
     async def process_refund(
         self,
@@ -117,23 +82,3 @@ class SandboxPaymentGateway(PaymentGateway):
             timestamp=now,
             raw_response=record,
         )
-
-    async def verify_webhook(
-        self,
-        payload: bytes,
-        signature: str,
-        secret: str | None = None,
-    ) -> bool:
-        """Kiểm tra chữ ký webhook với khóa bí mật HMAC-SHA256."""
-        if not signature:
-            return False
-        if not secret:
-            # Trong môi trường sandbox kiểm thử, chấp thuận nếu signature có tiền tố test_
-            return signature.startswith("sbx_test_")
-
-        expected = hmac.new(
-            secret.encode("utf-8"),
-            payload,
-            hashlib.sha256,
-        ).hexdigest()
-        return hmac.compare_digest(expected, signature)

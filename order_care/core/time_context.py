@@ -133,3 +133,21 @@ def mask_future_milestones(
             masked["order_status"] = "processing"
 
     return masked
+
+
+def is_confirmation_expired(
+    created_at_utc: datetime, server_now_utc: datetime, window_minutes: int = 15
+) -> bool:
+    """Xác nhận khách hết hạn sau 15 phút theo đồng hồ máy chủ UTC."""
+    c_utc = to_utc(created_at_utc)
+    s_utc = to_utc(server_now_utc)
+    return (s_utc - c_utc) > timedelta(minutes=window_minutes)
+
+
+def is_approval_expired(
+    created_at_utc: datetime, server_now_utc: datetime, window_hours: int = 24
+) -> bool:
+    """Đề nghị chờ duyệt hết hạn sau 24 giờ theo đồng hồ máy chủ UTC."""
+    c_utc = to_utc(created_at_utc)
+    s_utc = to_utc(server_now_utc)
+    return (s_utc - c_utc) > timedelta(hours=window_hours)

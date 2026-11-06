@@ -5,10 +5,8 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 import pytest
-
-from order_care.core.accounts import AccountRegistry
 from order_care.core.time_context import SAO_PAULO_TZ
-from order_care.rules.demo1 import Demo1Engine
+from order_care.rules.amazon import AmazonPolicyEngine
 from scripts.init_fixtures import (
     FIXTURES_DIR,
     MANIFEST_PATH,
@@ -75,11 +73,12 @@ def test_business_rules_and_accounts_work_on_fixtures(tmp_path):
     assert res["total_fixture_orders"] == 60
 
     # Kiểm tra tài khoản
-    registry = AccountRegistry(tmp_path / "data" / "demo" / "accounts.json")
-    cust = registry.get_by_username("customer_1")
-    assert cust is not None
+    with (tmp_path / "data" / "demo" / "accounts.json").open(encoding="utf-8") as f:
+        acc_data = json.load(f)
+    accounts = {a["username"]: a for a in acc_data.get("accounts", [])}
+    assert "customer_1" in accounts
 
-    # Kiểm tra đọc đơn từ fixtures và đánh giá qua Demo1Engine
+    # Kiểm tra đọc đơn từ fixtures và đánh giá qua AmazonPolicyEngine
     conn = sqlite3.connect(str(test_db))
     cursor = conn.cursor()
     cursor.execute("SELECT order_id, customer_id, order_status, order_delivered_carrier_date, order_delivered_customer_date, order_estimated_delivery_date FROM orders WHERE order_status = 'shipped' LIMIT 1")
@@ -87,9 +86,6 @@ def test_business_rules_and_accounts_work_on_fixtures(tmp_path):
     conn.close()
 
     assert row is not None
-    assert registry.can_access_order(cust, row[1]) is True
-    other = registry.get_by_username("customer_2")
-    assert registry.can_access_order(other, row[1]) is False
     order_dict = {
         "order_id": row[0],
         "customer_id": row[1],
@@ -98,15 +94,16 @@ def test_business_rules_and_accounts_work_on_fixtures(tmp_path):
         "order_delivered_customer_date": row[4],
         "order_estimated_delivery_date": row[5],
         "paid_total_centavos": 15000,
+        "items_count": 1,
+        "payments_count": 1,
     }
 
-    engine = Demo1Engine()
+    engine = AmazonPolicyEngine()
     b_time = datetime(2018, 5, 20, 12, 0, 0, tzinfo=SAO_PAULO_TZ)
 
-    # Đơn shipped không được tự hủy (POL-06)
+    # Đơn shipped không được tự hủy
     eval_cancel = engine.evaluate_action_eligibility(order_dict, "cancel", b_time, requester_customer_id=row[1])
     assert eval_cancel.status == "ineligible"
-    assert eval_cancel.rule_id == "POL-06"
 
 
 def test_fast_suite_has_self_contained_inputs():

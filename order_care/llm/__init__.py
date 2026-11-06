@@ -3,7 +3,6 @@
 from order_care.llm.client import (
     BaseLLMClient,
     GoogleGenAIClient,
-    OpenAIClient,
     get_llm_client,
 )
 from order_care.llm.config import LLMSettings, llm_settings
@@ -29,7 +28,6 @@ __all__ = [
     "LLMResponse",
     "LLMSettings",
     "MissingAPIKeyError",
-    "OpenAIClient",
     "ProviderUnavailableError",
     "RateLimitExceededError",
     "TokenUsage",
