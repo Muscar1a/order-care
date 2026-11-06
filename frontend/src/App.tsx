@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
-import { DemoBanner } from './components/common/DemoBanner';
 import { Navbar } from './components/common/Navbar';
 import { LoginView } from './components/auth/LoginView';
 import { CustomerView } from './components/customer/CustomerView';
@@ -36,9 +35,6 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans selection:bg-blue-100 text-slate-900">
-      {/* Top Persistent Demo Banner (PRD §12.1) */}
-      <DemoBanner />
-
       {/* Navigation Header */}
       <Navbar currentView={currentView} onNavigate={(v) => setCurrentView(v)} />
 

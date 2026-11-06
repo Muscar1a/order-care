@@ -12,6 +12,17 @@ export interface AuthMeOutput extends Principal {
   csrf_token: string;
 }
 
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  full_name: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
 export interface DemoAccount {
   principal_id: string;
   username: string;
@@ -24,6 +35,12 @@ export interface DemoAccount {
 export interface OrderItem {
   order_item_id: number;
   product_id: string;
+  product_name?: string;
+  product_name_vi?: string;
+  product_name_en?: string;
+  category?: string;
+  category_name_vi?: string;
+  category_name_en?: string;
   seller_id: string;
   price_centavos: number;
   freight_value_centavos: number;
@@ -80,6 +97,7 @@ export interface Message {
   thought?: string | null;
   message_order: number;
   created_at_utc: string;
+  orderAttachment?: Order;
 }
 
 export interface Conversation {

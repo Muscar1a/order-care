@@ -497,7 +497,7 @@ class CatalogService:
 
         now = datetime.now(timezone.utc)
         purchase_time_str = now.strftime("%Y-%m-%d %H:%M:%S")
-        approved_time_str = (now + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
+        approved_time_str = purchase_time_str
         estimated_delivery_str = (now + timedelta(days=14)).strftime("%Y-%m-%d %H:%M:%S")
 
         # Create base order

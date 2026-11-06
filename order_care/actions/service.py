@@ -26,6 +26,7 @@ from order_care.db.models import (
     utc_now,
 )
 from order_care.orders.service import OrderService
+from order_care.payments import get_payment_gateway
 from order_care.quotes.service import QuoteService
 
 
@@ -102,7 +103,7 @@ class ActionService:
                 "Đơn hàng đã bàn giao vận chuyển, không thể hủy tự phục vụ.",
             )
 
-        # M1-14: Kiểm tra trần tài chính và khóa dòng Order
+        # Kiểm tra trần tài chính và khóa dòng Order
         await self._verify_financial_ceiling(
             session, quote.order_id, quote.amount_centavos
         )
@@ -120,7 +121,10 @@ class ActionService:
 
         now = utc_now()
         approval_expires = now + timedelta(hours=24)
-        release_id = order_out.dataset_release_id or "m1-tests-v1"
+        release_id = order_out.dataset_release_id or "release_fixtures_v1"
+
+        # Phân tầng rủi ro: AMZ-ORD-CANCEL-PRE tự động thực thi 100% không cần người duyệt
+        is_auto_cancel = (quote.policy_clause_id == "AMZ-ORD-CANCEL-PRE")
 
         action_request = ActionRequest(
             request_id=f"req_{uuid.uuid4().hex[:16]}",
@@ -134,9 +138,9 @@ class ActionService:
             policy_clause_id=quote.policy_clause_id,
             policy_version=quote.policy_version,
             quote_id=quote.quote_id,
-            status="pending_approval",
+            status="approved" if is_auto_cancel else "pending_approval",
             version=1,
-            is_active=True,
+            is_active=not is_auto_cancel,
             approval_expires_at_utc=approval_expires,
             created_at_utc=now,
             updated_at_utc=now,
@@ -144,6 +148,36 @@ class ActionService:
 
         quote.status = "confirmed"
         session.add(action_request)
+
+        if is_auto_cancel:
+            # 1. Cập nhật trạng thái đơn hàng thành canceled
+            db_order = await session.get(Order, quote.order_id)
+            if db_order:
+                db_order.order_status = "canceled"
+
+            # 2. Hoàn tiền qua cổng thanh toán
+            gw = get_payment_gateway()
+            gw_result = await gw.process_refund(
+                order_id=quote.order_id,
+                amount_centavos=quote.amount_centavos,
+                reason=quote.reason,
+            )
+
+            # 3. Ghi nhận bản ghi thực thi
+            execution = SimulatedExecution(
+                execution_id=f"exec_{uuid.uuid4().hex[:16]}",
+                request_id=action_request.request_id,
+                idempotency_key=f"idemp_auto_{uuid.uuid4().hex[:16]}",
+                lease_owner=None,
+                lease_expires_at_utc=None,
+                retry_count=0,
+                result_status="simulated_succeeded" if gw_result.success else "failed_final",
+                amount_centavos=action_request.amount_centavos,
+                error_message=gw_result.error_message,
+                executed_at_utc=now,
+            )
+            session.add(execution)
+
         # Ghi nhận AuditEvent (M1-19)
         audit = AuditEvent(
             event_id=f"evt_{uuid.uuid4().hex[:16]}",
@@ -159,6 +193,7 @@ class ActionService:
                     "status": action_request.status,
                     "order_id": action_request.order_id,
                     "amount_centavos": action_request.amount_centavos,
+                    "auto_executed": is_auto_cancel,
                 }
             ),
             created_at_utc=now,
@@ -187,7 +222,7 @@ class ActionService:
 
         order_out = await self.orders.get_order(session, principal, quote.order_id)
 
-        # M1-14: Kiểm tra trần tài chính và khóa dòng Order
+        # Kiểm tra trần tài chính và khóa dòng Order
         await self._verify_financial_ceiling(
             session, quote.order_id, quote.amount_centavos
         )
@@ -205,7 +240,7 @@ class ActionService:
 
         now = utc_now()
         approval_expires = now + timedelta(hours=24)
-        release_id = order_out.dataset_release_id or "m1-tests-v1"
+        release_id = order_out.dataset_release_id or "release_fixtures_v1"
 
         action_request = ActionRequest(
             request_id=f"req_{uuid.uuid4().hex[:16]}",
@@ -501,7 +536,7 @@ class ActionService:
             await session.flush()
             raise HTTPException(409, "Quyết định duyệt đã quá hạn hiệu lực.")
 
-        # 3. Đọc đơn và kiểm tra trần tài chính trước thực thi (M1-12)
+        # 3. Đọc đơn và kiểm tra trần tài chính trước thực thi
         order_stmt = (
             select(Order)
             .where(Order.order_id == action_request.order_id)
@@ -585,11 +620,19 @@ class ActionService:
             execution.result_status = "in_progress"
             await session.flush()
 
-        # 5. Cập nhật nghiệp vụ thành công
+        # 5. Gọi PaymentGateway để thực hiện hoàn tiền tài chính thực tế
+        gw = get_payment_gateway()
+        gw_result = await gw.process_refund(
+            order_id=order.order_id,
+            amount_centavos=action_request.amount_centavos,
+            reason=action_request.reason,
+        )
+
         if action_request.action_type == "cancel":
             order.order_status = "canceled"
 
-        execution.result_status = "simulated_succeeded"
+        execution.result_status = "simulated_succeeded" if gw_result.success else "failed_final"
+        execution.error_message = gw_result.error_message
         execution.lease_owner = None
         execution.lease_expires_at_utc = None
         action_request.is_active = False
@@ -605,7 +648,7 @@ class ActionService:
             target_type="order",
             target_id=order.order_id,
             before_state_json=f'{{"status": "{action_request.status}"}}',
-            after_state_json=f'{{"order_status": "{order.order_status}", "amount": {action_request.amount_centavos}}}',
+            after_state_json=f'{{"order_status": "{order.order_status}", "amount": {action_request.amount_centavos}, "payment_status": "{gw_result.status}"}}',
             created_at_utc=now,
         )
         session.add(audit)
@@ -617,8 +660,12 @@ class ActionService:
             scope="executions",
             idempotency_key=payload.idempotency_key,
             request_payload_hash=payload_hash,
-            response_status_code=200,
-            response_body_json=json.dumps({"execution_id": execution.execution_id}),
+            response_status_code=200 if gw_result.success else 500,
+            response_body_json=json.dumps({
+                "execution_id": execution.execution_id,
+                "refund_id": gw_result.refund_id,
+                "status": gw_result.status,
+            }),
             created_at_utc=now,
         )
         session.add(idemp)

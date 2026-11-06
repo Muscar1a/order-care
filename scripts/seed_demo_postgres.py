@@ -2,6 +2,7 @@
 
 import asyncio
 import csv
+import hashlib
 import json
 import logging
 import sys
@@ -11,11 +12,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+if sys.stdout and hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+if sys.stderr and hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8")
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from order_care.auth.service import password_hasher
 
 from order_care.db.models import (
     ActionQuote,
@@ -59,7 +67,7 @@ async def seed_dataset_release(session: AsyncSession) -> None:
 
 
 async def seed_principals(session: AsyncSession) -> int:
-    """Nạp tài khoản demo từ data/demo/accounts.json."""
+    """Nạp tài khoản demo từ data/demo/accounts.json và băm chuẩn transit digest cho Web Crypto."""
     accounts_file = DEMO_DIR / "accounts.json"
     if not accounts_file.exists():
         logger.warning("Không tìm thấy %s", accounts_file)
@@ -68,6 +76,11 @@ async def seed_principals(session: AsyncSession) -> int:
     data = json.loads(accounts_file.read_text(encoding="utf-8"))
     count = 0
     now = utc_now()
+    default_pwd = data.get("default_demo_password", "DemoPassword@2026!")
+    transit_digest = hashlib.sha256(
+        f"order_care_auth_v1:{default_pwd}".encode("utf-8")
+    ).hexdigest()
+    digest_hash = password_hasher.hash(transit_digest)
 
     for acc in data.get("accounts", []):
         stmt = select(Principal).where(Principal.principal_id == acc["principal_id"])
@@ -76,7 +89,7 @@ async def seed_principals(session: AsyncSession) -> int:
             p = Principal(
                 principal_id=acc["principal_id"],
                 username=acc["username"],
-                password_hash=acc["password_hash"],
+                password_hash=digest_hash,
                 role=acc["role"],
                 full_name=acc.get("full_name", acc["username"]),
                 customer_id_mapping=acc.get("customer_id_mapping"),
@@ -84,6 +97,8 @@ async def seed_principals(session: AsyncSession) -> int:
             )
             session.add(p)
             count += 1
+        else:
+            existing.password_hash = digest_hash
 
     await session.flush()
     logger.info("Đã nạp %d tài khoản Principal.", count)
@@ -156,10 +171,13 @@ async def seed_orders(session: AsyncSession) -> tuple[int, int, int]:
                     order_delivered_carrier_date=row.get("order_delivered_carrier_date") or None,
                     order_delivered_customer_date=row.get("order_delivered_customer_date") or None,
                     order_estimated_delivery_date=row["order_estimated_delivery_date"],
-                    source_type="fixture",
+                    source_type="raw",
                 )
                 session.add(o)
                 order_count += 1
+            else:
+                if existing.source_type != "raw":
+                    existing.source_type = "raw"
 
     await session.flush()
 
@@ -175,19 +193,30 @@ async def seed_orders(session: AsyncSession) -> tuple[int, int, int]:
                     OrderItem.order_item_id == item_id,
                 )
                 existing = (await session.execute(stmt)).scalar_one_or_none()
+                price_centavos = (
+                    int(row["price_centavos"])
+                    if "price_centavos" in row and row["price_centavos"] != ""
+                    else int(round(float(row.get("price", 0.0)) * 100))
+                )
+                freight_centavos = (
+                    int(row["freight_value_centavos"])
+                    if "freight_value_centavos" in row and row["freight_value_centavos"] != ""
+                    else int(round(float(row.get("freight_value", 0.0)) * 100))
+                )
                 if existing is None:
-                    price_f = float(row.get("price", 0.0))
-                    freight_f = float(row.get("freight_value", 0.0))
                     it = OrderItem(
                         order_item_id=item_id,
                         order_id=oid,
                         product_id=row["product_id"],
                         seller_id=row["seller_id"],
-                        price_centavos=int(round(price_f * 100)),
-                        freight_value_centavos=int(round(freight_f * 100)),
+                        price_centavos=price_centavos,
+                        freight_value_centavos=freight_centavos,
                     )
                     session.add(it)
                     item_count += 1
+                else:
+                    existing.price_centavos = price_centavos
+                    existing.freight_value_centavos = freight_centavos
         await session.flush()
 
     # 3. Payments
@@ -197,22 +226,28 @@ async def seed_orders(session: AsyncSession) -> tuple[int, int, int]:
             for row in reader:
                 seq = int(row["payment_sequential"])
                 oid = row["order_id"]
-                val_f = float(row.get("payment_value", 0.0))
                 stmt = select(PaymentComponent).where(
                     PaymentComponent.order_id == oid,
                     PaymentComponent.payment_sequential == seq,
                 )
                 existing = (await session.execute(stmt)).scalar_one_or_none()
+                val_centavos = (
+                    int(row["payment_value_centavos"])
+                    if "payment_value_centavos" in row and row["payment_value_centavos"] != ""
+                    else int(round(float(row.get("payment_value", 0.0)) * 100))
+                )
                 if existing is None:
                     p = PaymentComponent(
                         order_id=oid,
                         payment_sequential=seq,
                         payment_type=row["payment_type"],
                         payment_installments=int(row.get("payment_installments", 1)),
-                        payment_value_centavos=int(round(val_f * 100)),
+                        payment_value_centavos=val_centavos,
                     )
                     session.add(p)
                     payment_count += 1
+                else:
+                    existing.payment_value_centavos = val_centavos
         await session.flush()
 
     logger.info("Đã nạp %d Orders, %d Items, %d Payments.", order_count, item_count, payment_count)
@@ -365,8 +400,8 @@ async def seed_support_cases(session: AsyncSession) -> int:
     return count
 
 
-async def main():
-    logger.info("=== Bắt đầu nạp dữ liệu Demo vào PostgreSQL ===")
+async def main(include_demo_requests: bool = False):
+    logger.info("=== Bắt đầu nạp dữ liệu vào PostgreSQL ===")
     async with transaction_scope() as session:
         # 1. Dataset Release
         await seed_dataset_release(session)
@@ -386,14 +421,25 @@ async def main():
             clauses_count = await load_corpus_into_db(session, corpus_path)
             logger.info("Đã nạp %d điều khoản chính sách PolicyClauses.", clauses_count)
 
-        # 6. Action Requests (Cho màn hình Approver)
-        await seed_action_requests(session)
+        # 6. Action Requests & Support Cases (Chỉ nạp khi bật cờ --include-demo-requests)
+        if include_demo_requests:
+            await seed_action_requests(session)
+            await seed_support_cases(session)
+        else:
+            logger.info("Bỏ qua nạp demo Action Requests và Support Cases theo cấu hình.")
 
-        # 7. Support Cases (Cho màn hình Support Agent)
-        await seed_support_cases(session)
-
-    logger.info("=== Hoàn tất nạp dữ liệu Demo vào PostgreSQL thành công! ===")
+    logger.info("=== Hoàn tất nạp dữ liệu vào PostgreSQL thành công! ===")
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Nạp dữ liệu vào cơ sở dữ liệu PostgreSQL")
+    parser.add_argument(
+        "--include-demo-requests",
+        action="store_true",
+        default=False,
+        help="Nạp các yêu cầu duyệt và ca khiếu nại demo mẫu (mặc định: False)",
+    )
+    args = parser.parse_args()
+    asyncio.run(main(include_demo_requests=args.include_demo_requests))

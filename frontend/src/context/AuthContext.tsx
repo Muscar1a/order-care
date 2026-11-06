@@ -1,14 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { Principal, Role } from '../types';
 import { authApi } from '../api';
+import { hashPasswordForTransit } from '../utils/crypto';
 
 interface AuthContextType {
   user: Principal | null;
   role: Role | null;
   isLoading: boolean;
   error: string | null;
-  login: (username: string, password: string) => Promise<void>;
-  demoLogin: (username: string, password?: string) => Promise<void>;
+  login: (emailOrUsername: string, rawPassword: string) => Promise<void>;
+  register: (email: string, rawPassword: string, fullName: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -37,11 +38,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshUser();
   }, [refreshUser]);
 
-  const login = async (username: string, password: string) => {
+  const login = async (emailOrUsername: string, rawPassword: string) => {
     try {
       setIsLoading(true);
       setError(null);
-      const res = await authApi.login(username, password);
+      const digest = await hashPasswordForTransit(rawPassword);
+      const res = await authApi.login(emailOrUsername, digest);
       setUser(res);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Đăng nhập thất bại.';
@@ -52,8 +54,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const demoLogin = async (username: string, password = 'DemoPassword@2026!') => {
-    await login(username, password);
+  const register = async (email: string, rawPassword: string, fullName: string) => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const digest = await hashPasswordForTransit(rawPassword);
+      const res = await authApi.register(email, digest, fullName);
+      setUser(res);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Đăng ký thất bại.';
+      setError(msg);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const logout = async () => {
@@ -76,7 +90,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         error,
         login,
-        demoLogin,
+        register,
         logout,
         refreshUser,
       }}

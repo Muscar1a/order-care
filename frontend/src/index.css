@@ -4,4 +4,10 @@
   body {
     @apply bg-slate-50 text-slate-900 font-sans antialiased min-h-screen selection:bg-blue-100;
   }
+
+  /* Tắt biểu tượng xem mật khẩu mặc định của trình duyệt (Edge / IE) để tránh trùng lặp 2 con mắt */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
 }

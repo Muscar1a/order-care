@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
 from sqlalchemy import select
@@ -10,7 +10,8 @@ from order_care.auth.guard import (
     PermissionDeniedError,
     ResourceNotFoundError,
 )
-from order_care.core.time_context import parse_datetime_flexible, to_sao_paulo
+from order_care.catalog.service import catalog_service
+from order_care.core.time_context import now_utc, parse_datetime_flexible, to_sao_paulo, to_utc
 from order_care.db.models import DatasetRelease, Order, Principal, Scenario
 from order_care.orders.schemas import (
     ItemOutput,
@@ -122,6 +123,9 @@ def present_order(
 
         business_time = to_sao_paulo(parsed)
         scenario_id = scenario.scenario_id
+    else:
+        # Trong chế độ vận hành thực tế, dùng thời gian UTC hiện tại
+        business_time = now_utc()
 
     money = summarize_money(order.items, order.payments)
     issues = list(money.issues)
@@ -131,7 +135,7 @@ def present_order(
     source_type: Literal["raw", "synthetic", "unknown"]
     if order.source_type == "raw":
         source_type = "raw"
-    elif order.source_type == "synthetic":
+    elif order.source_type in {"synthetic", "live"}:
         source_type = "synthetic"
     else:
         source_type = "unknown"
@@ -159,7 +163,8 @@ def present_order(
             actual_times.append(value)
 
         if (
-            business_time is not None
+            is_scenario
+            and business_time is not None
             and value is not None
             and field != "order_estimated_delivery_date"
             and value > business_time
@@ -208,10 +213,46 @@ def present_order(
         issues=issues,
         money=money,
         items=[
-            ItemOutput.model_validate(item)
+            ItemOutput(
+                order_item_id=item.order_item_id,
+                product_id=item.product_id,
+                product_name=(
+                    catalog_service.get_product(item.product_id).name_vi
+                    if catalog_service.get_product(item.product_id)
+                    else f"Sản phẩm {item.product_id[:8]}"
+                ),
+                product_name_vi=(
+                    catalog_service.get_product(item.product_id).name_vi
+                    if catalog_service.get_product(item.product_id)
+                    else None
+                ),
+                product_name_en=(
+                    catalog_service.get_product(item.product_id).name_en
+                    if catalog_service.get_product(item.product_id)
+                    else None
+                ),
+                category=(
+                    catalog_service.get_product(item.product_id).category
+                    if catalog_service.get_product(item.product_id)
+                    else None
+                ),
+                category_name_vi=(
+                    catalog_service.get_product(item.product_id).category_name_vi
+                    if catalog_service.get_product(item.product_id)
+                    else None
+                ),
+                category_name_en=(
+                    catalog_service.get_product(item.product_id).category_name_en
+                    if catalog_service.get_product(item.product_id)
+                    else None
+                ),
+                seller_id=item.seller_id,
+                price_centavos=item.price_centavos,
+                freight_value_centavos=item.freight_value_centavos,
+            )
             for item in sorted(
                 order.items,
-                key=lambda item: item.order_item_id,
+                key=lambda it: it.order_item_id,
             )
         ],
         payments=[
@@ -227,8 +268,9 @@ def present_order(
 class OrderService:
     @staticmethod
     def query(principal: Principal):
-        # These endpoints expose only the signed-in customer's own orders.
-        if principal.role != "customer" or not principal.customer_id_mapping:
+        # Trả về các đơn hàng thuộc quyền của người dùng đăng nhập
+        customer_id = principal.customer_id_mapping or principal.principal_id
+        if principal.role != "customer" or not customer_id:
             raise PermissionDeniedError(
                 "Tài khoản chưa có quyền tra cứu đơn của khách."
             )
@@ -243,7 +285,7 @@ class OrderService:
                 DatasetRelease,
                 Order.dataset_release_id == DatasetRelease.release_id,
             )
-            .where(Order.customer_id == principal.customer_id_mapping)
+            .where(Order.customer_id == customer_id)
             .options(
                 selectinload(Order.items),
                 selectinload(Order.payments),
@@ -270,7 +312,7 @@ class OrderService:
             statement = statement.where(Order.order_id > after)
 
         rows = (
-            await session.execute(statement.order_by(Order.order_id).limit(limit + 1))
+            await session.execute(statement.order_by(Order.order_id.desc()).limit(limit + 1))
         ).all()
 
         return OrderPage(
@@ -294,3 +336,46 @@ class OrderService:
             raise ResourceNotFoundError("Không tìm thấy đơn hàng.")
 
         return present_order(*row)
+
+    async def transition_order_status(
+        self,
+        session: AsyncSession,
+        order_id: str,
+        new_status: str,
+    ) -> Order:
+        """Cập nhật trạng thái vòng đời đơn hàng phục vụ vận hành và thử nghiệm."""
+        order = await session.get(Order, order_id)
+        if not order:
+            raise ResourceNotFoundError(f"Không tìm thấy đơn hàng {order_id}")
+
+        now = now_utc()
+        now_str = now.strftime("%Y-%m-%d %H:%M:%S")
+
+        if new_status == "approved":
+            order.order_status = "approved"
+            order.order_approved_at = now_str
+        elif new_status == "shipped":
+            order.order_status = "shipped"
+            if not order.order_approved_at:
+                order.order_approved_at = now_str
+            approved_dt = parse_datetime_flexible(order.order_approved_at)
+            if approved_dt and to_utc(approved_dt) > now:
+                order.order_approved_at = now_str
+            order.order_delivered_carrier_date = now_str
+        elif new_status == "delivered":
+            order.order_status = "delivered"
+            if not order.order_approved_at:
+                order.order_approved_at = now_str
+            if not order.order_delivered_carrier_date:
+                order.order_delivered_carrier_date = now_str
+            carrier_dt = parse_datetime_flexible(order.order_delivered_carrier_date)
+            if carrier_dt and to_utc(carrier_dt) > now:
+                order.order_delivered_carrier_date = now_str
+            order.order_delivered_customer_date = now_str
+        elif new_status == "canceled":
+            order.order_status = "canceled"
+        else:
+            order.order_status = new_status
+
+        await session.flush()
+        return order

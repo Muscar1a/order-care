@@ -204,3 +204,60 @@ def test_greeting_and_identity_queries_are_general_intent():
         assert result.primary_intent == UserIntent.GENERAL
         assert not result.requires_clarification
         assert result.clarification_prompt is None
+
+
+def test_broad_policy_inquiry_requires_clarification():
+    """Kiểm tra câu hỏi chính sách chung chung, không cụ thể chủ đề thì yêu cầu làm rõ."""
+    classifier = IntentClassifier()
+
+    broad_queries = [
+        "Cho tôi biết về các chính sách",
+        "Chính sách của shop là gì",
+        "Có những chính sách nào",
+        "Tôi muốn biết về các chính sách của sàn",
+        "What are your policies",
+    ]
+
+    for q in broad_queries:
+        result = classifier.analyze(q, current_order_id=None)
+        assert result.primary_intent == UserIntent.POLICY_INQUIRY
+        assert result.requires_clarification
+        assert result.clarification_prompt is not None
+        assert "chính sách" in result.clarification_prompt.lower() or "policies" in result.clarification_prompt.lower()
+
+
+def test_specific_policy_inquiry_does_not_require_clarification():
+    """Kiểm tra câu hỏi chính sách về chủ đề cụ thể (hủy, hoàn, giao trễ, hỏng) thì không bị chặn làm rõ."""
+    classifier = IntentClassifier()
+
+    specific_queries = [
+        "Tôi muốn biết về chính sách hủy đơn hàng",
+        "Quy định hoàn tiền của shop như thế nào?",
+        "Chính sách bồi thường khi giao trễ là gì?",
+        "Điều khoản AMZ-RET-STD-30D quy định gì?",
+    ]
+
+    for q in specific_queries:
+        result = classifier.analyze(q, current_order_id=None)
+        assert result.primary_intent == UserIntent.POLICY_INQUIRY
+        assert not result.requires_clarification
+        assert result.clarification_prompt is None
+
+
+def test_delivery_timeline_queries_are_lookup():
+    """Kiểm tra câu hỏi tiến độ/thời gian giao hàng là LOOKUP, không bị nhầm thành hỏi chính sách."""
+    classifier = IntentClassifier()
+
+    queries = [
+        "Bao lâu nữa thì đơn hàng mới giao tới nơi",
+        "Khi nào giao hàng?",
+        "Bao lâu thì nhận được hàng?",
+        "Bao giờ tới nơi?",
+        "Đơn hàng của tôi đang ở đâu?",
+    ]
+
+    for q in queries:
+        result = classifier.analyze(q, current_order_id="ord_shop_123")
+        assert result.primary_intent == UserIntent.LOOKUP
+        assert not result.requires_clarification
+        assert result.clarification_prompt is None

@@ -25,6 +25,7 @@ import type { Order, Conversation, Message, PolicyClause, ActionQuote, TurnExecu
 import { StatusBadge } from '../common/StatusBadge';
 import { CurrencyDisplay } from '../common/CurrencyDisplay';
 import { OrderDetailCard } from './OrderDetailCard';
+import { OrderItemsChatCard } from './OrderItemsChatCard';
 import { PolicyClauseDrawer } from './PolicyClauseDrawer';
 import { ActionQuoteCard } from './ActionQuoteCard';
 import { CustomerCasesDrawer } from './CustomerCasesDrawer';
@@ -143,9 +144,19 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         idempotencyKey
       );
 
+      // Check if get_order was called with a successful order result
+      let orderAttachment: Order | undefined;
+      for (const call of res.tool_calls_made || []) {
+        if (call.tool === 'get_order' && call.result?.status === 'success' && call.result?.order) {
+          orderAttachment = call.result.order as unknown as Order;
+          break;
+        }
+      }
+
       const asstMsg: Message = {
         ...res.assistant_message,
         thought: res.thought,
+        orderAttachment,
       };
 
       setMessages((prev) => [
@@ -248,6 +259,100 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   });
 
   const selectedOrder = orders.find((o) => o.order_id === selectedOrderId);
+
+  const resolveOrderForMessage = (msg: Message): Order | undefined => {
+    if (msg.orderAttachment) return msg.orderAttachment;
+    if (msg.sender_role !== 'assistant') return undefined;
+
+    // Check if message content explicitly refers to an order ID in user's orders
+    for (const ord of orders) {
+      if (ord.items && ord.items.length > 0 && msg.content.includes(ord.order_id)) {
+        const isDiscussingOrder = /Danh sách mặt hàng|mặt hàng|sản phẩm|chi tiết về đơn hàng|thông tin về đơn hàng|order details|order items/i.test(
+          msg.content
+        );
+        if (isDiscussingOrder) {
+          return ord;
+        }
+      }
+    }
+    return undefined;
+  };
+
+  const splitMessageContentForCard = (
+    content: string,
+    hasOrder: boolean
+  ): { before: string; after: string; hasReplaced: boolean } => {
+    if (!hasOrder) {
+      return { before: content, after: '', hasReplaced: false };
+    }
+
+    const itemsPattern = /(?:\n[-*•]\s*(?:Các mặt hàng trong đơn|Danh sách mặt hàng|Danh sách sản phẩm|Mặt hàng trong đơn|Chi tiết mặt hàng|Order items|Items in order)[\s\S]*?)(?=\n[-*•]\s*(?:Ghi chú|Lưu ý|Chính sách|Gợi ý|Note)|(?:\n\n[^\n*-•])|$)/i;
+    const match = content.match(itemsPattern);
+
+    if (match && match.index !== undefined) {
+      const before = content.substring(0, match.index).trim();
+      let after = content.substring(match.index + match[0].length).trim();
+
+      // Clean up repetitive suggestions mentioning "thẻ sản phẩm (Product UI Card)"
+      after = after
+        .replace(/[-*•]\s*Bạn có muốn xem chi tiết từng mặt hàng ở thẻ sản phẩm[\s\S]*?(?=\n[-*•]|$)/gi, '')
+        .trim();
+
+      return { before, after, hasReplaced: true };
+    }
+
+    return { before: content, after: '', hasReplaced: false };
+  };
+
+  const markdownComponents = {
+    p: ({ children }: any) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
+    strong: ({ children }: any) => <strong className="font-semibold text-slate-900">{children}</strong>,
+    em: ({ children }: any) => <em className="italic">{children}</em>,
+    code: ({ node, className, children, ...props }: any) => {
+      const text = String(children).replace(/\n$/, '');
+      if (/^(AMZ-[A-Z0-9-]+|POL-[A-Z0-9-]+|(POL|REF|CANC|NOTIF|ACC|STAT|DEL|DISP|APP)-\d+)$/i.test(text.trim())) {
+        return (
+          <button
+            type="button"
+            onClick={() => handleOpenClause(text.trim())}
+            className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-blue-100 hover:bg-blue-200 text-blue-800 font-mono text-xs font-semibold underline transition-colors cursor-pointer"
+            title={t('Bấm để xem chi tiết điều khoản', 'Click to view clause details')}
+          >
+            {text}
+          </button>
+        );
+      }
+      return (
+        <code className="px-1.5 py-0.5 rounded-md bg-slate-200/90 text-slate-800 font-mono text-xs" {...props}>
+          {children}
+        </code>
+      );
+    },
+    a: ({ href, children, ...props }: any) => {
+      const match = href?.match(/\/policies\/([^/]+)\/clauses\/([^/]+)/);
+      if (match) {
+        const [, version, clauseId] = match;
+        return (
+          <button
+            type="button"
+            onClick={() => handleOpenClause(clauseId, version)}
+            className="inline-flex items-center text-blue-600 hover:text-blue-800 underline font-semibold cursor-pointer"
+            title={t('Bấm để xem chi tiết điều khoản', 'Click to view clause details')}
+          >
+            {children}
+          </button>
+        );
+      }
+      return (
+        <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline" {...props}>
+          {children}
+        </a>
+      );
+    },
+    ul: ({ children }: any) => <ul className="list-disc pl-5 mb-2 space-y-1">{children}</ul>,
+    ol: ({ children }: any) => <ol className="list-decimal pl-5 mb-2 space-y-1">{children}</ol>,
+    li: ({ children }: any) => <li className="leading-relaxed">{children}</li>,
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -552,6 +657,9 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             ) : (
               messages.map((msg, index) => {
                 const isUser = msg.sender_role === 'customer';
+                const resolvedOrder = !isUser ? resolveOrderForMessage(msg) : undefined;
+                const hasOrderCard = Boolean(resolvedOrder && resolvedOrder.items && resolvedOrder.items.length > 0);
+                const { before, after, hasReplaced } = splitMessageContentForCard(msg.content, hasOrderCard);
 
                 return (
                   <div
@@ -559,7 +667,9 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                     className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[85%] sm:max-w-[80%] rounded-2xl p-4 text-sm leading-relaxed ${
+                      className={`${
+                        hasOrderCard ? 'max-w-[95%] sm:max-w-[88%]' : 'max-w-[85%] sm:max-w-[80%]'
+                      } rounded-2xl p-4 text-sm leading-relaxed ${
                         isUser
                           ? 'bg-blue-600 text-white rounded-br-xs shadow-xs'
                           : 'bg-slate-100 text-slate-900 rounded-bl-xs border border-slate-200/80 shadow-2xs'
@@ -570,60 +680,33 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
                         <div className="whitespace-pre-wrap">{msg.content}</div>
                       ) : (
                         <div className="text-slate-900 leading-relaxed font-sans space-y-2">
-                          <ReactMarkdown
-                            remarkPlugins={[remarkGfm]}
-                            components={{
-                              p: ({ children }) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
-                              strong: ({ children }) => <strong className="font-semibold text-slate-900">{children}</strong>,
-                              em: ({ children }) => <em className="italic">{children}</em>,
-                              code: ({ node, className, children, ...props }: any) => {
-                                const text = String(children).replace(/\n$/, '');
-                                if (/^(AMZ-[A-Z0-9-]+|POL-[A-Z0-9-]+|(POL|REF|CANC|NOTIF|ACC|STAT|DEL|DISP|APP)-\d+)$/i.test(text.trim())) {
-                                  return (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleOpenClause(text.trim())}
-                                      className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-blue-100 hover:bg-blue-200 text-blue-800 font-mono text-xs font-semibold underline transition-colors cursor-pointer"
-                                      title={t('Bấm để xem chi tiết điều khoản', 'Click to view clause details')}
-                                    >
-                                      {text}
-                                    </button>
-                                  );
-                                }
-                                return (
-                                  <code className="px-1.5 py-0.5 rounded-md bg-slate-200/90 text-slate-800 font-mono text-xs" {...props}>
-                                    {children}
-                                  </code>
-                                );
-                              },
-                              a: ({ href, children, ...props }: any) => {
-                                const match = href?.match(/\/policies\/([^/]+)\/clauses\/([^/]+)/);
-                                if (match) {
-                                  const [, version, clauseId] = match;
-                                  return (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleOpenClause(clauseId, version)}
-                                      className="inline-flex items-center text-blue-600 hover:text-blue-800 underline font-semibold cursor-pointer"
-                                      title={t('Bấm để xem chi tiết điều khoản', 'Click to view clause details')}
-                                    >
-                                      {children}
-                                    </button>
-                                  );
-                                }
-                                return (
-                                  <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline" {...props}>
-                                    {children}
-                                  </a>
-                                );
-                              },
-                              ul: ({ children }) => <ul className="list-disc pl-5 mb-2 space-y-1">{children}</ul>,
-                              ol: ({ children }) => <ol className="list-decimal pl-5 mb-2 space-y-1">{children}</ol>,
-                              li: ({ children }) => <li className="leading-relaxed">{children}</li>,
-                            }}
-                          >
-                            {msg.content}
-                          </ReactMarkdown>
+                          {before && (
+                            <ReactMarkdown
+                              remarkPlugins={[remarkGfm]}
+                              components={markdownComponents}
+                            >
+                              {before}
+                            </ReactMarkdown>
+                          )}
+
+                          {/* Thẻ sản phẩm UI tùy biến (Order Items Chat Card) thay thế các gạch đầu dòng */}
+                          {hasOrderCard && resolvedOrder && (
+                            <div className={hasReplaced ? 'my-2.5' : 'mt-3'}>
+                              <OrderItemsChatCard
+                                order={resolvedOrder}
+                                onSelectOrder={(oid) => setSelectedOrderId(oid)}
+                              />
+                            </div>
+                          )}
+
+                          {after && (
+                            <ReactMarkdown
+                              remarkPlugins={[remarkGfm]}
+                              components={markdownComponents}
+                            >
+                              {after}
+                            </ReactMarkdown>
+                          )}
                         </div>
                       )}
 

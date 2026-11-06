@@ -9,6 +9,12 @@ class ItemOutput(BaseModel):
 
     order_item_id: int
     product_id: str
+    product_name: str | None = None
+    product_name_vi: str | None = None
+    product_name_en: str | None = None
+    category: str | None = None
+    category_name_vi: str | None = None
+    category_name_en: str | None = None
     seller_id: str
     price_centavos: int
     freight_value_centavos: int

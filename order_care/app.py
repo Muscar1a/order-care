@@ -4,9 +4,10 @@ import secrets
 import time
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi import Path as RoutePath
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
@@ -29,7 +30,12 @@ from order_care.auth.guard import (
     PermissionDeniedError,
     ResourceNotFoundError,
 )
-from order_care.auth.service import AuthService
+from order_care.auth.service import (
+    AuthService,
+    InvalidEmailError,
+    UserAlreadyExistsError,
+    WeakPasswordError,
+)
 from order_care.catalog import (
     CheckoutInput,
     CheckoutOutput,
@@ -79,10 +85,31 @@ app.add_middleware(
         "http://127.0.0.1:3000",
     ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-CSRF-Token", "X-Trace-Id", "Authorization"],
     expose_headers=["X-Trace-Id", "X-CSRF-Token"],
 )
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: https:; "
+        "connect-src 'self' http://localhost:* http://127.0.0.1:* ws:;"
+    )
+    if request.url.scheme == "https":
+        response.headers["Strict-Transport-Security"] = (
+            "max-age=31536000; includeSubDomains"
+        )
+    return response
+
 
 auth = AuthService()
 conversations = ConversationService()
@@ -168,9 +195,17 @@ async def get_system_status(simulate_down: bool = False):
     return {"status": "ok"}
 
 
+class RegisterInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(min_length=3, max_length=128)
+    password: str = Field(min_length=1, max_length=128)
+    full_name: str = Field(min_length=2, max_length=128)
+
+
 class LoginInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    username: str = Field(min_length=1, max_length=64)
+    email: str | None = Field(default=None, min_length=1, max_length=128)
+    username: str | None = Field(default=None, min_length=1, max_length=128)
     password: str = Field(min_length=1, max_length=128)
 
 
@@ -183,101 +218,97 @@ class AuthMeOutput(BaseModel):
     csrf_token: str
 
 
-DEMO_PASSWORD_DEFAULT = "DemoPassword@2026!"
-
-DEMO_ACCOUNTS_PRESETS = [
-    {
-        "principal_id": "princ_cust_01",
-        "username": "customer_1",
-        "role": "customer",
-        "full_name": "Ana Silva (Customer)",
-        "customer_id_mapping": "cust_olist_1",
-        "description": "Tra cứu đơn hàng, tương tác trợ lý AI, yêu cầu hủy đơn và hoàn tiền.",
-    },
-    {
-        "principal_id": "princ_cust_02",
-        "username": "customer_2",
-        "role": "customer",
-        "full_name": "Carlos Souza (Customer)",
-        "customer_id_mapping": "cust_olist_2",
-        "description": "Đơn hàng đang xử lý (processing), đủ điều kiện hủy đơn.",
-    },
-    {
-        "principal_id": "princ_agent_01",
-        "username": "agent_1",
-        "role": "support_agent",
-        "full_name": "Thiago Santos (Support Agent)",
-        "customer_id_mapping": None,
-        "description": "Xem danh sách hồ sơ khiếu nại, lịch sử trao đổi, ghi chú và tiếp nhận ca.",
-    },
-    {
-        "principal_id": "princ_approver_01",
-        "username": "approver_1",
-        "role": "approver",
-        "full_name": "Patricia Oliveira (Financial Approver)",
-        "customer_id_mapping": None,
-        "description": "Thẩm định yêu cầu tài chính nhạy cảm, đối chiếu bằng chứng với chính sách và duyệt.",
-    },
-]
-
-
-@app.get("/auth/demo-accounts")
-async def list_demo_accounts():
-    """Danh sách tài khoản demo phục vụ đánh giá và trình diễn portfolio — M3-01."""
-    return [
-        {
-            "principal_id": acc["principal_id"],
-            "username": acc["username"],
-            "password": DEMO_PASSWORD_DEFAULT,
-            "role": acc["role"],
-            "full_name": acc["full_name"],
-            "description": acc["description"],
-        }
-        for acc in DEMO_ACCOUNTS_PRESETS
-    ]
-
-
-@app.post("/auth/login", response_model=AuthMeOutput)
-async def login(payload: LoginInput, response: Response):
-    """Đăng nhập và thiết lập phiên HttpOnly cookie kèm mã CSRF — M3-01."""
-    async with transaction_scope() as session:
-        principal = await auth.authenticate(session, payload.username, payload.password)
-        if principal is None:
-            # Tự động nạp tài khoản demo nếu khớp mật khẩu mặc định
-            matched_preset = next(
-                (p for p in DEMO_ACCOUNTS_PRESETS if p["username"] == payload.username),
-                None,
-            )
-            if matched_preset and payload.password == DEMO_PASSWORD_DEFAULT:
-                stmt = select(Principal).where(Principal.username == payload.username)
-                existing = (await session.execute(stmt)).scalar_one_or_none()
-                if existing:
-                    principal = existing
-                else:
-                    principal = Principal(
-                        principal_id=matched_preset["principal_id"],
-                        username=matched_preset["username"],
-                        password_hash=auth.hash_password(payload.password),
-                        role=matched_preset["role"],
-                        full_name=matched_preset["full_name"],
-                        customer_id_mapping=matched_preset["customer_id_mapping"],
-                        created_at_utc=utc_now(),
-                    )
-                    session.add(principal)
-                    await session.flush()
-            else:
-                raise HTTPException(401, "Tên đăng nhập hoặc mật khẩu không chính xác.")
-
-        user_session, raw_token = await auth.create_session(
-            session, principal.principal_id
+@app.post("/auth/register", response_model=AuthMeOutput, status_code=201)
+async def register(payload: RegisterInput, request: Request, response: Response):
+    """Đăng ký tài khoản khách hàng mới chuẩn production — gán customer_id_mapping và băm Argon2."""
+    client_ip = request.client.host if request.client else "unknown"
+    is_locked, remaining = auth.is_locked(client_ip)
+    if is_locked:
+        raise HTTPException(
+            429,
+            f"Quá nhiều thao tác bất thường từ IP này. Vui lòng thử lại sau {remaining} giây.",
+            headers={"Retry-After": str(remaining)},
         )
+
+    async with transaction_scope() as session:
+        try:
+            principal, user_session, raw_token = await auth.register_user(
+                session=session,
+                email=payload.email,
+                password_digest=payload.password,
+                full_name=payload.full_name,
+                role="customer",
+            )
+        except InvalidEmailError as e:
+            raise HTTPException(422, str(e))
+        except WeakPasswordError as e:
+            raise HTTPException(422, str(e))
+        except UserAlreadyExistsError as e:
+            raise HTTPException(409, str(e))
+
+        is_https = request.url.scheme == "https"
         response.set_cookie(
             key="order_care_session",
             value=raw_token,
             httponly=True,
             samesite="lax",
             max_age=86400,
-            secure=False,
+            secure=is_https,
+        )
+        response.headers["X-CSRF-Token"] = user_session.csrf_token
+
+        return AuthMeOutput(
+            principal_id=principal.principal_id,
+            username=principal.username,
+            role=principal.role,
+            full_name=principal.full_name,
+            customer_id_mapping=principal.customer_id_mapping,
+            csrf_token=user_session.csrf_token,
+        )
+
+
+@app.post("/auth/login", response_model=AuthMeOutput)
+async def login(payload: LoginInput, request: Request, response: Response):
+    """Đăng nhập chuẩn xác thực CSDL, chống Brute-Force và thiết lập HttpOnly cookie."""
+    login_id = (payload.email or payload.username or "").strip().lower()
+    if not login_id:
+        raise HTTPException(422, "Vui lòng cung cấp email hoặc tên đăng nhập.")
+
+    client_ip = request.client.host if request.client else "unknown"
+    rate_key = f"{login_id}:{client_ip}"
+
+    is_locked, remaining = auth.is_locked(rate_key)
+    if is_locked:
+        raise HTTPException(
+            429,
+            f"Tài khoản hoặc IP tạm thời bị khóa do thử sai quá 5 lần. Vui lòng thử lại sau {remaining} giây.",
+            headers={"Retry-After": str(remaining)},
+        )
+
+    async with transaction_scope() as session:
+        principal = await auth.authenticate(session, login_id, payload.password)
+        if principal is None:
+            is_locked, remaining = auth.record_failure(rate_key)
+            if is_locked:
+                raise HTTPException(
+                    429,
+                    f"Tài khoản hoặc IP đã bị khóa do thử sai 5 lần. Vui lòng thử lại sau {remaining} giây.",
+                    headers={"Retry-After": str(remaining)},
+                )
+            raise HTTPException(401, "Tên đăng nhập hoặc mật khẩu không chính xác.")
+
+        auth.clear_failures(rate_key)
+        user_session, raw_token = await auth.create_session(
+            session, principal.principal_id
+        )
+        is_https = request.url.scheme == "https"
+        response.set_cookie(
+            key="order_care_session",
+            value=raw_token,
+            httponly=True,
+            samesite="lax",
+            max_age=86400,
+            secure=is_https,
         )
         response.headers["X-CSRF-Token"] = user_session.csrf_token
 
@@ -321,7 +352,6 @@ async def get_current_user_profile(request: Request):
             customer_id_mapping=principal.customer_id_mapping,
             csrf_token=user_session.csrf_token,
         )
-
 
 
 class ConversationInput(BaseModel):
@@ -474,13 +504,35 @@ async def get_order(order_id: str, request: Request):
     return result
 
 
+class OrderTransitionInput(BaseModel):
+    new_status: Literal["approved", "processing", "shipped", "delivered", "canceled"]
+
+
+@app.post("/orders/{order_id}/transition-status", response_model=OrderOutput)
+async def transition_order_status(
+    order_id: str,
+    payload: OrderTransitionInput,
+    request: Request,
+):
+    async with transaction_scope() as session:
+        principal = await current_principal(session, request)
+        await OrderService().transition_order_status(
+            session=session,
+            order_id=order_id,
+            new_status=payload.new_status,
+        )
+        return await OrderService().get_order(session, principal, order_id)
+
+
 @app.get("/products", response_model=ProductCatalogOutput)
 async def list_products(
     category: str | None = Query(default=None),
     search: str | None = Query(default=None),
     sort_by: str | None = Query(default=None),
 ):
-    return catalog_service.get_catalog(category=category, search=search, sort_by=sort_by)
+    return catalog_service.get_catalog(
+        category=category, search=search, sort_by=sort_by
+    )
 
 
 @app.post("/customer/checkout", response_model=CheckoutOutput, status_code=201)
@@ -538,7 +590,9 @@ async def chat_with_agent(
     async with transaction_scope() as session:
         principal = await current_principal(session, request)
         if principal.role != "customer":
-            raise HTTPException(403, "Chỉ khách hàng mới có quyền trò chuyện với tác tử.")
+            raise HTTPException(
+                403, "Chỉ khách hàng mới có quyền trò chuyện với tác tử."
+            )
 
         cust_msg = await conversations.add_message(
             session,
@@ -690,7 +744,8 @@ async def create_support_case(
         )
         return SupportCaseOutput.model_validate(case)
 
-@app.get('/customer/support-cases', response_model=list[SupportCaseOutput])
+
+@app.get("/customer/support-cases", response_model=list[SupportCaseOutput])
 async def list_customer_support_cases(
     request: Request,
     limit: int = Query(default=50, ge=1, le=100),
@@ -701,7 +756,7 @@ async def list_customer_support_cases(
         return [SupportCaseOutput.model_validate(c) for c in cases]
 
 
-@app.get('/customer/action-requests', response_model=list[ActionRequestOutput])
+@app.get("/customer/action-requests", response_model=list[ActionRequestOutput])
 async def list_customer_action_requests(
     request: Request,
     limit: int = Query(default=50, ge=1, le=100),
@@ -909,9 +964,9 @@ async def update_support_case(
     response_model=PolicyClauseOutput,
 )
 async def get_policy_clause_by_id(
-    version: str,
-    clause_id: str,
     request: Request,
+    version: str = RoutePath(..., pattern="^[a-zA-Z0-9_.-]+$"),
+    clause_id: str = RoutePath(..., pattern="^[a-zA-Z0-9_.-]+$"),
     language: str = Query(default="vi", pattern="^(vi|en)$"),
 ):
     """Đọc chính xác nguồn trích điều khoản chính sách — PRD §10.2."""
@@ -929,4 +984,3 @@ async def get_policy_clause_by_id(
                 detail=f"Policy clause '{clause_id}' in version '{version}' not found",
             )
         return clause
-

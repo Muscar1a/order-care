@@ -16,14 +16,19 @@ import type {
 } from '../types';
 
 export const authApi = {
-  async getDemoAccounts(): Promise<DemoAccount[]> {
-    return apiFetch<DemoAccount[]>('/auth/demo-accounts');
+  async register(email: string, passwordDigest: string, fullName: string): Promise<AuthMeOutput> {
+    const res = await apiFetch<AuthMeOutput>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password: passwordDigest, full_name: fullName }),
+    });
+    setCsrfToken(res.csrf_token);
+    return res;
   },
 
-  async login(username: string, password: string): Promise<AuthMeOutput> {
+  async login(emailOrUsername: string, passwordDigest: string): Promise<AuthMeOutput> {
     const res = await apiFetch<AuthMeOutput>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ email: emailOrUsername, password: passwordDigest }),
     });
     setCsrfToken(res.csrf_token);
     return res;
@@ -53,6 +58,13 @@ export const ordersApi = {
 
   async getOrder(orderId: string): Promise<Order> {
     return apiFetch<Order>(`/orders/${orderId}`);
+  },
+
+  async transitionStatus(orderId: string, newStatus: string): Promise<Order> {
+    return apiFetch<Order>(`/orders/${orderId}/transition-status`, {
+      method: 'POST',
+      body: JSON.stringify({ new_status: newStatus }),
+    });
   },
 };
 

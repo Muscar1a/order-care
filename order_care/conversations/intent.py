@@ -59,15 +59,19 @@ class MultiIntentExecutionPlan:
 # Mẫu nhận diện từ khóa cho từng loại ý định
 INTENT_PATTERNS = {
     UserIntent.POLICY_INQUIRY: [
-        r"\b(điều\s+kiện|chính\s+sách|quy\s+định|quy\s+tắc)\b",
-        r"\b(bao\s+lâu|mất\s+bao\s+nhiêu\s+ngày|thời\s+hạn)\b",
+        r"\b(điều\s+kiện|chính\s+sách|quy\s+định|quy\s+tắc|điều\s+khoản)\b",
+        r"\b(thời\s+hạn|hạn\s+chót|deadline)\b",
+        r"\b(bao\s+lâu|mất\s+bao\s+nhiêu\s+ngày)\b.*?\b(hủy|hoàn|trả|bảo\s*hành|khiếu\s*nại|xử\s*lý|duyệt|bồi\s*thường)\b",
         r"\b(có\s+được\s+(hủy|hoàn|đổi)|được\s+phép\s+không)\b",
-        r"\b(policy|rules?|terms?|how\s+long|can\s+i\s+(cancel|refund))\b",
+        r"\b(polic(?:y|ies)|rules?|terms?|how\s+long\s+(to\s+cancel|to\s+refund)|can\s+i\s+(cancel|refund))\b",
     ],
     UserIntent.LOOKUP: [
         r"\b(tra\s+cứu|xem|kiểm\s+tra|liệt\s+kê)\b.*?\b(đơn|mặt\s+hàng|trạng\s+thái|tiền\s+ship)\b",
         r"\b(khi\s+nào\s+giao|giao\s+khi\s+nào|ngày\s+giao|đang\s+ở\s+đâu|đã\s+giao\s+chưa)\b",
-        r"\b(look\s*up|check|view|track|status|when\s+was.*?delivered|when\s+will.*?be\s+delivered)\b",
+        r"\b(bao\s+lâu|mất\s+bao\s+lâu|bao\s+giờ|khi\s+nào|mấy\s+ngày)\b.*?\b(giao|tới|đến|nhận|về|ship)\b",
+        r"\b(giao|tới|đến|nhận|về|ship)\b.*?\b(trong\s+bao\s+lâu|khi\s+nào|bao\s+giờ|tới\s+nơi)\b",
+        r"\b(đơn\s+hàng|đơn|hàng)\b.*?\b(khi\s+nào|bao\s+lâu|bao\s+giờ|ở\s+đâu|tới\s+chưa|đến\s+đâu|tới\s+nơi)\b",
+        r"\b(look\s*up|check|view|track|status|when\s+was.*?delivered|when\s+will.*?be\s+delivered|how\s+long.*?deliver|when.*?arrive)\b",
     ],
     UserIntent.LATE_DELIVERY: [
         r"\b(giao\s+trễ|giao\s+chậm|đơn\s+trễ|chậm\s+hàng|quá\s+hạn\s+giao)\b",
@@ -108,6 +112,18 @@ REASON_PATTERNS = [
 class IntentClassifier:
     """Phân loại và trích xuất các ý định trong câu nói của khách hàng."""
 
+    SPECIFIC_POLICY_TOPIC_PATTERNS = [
+        r"\b(hủy|cancel|cancellation)\b",
+        r"\b(hoàn|trả\s*hàng|đổi\s*trả|refund|return)\b",
+        r"\b(giao\s*trễ|giao\s*chậm|chậm|giao|vận\s*chuyển|phí\s*ship|ship|delivery|shipping|late)\b",
+        r"\b(hỏng|lỗi|vỡ|thiếu|móp|méo|rách|damaged|defective|missing)\b",
+        r"\b(thanh\s*toán|thẻ|credit|voucher|boleto|payment)\b",
+        r"\b(xác\s*nhận|duyệt|approval|confirm)\b",
+        r"\b(khiếu\s*nại|bồi\s*thường|đền|compensation)\b",
+        r"\b(bảo\s*hành|warranty)\b",
+        r"\b([A-Z]{3,4}-[A-Z0-9\-]+)\b",
+    ]
+
     def is_policy_question_about(self, text: str, action_keyword: str) -> bool:
         """Kiểm tra câu hỏi có phải đang hỏi chính sách/điều kiện về hành động thay vì yêu cầu thực thi."""
         pat = (
@@ -116,6 +132,25 @@ class IntentClassifier:
             rf"\b(policy|rules?|terms?|how\s+long|can\s+i)\b.*?\b{action_keyword}\b"
         )
         return bool(re.search(pat, text, re.IGNORECASE))
+
+    def is_broad_policy_inquiry(self, text: str) -> bool:
+        """Kiểm tra câu hỏi chính sách có mang tính tổng quát/chung chung, thiếu chủ đề cụ thể không."""
+        text_lower = text.lower()
+        has_explicit_policy_kw = bool(
+            re.search(
+                r"\b(chính\s*sách|quy\s*định|quy\s*tắc|điều\s*khoản|policy|policies|terms|rules)\b",
+                text_lower,
+                re.IGNORECASE,
+            )
+        )
+        if not has_explicit_policy_kw:
+            return False
+
+        has_specific_topic = any(
+            re.search(pat, text_lower, re.IGNORECASE)
+            for pat in self.SPECIFIC_POLICY_TOPIC_PATTERNS
+        )
+        return not has_specific_topic
 
     def classify_intents(self, text: str) -> list[UserIntent]:
         """Xác định danh sách các ý định xuất hiện trong câu."""
@@ -273,6 +308,39 @@ class IntentClassifier:
                         f"Dạ, để tôi hỗ trợ {action_str} nhanh chóng, Quý khách có thể chia sẻ thêm lý do "
                         f"(ví dụ: muốn đổi ý, đặt nhầm sản phẩm, hoặc giao hàng quá lâu...) giúp tôi được không ạ?"
                     )
+        elif (
+            primary == UserIntent.POLICY_INQUIRY
+            and not has_mutating
+            and UserIntent.LOOKUP not in detected
+            and self.is_broad_policy_inquiry(text)
+        ):
+            requires_clarification = True
+            is_english = bool(
+                re.search(r"\b(policy|policies|terms|rules)\b", text, re.IGNORECASE)
+                and not re.search(
+                    r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]",
+                    text,
+                    re.IGNORECASE,
+                )
+            )
+            if is_english:
+                clarification_prompt = (
+                    "Order Care currently has policies covering:\n"
+                    "• **Order Cancellation**: Eligibility and cut-off windows before shipping.\n"
+                    "• **Returns & Refunds**: Refund timelines, amounts, and payment methods.\n"
+                    "• **Late Delivery**: Delivery SLAs and late delivery compensation.\n"
+                    "• **Damaged / Defective Items**: Evidence inspection and claims resolution.\n\n"
+                    "Which specific policy topic would you like to know more about?"
+                )
+            else:
+                clarification_prompt = (
+                    "Dạ, Order Care hiện có các chính sách quy định chi tiết về:\n"
+                    "• **Hủy đơn hàng**: Điều kiện và thời hạn hủy đơn khi đang xử lý.\n"
+                    "• **Trả hàng & Hoàn tiền**: Thời hạn hoàn tiền, mức hoàn và các phương thức thanh toán.\n"
+                    "• **Giao hàng trễ**: Cam kết thời gian phát hàng và quyền lợi bồi thường khi giao trễ.\n"
+                    "• **Hàng lỗi / Hư hỏng**: Quy trình tiếp nhận bằng chứng và giải quyết sự cố sản phẩm.\n\n"
+                    "Quý khách đang quan tâm hoặc muốn tìm hiểu chi tiết về chính sách nào để tôi hỗ trợ cụ thể ạ?"
+                )
 
         return IntentAnalysisResult(
             primary_intent=primary,

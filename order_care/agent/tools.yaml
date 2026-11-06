@@ -15,7 +15,7 @@ tools:
           description: "Con trỏ phân trang (mã order_id của đơn trước)."
 
   - name: get_order
-    description: "Tra cứu chi tiết một đơn hàng theo mã: trạng thái, mốc thời gian, dòng hàng, tổng tiền và nguồn."
+    description: "Tra cứu chi tiết một đơn hàng theo mã: trạng thái, mốc thời gian, danh sách mặt hàng và tên sản phẩm (items), tổng tiền và nguồn."
     parameters:
       type: object
       properties:
@@ -32,7 +32,7 @@ tools:
       properties:
         query:
           type: string
-          description: "Câu hỏi hoặc nội dung chính sách cần tìm kiếm."
+          description: "Câu hỏi hoặc nội dung chính sách cụ thể cần tìm kiếm (ví dụ: điều kiện hủy đơn, thời hạn hoàn tiền, giao trễ). Không dùng cho các câu hỏi tổng quát về mọi chính sách."
         topic:
           type: string
           description: "Chủ đề chính sách cần lọc (cancellation, refund, shipping_delay, order_status, ...)."

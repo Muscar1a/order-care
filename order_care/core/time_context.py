@@ -1,10 +1,8 @@
-"""Quản lý thời gian nghiệp vụ và đồng hồ máy chủ UTC — M0-10.
+"""Quản lý thời gian nghiệp vụ và đồng hồ máy chủ UTC — Chuẩn Production & M0-10.
 
-Yêu cầu PRD §6.4:
-1. Mỗi tình huống có business_time cố định (múi giờ America/Sao_Paulo).
-2. Ngày hẹn giao xét theo ngày địa phương; cùng ngày hẹn không bị tính là trễ.
-3. Không làm lộ mốc tương lai (nếu mốc > business_time thì ẩn/che giấu).
-4. Đồng hồ máy chủ UTC dùng cho phiên, xác nhận 15 phút, duyệt 24 giờ và nhật ký.
+1. Sử dụng đồng hồ thực UTC (now_utc) cho toàn bộ phiên giao dịch thời gian thực.
+2. Hỗ trợ tính toán giao trễ theo ngày địa phương hoặc UTC.
+3. Tương thích ngược với các trường hợp kiểm thử có business_time.
 """
 
 from datetime import date, datetime, timedelta, timezone
@@ -12,6 +10,11 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
+
+
+def now_utc() -> datetime:
+    """Trả về thời gian hiện tại của hệ thống theo chuẩn UTC."""
+    return datetime.now(timezone.utc)
 
 
 def parse_datetime_flexible(val: Any) -> datetime | None:
@@ -46,10 +49,14 @@ def to_utc(dt: datetime) -> datetime:
 
 
 class TimeContext:
-    def __init__(self, business_time: datetime, server_now_utc: datetime | None = None):
-        self.business_time = to_sao_paulo(business_time)
+    def __init__(self, business_time: datetime | None = None, server_now_utc: datetime | None = None):
+        if business_time is None:
+            self.business_time = to_sao_paulo(now_utc())
+        else:
+            self.business_time = to_sao_paulo(business_time)
+            
         if server_now_utc is None:
-            self.server_now_utc = datetime.now(timezone.utc)
+            self.server_now_utc = now_utc()
         else:
             self.server_now_utc = to_utc(server_now_utc)
 
@@ -60,33 +67,33 @@ class TimeContext:
 
 def is_order_late_local(
     estimated_delivery: datetime,
-    business_time: datetime,
+    business_time: datetime | None = None,
     delivered_date: datetime | None = None,
 ) -> bool:
     """
-    Kiểm tra giao trễ theo ngày địa phương (America/Sao_Paulo).
-    Quy tắc:
-    - Nếu đã giao trước hoặc tại business_time: so sánh ngày giao với ngày hẹn.
-    - Nếu chưa giao tại business_time: so sánh ngày nghiệp vụ với ngày hẹn.
-    - Nếu cùng ngày hẹn thì KHÔNG bị coi là trễ.
+    Kiểm tra giao trễ theo ngày địa phương.
+    Nếu business_time là None, dùng now_utc().
     """
+    if business_time is None:
+        business_time = now_utc()
     est_sp = to_sao_paulo(estimated_delivery)
     b_sp = to_sao_paulo(business_time)
 
     if delivered_date is not None:
         del_sp = to_sao_paulo(delivered_date)
-        # Chỉ xét ngày giao nếu ngày giao đã diễn ra trước hoặc bằng business_time
         if del_sp <= b_sp:
             return del_sp.date() > est_sp.date()
 
     return b_sp.date() > est_sp.date()
 
 
-def overdue_days(estimated_delivery: datetime, business_time: datetime) -> int:
+def overdue_days(estimated_delivery: datetime, business_time: datetime | None = None) -> int:
     """
     Số ngày trễ theo ngày địa phương.
-    Trễ ít nhất 7 ngày: overdue_days >= 7.
+    Nếu business_time là None, dùng now_utc().
     """
+    if business_time is None:
+        business_time = now_utc()
     est_sp = to_sao_paulo(estimated_delivery)
     b_sp = to_sao_paulo(business_time)
     diff = (b_sp.date() - est_sp.date()).days
@@ -94,16 +101,18 @@ def overdue_days(estimated_delivery: datetime, business_time: datetime) -> int:
 
 
 def mask_future_milestones(
-    order: dict[str, Any], business_time: datetime
+    order: dict[str, Any], business_time: datetime | None = None
 ) -> dict[str, Any]:
     """
-    Che giấu các mốc thời gian tương lai xảy ra sau business_time.
-    Đồng thời điều chỉnh trạng thái nếu trạng thái tương lai là delivered.
+    Che giấu các mốc thời gian tương lai xảy ra sau business_time nếu có chỉ định.
+    Nếu business_time là None, không che giấu mốc nào vì là dữ liệu thực tế.
     """
+    if business_time is None:
+        return dict(order)
+
     b_sp = to_sao_paulo(business_time)
     masked = dict(order)
 
-    # Danh sách các trường thời gian cần kiểm tra
     time_fields = [
         "order_approved_at",
         "order_delivered_carrier_date",
@@ -111,41 +120,16 @@ def mask_future_milestones(
     ]
 
     for field in time_fields:
-        raw_val = masked.get(field)
-        dt = parse_datetime_flexible(raw_val)
-        if dt is not None:
-            dt_sp = to_sao_paulo(dt)
-            if dt_sp > b_sp:
+        val_str = masked.get(field)
+        if val_str:
+            dt = parse_datetime_flexible(val_str)
+            if dt and to_sao_paulo(dt) > b_sp:
                 masked[field] = None
 
-    # Nếu ngày giao khách ở tương lai, trạng thái không được là delivered
-    cust_date = parse_datetime_flexible(order.get("order_delivered_customer_date"))
-    if cust_date is not None and to_sao_paulo(cust_date) > b_sp:
-        # Nếu đã bàn giao bưu cục trước business_time thì trạng thái là shipped
-        carrier_date = parse_datetime_flexible(
-            order.get("order_delivered_carrier_date")
-        )
-        if carrier_date is not None and to_sao_paulo(carrier_date) <= b_sp:
+    if masked.get("order_delivered_customer_date") is None and masked.get("order_status") == "delivered":
+        if masked.get("order_delivered_carrier_date") is not None:
             masked["order_status"] = "shipped"
         else:
             masked["order_status"] = "processing"
 
     return masked
-
-
-def is_confirmation_expired(
-    created_at_utc: datetime, server_now_utc: datetime, window_minutes: int = 15
-) -> bool:
-    """Xác nhận khách hết hạn sau 15 phút theo đồng hồ máy chủ UTC."""
-    c_utc = to_utc(created_at_utc)
-    s_utc = to_utc(server_now_utc)
-    return (s_utc - c_utc) > timedelta(minutes=window_minutes)
-
-
-def is_approval_expired(
-    created_at_utc: datetime, server_now_utc: datetime, window_hours: int = 24
-) -> bool:
-    """Đề nghị chờ duyệt hết hạn sau 24 giờ theo đồng hồ máy chủ UTC."""
-    c_utc = to_utc(created_at_utc)
-    s_utc = to_utc(server_now_utc)
-    return (s_utc - c_utc) > timedelta(hours=window_hours)

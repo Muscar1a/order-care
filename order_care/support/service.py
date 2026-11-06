@@ -119,7 +119,7 @@ class SupportCaseService:
         limit: int = 50,
         offset: int = 0,
     ) -> list[SupportCase]:
-        if principal.role not in {"agent", "ops", "approver"}:
+        if principal.role not in {"support_agent", "agent", "ops", "operator", "approver"}:
             raise HTTPException(
                 403, "Chỉ nhân viên hoặc quản trị viên mới có quyền xem danh sách."
             )
@@ -137,7 +137,7 @@ class SupportCaseService:
         case_id: str,
         payload: SupportCaseUpdateInput,
     ) -> SupportCase:
-        if principal.role not in {"agent", "ops"}:
+        if principal.role not in {"support_agent", "agent", "ops", "operator"}:
             raise HTTPException(
                 403, "Chỉ nhân viên xử lý mới có quyền cập nhật trạng thái ca."
             )
