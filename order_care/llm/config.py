@@ -1,7 +1,7 @@
 """Cấu hình mô hình ngôn ngữ cho Order Care — PRD §11 và Technical Design §3."""
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import Field
 from pydantic_settings import (
@@ -112,7 +112,9 @@ class LLMSettings(BaseSettings):
         return (
             init_settings,
             env_settings,
-            YamlModelConfigSettingsSource(settings_cls, yaml_file=cfg_mod.CONFIG_YAML_PATH),
+            YamlModelConfigSettingsSource(
+                settings_cls, yaml_file=cfg_mod.CONFIG_YAML_PATH
+            ),
             dotenv_settings,
             file_secret_settings,
         )
