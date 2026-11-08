@@ -52,8 +52,12 @@ class LLMSettings(BaseSettings):
         description="Mã mô hình Google / Gemma.",
     )
     embedding_model: str = Field(
-        default="gemini-embedding-2",
+        default="BAAI/bge-base-en-v1.5",
         description="Mã mô hình vector embeddings.",
+    )
+    embedding_dimension: int = Field(
+        default=768,
+        description="Kích thước vector embeddings.",
     )
     openai_api_key: str | None = Field(
         default=None,

@@ -1,0 +1,57 @@
+name: AI Embedding Worker CI/CD
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'services/embedding/**'
+      - '.github/workflows/ai-worker-ci.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'services/embedding/**'
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kiểm tra mã nguồn (Checkout)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cài đặt Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Cài đặt thư viện phụ thuộc
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r services/embedding/requirements.txt
+          pip install pytest ruff httpx
+
+      - name: Kiểm tra chuẩn mã nguồn (Ruff Lint)
+        run: |
+          ruff check services/embedding/
+
+      - name: Kiểm định chất lượng vector và API (Unit Test)
+        run: |
+          pytest tests/test_ai_worker_service.py -v
+
+      - name: Triển khai tự động sang Hugging Face Space (Continuous Deployment)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_USERNAME: ${{ secrets.HF_USERNAME }}
+          SPACE_NAME: order-care-embedding-worker
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git remote add hf "https://${HF_USERNAME}:${HF_TOKEN}@huggingface.co/spaces/${HF_USERNAME}/${SPACE_NAME}.git"
+          git subtree split --prefix=services/embedding -b hf-deploy
+          git push hf hf-deploy:main --force
