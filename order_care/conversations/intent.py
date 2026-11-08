@@ -64,6 +64,8 @@ INTENT_PATTERNS = {
         r"\b(bao\s+lâu|mất\s+bao\s+nhiêu\s+ngày)\b.*?\b(hủy|hoàn|trả|bảo\s*hành|khiếu\s*nại|xử\s*lý|duyệt|bồi\s*thường)\b",
         r"\b(có\s+được\s+(hủy|hoàn|đổi)|được\s+phép\s+không)\b",
         r"\b(polic(?:y|ies)|rules?|terms?|how\s+long\s+(to\s+cancel|to\s+refund)|can\s+i\s+(cancel|refund))\b",
+        r"\bhow\s+long\b.*?\b(approval|take|cancel|refund|return|process)\b",
+        r"\b(do\s+i\s+have\s+to\s+confirm)\b",
     ],
     UserIntent.LOOKUP: [
         r"\b(tra\s+cứu|xem|kiểm\s+tra|liệt\s+kê)\b.*?\b(đơn|mặt\s+hàng|trạng\s+thái|tiền\s+ship)\b",

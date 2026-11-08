@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from order_care.core.time_context import SAO_PAULO_TZ
-from order_care.rules.demo1 import Demo1Engine
+from order_care.rules.amazon import AmazonPolicyEngine
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -16,16 +16,22 @@ def load(path):
     return json.loads((ROOT / path).read_text(encoding="utf-8"))
 
 
-def test_cancel_requires_human_approval():
-    rules = load("data/rules/demo1_rules.json")
-    cancel = next(r for r in rules["rules"] if r["rule_id"] == "POL-05")
-    assert cancel["requires_approval"] is True
-    result = Demo1Engine().evaluate_action_eligibility(
-        {"order_status": "processing", "customer_id": "c1", "paid_total_centavos": 8500},
-        "cancel", datetime(2018, 5, 5, tzinfo=SAO_PAULO_TZ), requester_customer_id="c1",
+def test_amazon_policy_cancel_evaluation():
+    result = AmazonPolicyEngine().evaluate_action_eligibility(
+        {
+            "order_status": "processing",
+            "customer_id": "c1",
+            "paid_total_centavos": 8500,
+            "items_count": 1,
+            "payments_count": 1,
+            "money_matched": True,
+        },
+        "cancel",
+        datetime(2026, 11, 4, tzinfo=SAO_PAULO_TZ),
+        requester_customer_id="c1",
     )
     assert result.status == "eligible"
-    assert result.requires_approval is True
+    assert result.policy_clause_id == "AMZ-ORD-CANCEL-PRE"
 
 
 def test_policies_cover_scenario_business_time():

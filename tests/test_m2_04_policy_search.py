@@ -120,7 +120,7 @@ async def test_search_policies_semantic_ranking():
 
     session = AsyncMock()
     mock_res = MagicMock()
-    mock_res.all.return_value = [(c2, r2), (c1, r1)]
+    mock_res.all.return_value = [(c1, r1, 0.1), (c2, r2, 0.8)]
     session.execute.return_value = mock_res
 
     query = PolicySearchQuery(

@@ -12,7 +12,6 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from scripts.build_policies import generate_corpus
 from scripts.generate_demo_accounts import generate_accounts
 from scripts.generate_demo_fixtures import generate_fixtures
 from scripts.ingest_dataset import compute_file_sha256, init_database
@@ -68,7 +67,14 @@ def init_fixtures_database(db_path: Path = DEFAULT_FIXTURES_DB, fixtures_dir: Pa
             staged.replace(db_path)
 
     output_dir = db_path.parent.parent
-    corpus = generate_corpus(output_dir / "policies")
+    corpus_file = output_dir / "policies" / "policy_corpus.json"
+    if not corpus_file.exists():
+        corpus_file = ROOT / "data" / "policies" / "policy_corpus.json"
+    if corpus_file.exists():
+        with corpus_file.open(encoding="utf-8") as f:
+            corpus = json.load(f)
+    else:
+        corpus = {"total_clauses": 0}
     accounts = generate_accounts(fixtures_dir, output_dir / "demo" / "accounts.json")
     scenarios = generate_fixtures(output_dir / "processed" / "order_care_demo.db", output_dir / "demo", fixtures_dir)
     return {

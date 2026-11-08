@@ -22,20 +22,10 @@ CORPUS_PATH = (
 )
 
 
-# ponytail: stdlib one-liner replaces multi-line hashlib boilerplate
-def _compute_sha256(content: bytes) -> str:
-    return hashlib.sha256(content).hexdigest()
-
-
 # ponytail: stdlib one-liner parses ISO timestamp directly to UTC
 def _parse_iso_utc(date_str: str) -> datetime:
     dt = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
-
-
-# ponytail: compact dot product on unit-normalized vectors
-def _cosine_similarity(vec1: list[float], vec2: list[float]) -> float:
-    return max(0.0, min(1.0, float(sum(a * b for a, b in zip(vec1, vec2))))) if vec1 and vec2 and len(vec1) == len(vec2) else 0.0
 
 
 async def load_corpus_into_db(
@@ -49,7 +39,7 @@ async def load_corpus_into_db(
         raise FileNotFoundError(msg)
 
     content_bytes = corpus_path.read_bytes()
-    sha256_hash = _compute_sha256(content_bytes)
+    sha256_hash = hashlib.sha256(content_bytes).hexdigest()
     data = json.loads(content_bytes.decode("utf-8"))
 
     default_version = data.get("policy_version", "AMAZON-1.0")
@@ -135,8 +125,10 @@ async def search_policies(
 
     query_vector = await embedding_service.get_embedding(clean_query)
 
+    distance_expr = PolicyClause.embedding.op("<=>")(query_vector)
+
     stmt = (
-        select(PolicyClause, PolicyRelease)
+        select(PolicyClause, PolicyRelease, distance_expr.label("distance"))
         .join(PolicyRelease, PolicyClause.release_id == PolicyRelease.release_id)
         .where(
             PolicyRelease.version == query.version,
@@ -156,13 +148,24 @@ async def search_policies(
             PolicyRelease.effective_to >= b_time,
         )
 
+    limit = min(query.limit, 5)
+    stmt = stmt.order_by(distance_expr).limit(limit)
+
     res = await session.execute(stmt)
     rows = res.all()
 
-    scored: list[tuple[float, PolicyClauseOutput]] = []
+    results: list[PolicyClauseOutput] = []
     for row in rows:
         clause: PolicyClause = row[0]
         release: PolicyRelease = row[1]
+        if len(row) > 2 and row[2] is not None:
+            dist = float(row[2])
+            score = max(0.0, min(1.0, 1.0 - dist))
+        elif clause.embedding is not None and query_vector:
+            dot = sum(a * b for a, b in zip(query_vector, list(clause.embedding)))
+            score = max(0.0, min(1.0, float(dot)))
+        else:
+            score = 1.0
 
         rel_version = release.version if release else query.version
         eff_from = (
@@ -175,32 +178,24 @@ async def search_policies(
             if release
             else datetime.max.replace(tzinfo=timezone.utc)
         )
-
-        emb = list(clause.embedding) if clause.embedding is not None else []
-        score = _cosine_similarity(query_vector, emb)
         lang: Literal["vi", "en"] = "vi" if clause.language == "vi" else "en"
 
-        scored.append(
-            (
-                score,
-                PolicyClauseOutput(
-                    clause_id=clause.clause_id,
-                    rule_id=clause.rule_id,
-                    topic=clause.topic,
-                    language=lang,
-                    title=clause.title,
-                    text_content=clause.text_content,
-                    policy_version=rel_version,
-                    effective_from=eff_from,
-                    effective_to=eff_to,
-                    score=round(score, 4),
-                ),
+        results.append(
+            PolicyClauseOutput(
+                clause_id=clause.clause_id,
+                rule_id=clause.rule_id,
+                topic=clause.topic,
+                language=lang,
+                title=clause.title,
+                text_content=clause.text_content,
+                policy_version=rel_version,
+                effective_from=eff_from,
+                effective_to=eff_to,
+                score=round(score, 4),
             )
         )
 
-    scored.sort(key=lambda x: x[0], reverse=True)
-    limit = min(query.limit, 5)
-    return [item[1] for item in scored[:limit]]
+    return results[:limit]
 
 
 async def get_clause_by_id(

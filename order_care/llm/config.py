@@ -39,9 +39,9 @@ class YamlModelConfigSettingsSource(YamlConfigSettingsSource):
 class LLMSettings(BaseSettings):
     """Cấu hình kết nối và giới hạn chi phí của mô hình."""
 
-    llm_provider: Literal["google", "openai"] = Field(
+    llm_provider: str = Field(
         default="google",
-        description="Nhà cung cấp mô hình: google (mặc định), openai.",
+        description="Nhà cung cấp mô hình: google (mặc định).",
     )
     google_api_key: str | None = Field(
         default=None,
@@ -71,6 +71,7 @@ class LLMSettings(BaseSettings):
         default=None,
         description="URL gốc tùy chỉnh cho OpenAI hoặc dịch vụ tương thích.",
     )
+
     max_budget_usd: float = Field(
         default=2.50,
         description="Ngân sách mô hình tối đa cho đợt thử nghiệm (USD).",

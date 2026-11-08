@@ -28,10 +28,141 @@ if sys.stdout and hasattr(sys.stdout, "reconfigure"):
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-
-from order_care.core.data_layer import DEMO_DB_PATH, init_demo_schema
-
 DATA_DIR = ROOT / "data"
+DEMO_DB_PATH = DATA_DIR / "processed" / "order_care_demo.db"
+
+
+def init_demo_schema(conn: sqlite3.Connection):
+    """Khởi tạo cấu trúc bảng tình huống và vận hành."""
+    cursor = conn.cursor()
+    cursor.executescript("""
+    CREATE TABLE IF NOT EXISTS scenarios (
+        scenario_id TEXT PRIMARY KEY,
+        scenario_name TEXT NOT NULL,
+        description TEXT NOT NULL,
+        source_type TEXT NOT NULL DEFAULT 'synthetic',
+        generator_version TEXT NOT NULL,
+        generator_seed INTEGER NOT NULL,
+        base_order_id TEXT,
+        business_time TEXT NOT NULL,
+        modified_fields_json TEXT NOT NULL,
+        expected_flow TEXT NOT NULL,
+        created_at_utc TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS scenario_orders (
+        scenario_id TEXT NOT NULL,
+        order_id TEXT NOT NULL,
+        customer_id TEXT NOT NULL,
+        order_status TEXT NOT NULL,
+        order_purchase_timestamp TEXT NOT NULL,
+        order_approved_at TEXT,
+        order_delivered_carrier_date TEXT,
+        order_delivered_customer_date TEXT,
+        order_estimated_delivery_date TEXT NOT NULL,
+        items_total_centavos INTEGER,
+        freight_total_centavos INTEGER,
+        paid_total_centavos INTEGER,
+        is_modified INTEGER NOT NULL DEFAULT 0,
+        modified_fields_json TEXT,
+        PRIMARY KEY (scenario_id, order_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS principals (
+        principal_id TEXT PRIMARY KEY,
+        username TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        role TEXT NOT NULL,
+        customer_id_mapping TEXT,
+        created_at_utc TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS conversations (
+        conversation_id TEXT PRIMARY KEY,
+        principal_id TEXT NOT NULL,
+        selected_order_id TEXT,
+        scenario_id TEXT,
+        created_at_utc TEXT NOT NULL,
+        updated_at_utc TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS messages (
+        message_id TEXT PRIMARY KEY,
+        conversation_id TEXT NOT NULL,
+        sender_role TEXT NOT NULL,
+        sender_id TEXT NOT NULL,
+        content TEXT NOT NULL,
+        message_order INTEGER NOT NULL,
+        created_at_utc TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS support_cases (
+        case_id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        principal_id TEXT NOT NULL,
+        scenario_id TEXT,
+        issue_type TEXT NOT NULL,
+        source TEXT NOT NULL,
+        status TEXT NOT NULL,
+        notes TEXT,
+        created_at_utc TEXT NOT NULL,
+        updated_at_utc TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS action_requests (
+        request_id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        principal_id TEXT NOT NULL,
+        scenario_id TEXT,
+        action_type TEXT NOT NULL,
+        amount_centavos INTEGER NOT NULL,
+        reason TEXT NOT NULL,
+        policy_clause_id TEXT NOT NULL,
+        confirmation_token TEXT,
+        confirmed_at_utc TEXT,
+        confirmation_expires_at_utc TEXT,
+        approval_expires_at_utc TEXT,
+        status TEXT NOT NULL,
+        version INTEGER NOT NULL DEFAULT 1,
+        created_at_utc TEXT NOT NULL,
+        updated_at_utc TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS approval_decisions (
+        decision_id TEXT PRIMARY KEY,
+        request_id TEXT NOT NULL,
+        request_version INTEGER NOT NULL,
+        approver_id TEXT NOT NULL,
+        decision TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        decided_at_utc TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS simulated_executions (
+        execution_id TEXT PRIMARY KEY,
+        request_id TEXT NOT NULL,
+        idempotency_key TEXT UNIQUE NOT NULL,
+        result_status TEXT NOT NULL,
+        amount_centavos INTEGER NOT NULL,
+        error_message TEXT,
+        executed_at_utc TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_events (
+        event_id TEXT PRIMARY KEY,
+        trace_id TEXT NOT NULL,
+        actor_id TEXT NOT NULL,
+        actor_role TEXT NOT NULL,
+        action TEXT NOT NULL,
+        target_type TEXT NOT NULL,
+        target_id TEXT NOT NULL,
+        before_state_json TEXT,
+        after_state_json TEXT,
+        created_at_utc TEXT NOT NULL
+    );
+    """)
+    conn.commit()
+
 DEMO_DIR = DATA_DIR / "demo"
 SCENARIOS_JSON_PATH = DEMO_DIR / "scenarios.json"
 APPROVALS_JSON_PATH = DEMO_DIR / "sample_approvals.json"
