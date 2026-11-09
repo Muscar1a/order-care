@@ -7,14 +7,22 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pytest
-from alembic.config import Config
-from sqlalchemy import make_url, text
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool
 
-from alembic import command
-from order_care.db.config import db_settings
-from order_care.db.models import DatasetRelease
+try:
+    from alembic.config import Config
+    from sqlalchemy import make_url, text
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    from alembic import command
+    from order_care.db.config import db_settings
+    from order_care.db.models import DatasetRelease
+
+    HAS_DB_FIXTURES = True
+except ImportError:
+    HAS_DB_FIXTURES = False
+    Config = None
+    command = None
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,6 +34,10 @@ def anyio_backend():
 
 @asynccontextmanager
 async def _postgres_schema():
+    if not HAS_DB_FIXTURES:
+        raise RuntimeError(
+            "Database dependencies (alembic, sqlalchemy) are not installed."
+        )
     test_url = make_url(db_settings.test_database_url)
     app_url = make_url(db_settings.database_url)
     if (test_url.host, test_url.port, test_url.database) == (
@@ -72,6 +84,13 @@ def postgres_schema():
 
 @pytest.fixture(scope="session")
 def migrate_schema():
+    if not HAS_DB_FIXTURES:
+
+        def noop_migrate(*args, **kwargs):
+            raise RuntimeError("Database dependencies are not installed.")
+
+        return noop_migrate
+
     def migrate(connection, revision="head", dataset_release_map=None):
         config = Config(str(ROOT / "alembic.ini"))
         config.set_main_option("script_location", str(ROOT / "alembic"))
