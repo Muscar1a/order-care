@@ -123,11 +123,8 @@ class ActionService:
         approval_expires = now + timedelta(hours=24)
         release_id = order_out.dataset_release_id or "release_fixtures_v1"
 
-        # Phân tầng rủi ro: AMZ-ORD-CANCEL-PRE tự động thực thi 100% không cần người duyệt cho đơn vận hành (không phải scenario test)
-        is_auto_cancel = (
-            quote.policy_clause_id == "AMZ-ORD-CANCEL-PRE"
-            and not order_out.is_scenario_override
-        )
+        # Phân tầng rủi ro: AMZ-ORD-CANCEL-PRE tự động thực thi 100% không cần người duyệt theo chuẩn Amazon Production
+        is_auto_cancel = quote.policy_clause_id == "AMZ-ORD-CANCEL-PRE"
 
         action_request = ActionRequest(
             request_id=f"req_{uuid.uuid4().hex[:16]}",

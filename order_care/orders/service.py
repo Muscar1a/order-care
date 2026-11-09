@@ -271,11 +271,11 @@ class OrderService:
     @staticmethod
     def query(principal: Principal):
         # Trả về các đơn hàng thuộc quyền của người dùng đăng nhập
-        customer_id = principal.customer_id_mapping or principal.principal_id
-        if principal.role != "customer" or not customer_id:
+        if principal.role != "customer" or not principal.customer_id_mapping:
             raise PermissionDeniedError(
                 "Tài khoản chưa có quyền tra cứu đơn của khách."
             )
+        customer_id = principal.customer_id_mapping
 
         return (
             select(Order, Scenario, DatasetRelease)
