@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_care.auth.guard import PermissionDeniedError, ResourceNotFoundError
@@ -16,7 +17,13 @@ from order_care.catalog.schemas import (
     ProductCatalogOutput,
     ProductItem,
 )
-from order_care.db.models import Order, OrderItem, PaymentComponent, Principal
+from order_care.db.models import (
+    DatasetRelease,
+    Order,
+    OrderItem,
+    PaymentComponent,
+    Principal,
+)
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 FIXTURES_DIR = ROOT_DIR / "data" / "fixtures"
@@ -516,6 +523,8 @@ class CatalogService:
             "%Y-%m-%d %H:%M:%S"
         )
 
+        active_rel = await session.scalar(select(DatasetRelease.release_id).limit(1))
+
         # Create base order
         order = Order(
             order_id=order_id,
@@ -528,6 +537,7 @@ class CatalogService:
             order_estimated_delivery_date=estimated_delivery_str,
             is_scenario_override=False,
             source_type="synthetic",
+            dataset_release_id=active_rel or "m1-tests-v1",
         )
         session.add(order)
         await session.flush()

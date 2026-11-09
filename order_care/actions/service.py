@@ -19,6 +19,7 @@ from order_care.db.models import (
     ActionRequest,
     ApprovalDecision,
     AuditEvent,
+    DatasetRelease,
     IdempotencyRecord,
     Order,
     Principal,
@@ -121,7 +122,10 @@ class ActionService:
 
         now = utc_now()
         approval_expires = now + timedelta(hours=24)
-        release_id = order_out.dataset_release_id or "release_fixtures_v1"
+        release_id = order_out.dataset_release_id
+        if not release_id:
+            db_rel = await session.scalar(select(DatasetRelease.release_id).limit(1))
+            release_id = db_rel or "m1-tests-v1"
 
         # Phân tầng rủi ro: AMZ-ORD-CANCEL-PRE tự động thực thi 100% không cần người duyệt theo chuẩn Amazon Production
         is_auto_cancel = quote.policy_clause_id == "AMZ-ORD-CANCEL-PRE"
@@ -242,7 +246,10 @@ class ActionService:
 
         now = utc_now()
         approval_expires = now + timedelta(hours=24)
-        release_id = order_out.dataset_release_id or "release_fixtures_v1"
+        release_id = order_out.dataset_release_id
+        if not release_id:
+            db_rel = await session.scalar(select(DatasetRelease.release_id).limit(1))
+            release_id = db_rel or "m1-tests-v1"
 
         action_request = ActionRequest(
             request_id=f"req_{uuid.uuid4().hex[:16]}",
