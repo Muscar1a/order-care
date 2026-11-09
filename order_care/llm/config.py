@@ -59,6 +59,10 @@ class LLMSettings(BaseSettings):
         default=768,
         description="Kích thước vector embeddings.",
     )
+    embedding_service_url: str | None = Field(
+        default=None,
+        description="URL của Dedicated Embedding Microservice (lấy từ .env hoặc config.yaml).",
+    )
     openai_api_key: str | None = Field(
         default=None,
         description="Khóa API OpenAI (lấy từ .env).",

@@ -23,8 +23,6 @@ logger = logging.getLogger(__name__)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from order_care.auth.service import password_hasher
-
 from order_care.db.models import (
     ActionQuote,
     ActionRequest,
@@ -33,7 +31,6 @@ from order_care.db.models import (
     Order,
     OrderItem,
     PaymentComponent,
-    Principal,
     Scenario,
     SimulatedExecution,
     SupportCase,
@@ -64,45 +61,6 @@ async def seed_dataset_release(session: AsyncSession) -> None:
         session.add(rel)
         await session.flush()
         logger.info("Đã nạp DatasetRelease 'release_fixtures_v1'.")
-
-
-async def seed_principals(session: AsyncSession) -> int:
-    """Nạp tài khoản demo từ data/demo/accounts.json và băm chuẩn transit digest cho Web Crypto."""
-    accounts_file = DEMO_DIR / "accounts.json"
-    if not accounts_file.exists():
-        logger.warning("Không tìm thấy %s", accounts_file)
-        return 0
-
-    data = json.loads(accounts_file.read_text(encoding="utf-8"))
-    count = 0
-    now = utc_now()
-    default_pwd = data.get("default_demo_password", "DemoPassword@2026!")
-    transit_digest = hashlib.sha256(
-        f"order_care_auth_v1:{default_pwd}".encode("utf-8")
-    ).hexdigest()
-    digest_hash = password_hasher.hash(transit_digest)
-
-    for acc in data.get("accounts", []):
-        stmt = select(Principal).where(Principal.principal_id == acc["principal_id"])
-        existing = (await session.execute(stmt)).scalar_one_or_none()
-        if existing is None:
-            p = Principal(
-                principal_id=acc["principal_id"],
-                username=acc["username"],
-                password_hash=digest_hash,
-                role=acc["role"],
-                full_name=acc.get("full_name", acc["username"]),
-                customer_id_mapping=acc.get("customer_id_mapping"),
-                created_at_utc=now,
-            )
-            session.add(p)
-            count += 1
-        else:
-            existing.password_hash = digest_hash
-
-    await session.flush()
-    logger.info("Đã nạp %d tài khoản Principal.", count)
-    return count
 
 
 async def seed_scenarios(session: AsyncSession) -> int:
@@ -406,10 +364,7 @@ async def main(include_demo_requests: bool = False):
         # 1. Dataset Release
         await seed_dataset_release(session)
 
-        # 2. Principals
-        await seed_principals(session)
-
-        # 3. Orders, Items, Payments
+        # 2. Orders, Items, Payments
         await seed_orders(session)
 
         # 4. Scenarios

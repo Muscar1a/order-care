@@ -76,3 +76,82 @@ async def test_get_embedding_api_exception_fallback():
     assert len(vec) == 768
     expected_mock = service._generate_mock_vector("Chính sách hoàn tiền")
     assert vec == expected_mock
+
+
+@pytest.mark.anyio
+async def test_get_embedding_via_remote_ai_worker(monkeypatch):
+    """Kiểm tra gọi Dịch vụ AI Worker qua HTTP với mô hình BAAI/bge-base-en-v1.5."""
+    import httpx
+
+    expected_vector = [0.05] * 768
+
+    async def mock_post(client, url, json):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "embeddings": [expected_vector],
+            "dimension": 768,
+            "count": 1,
+        }
+        return mock_response
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", mock_post)
+
+    service = EmbeddingService(
+        service_url="https://mock-order-care-embedding.hf.space",
+        model="BAAI/bge-base-en-v1.5",
+    )
+    vec = await service.get_embedding("Chính sách bảo hành Amazon 30 ngày")
+    assert len(vec) == 768
+    assert vec == expected_vector
+
+
+@pytest.mark.anyio
+async def test_get_embeddings_batch_via_remote_ai_worker(monkeypatch):
+    """Kiểm tra gọi lô qua Dịch vụ AI Worker."""
+    import httpx
+
+    vector_a = [0.1] * 768
+    vector_b = [0.2] * 768
+
+    async def mock_post(client, url, json):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "embeddings": [vector_a, vector_b],
+            "dimension": 768,
+            "count": 2,
+        }
+        return mock_response
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", mock_post)
+
+    service = EmbeddingService(
+        service_url="https://mock-order-care-embedding.hf.space",
+        model="BAAI/bge-base-en-v1.5",
+    )
+    vecs = await service.get_embeddings(["Câu 1", "Câu 2"])
+    assert len(vecs) == 2
+    assert vecs[0] == vector_a
+    assert vecs[1] == vector_b
+
+
+@pytest.mark.anyio
+async def test_get_embedding_remote_ai_worker_fallback_on_error(monkeypatch):
+    """Kiểm tra tự động dự phòng mock vector khi AI Worker gặp sự cố kết nối."""
+    import httpx
+
+    async def mock_post(client, url, json):
+        raise httpx.ConnectError("Connection timed out")
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", mock_post)
+
+    service = EmbeddingService(
+        service_url="https://mock-order-care-embedding.hf.space",
+        model="BAAI/bge-base-en-v1.5",
+    )
+    vec = await service.get_embedding("Văn bản kiểm tra sự cố")
+    assert len(vec) == 768
+    expected = service._generate_mock_vector("Văn bản kiểm tra sự cố")
+    assert vec == expected
+
