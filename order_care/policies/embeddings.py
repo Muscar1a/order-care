@@ -1,10 +1,9 @@
 """Dịch vụ tính toán vector nhúng 768 chiều cho chính sách — PRD §6.2.
 
 Hỗ trợ đồng bộ mô hình BAAI/bge-base-en-v1.5 qua:
-1. Google GenAI (khi client được chỉ định hoặc tương thích ngược)
-2. Dedicated AI Worker Microservice (Hugging Face Spaces / Koyeb / Docker qua HTTP)
-3. FastEmbed ONNX CPU cục bộ (suy luận trực tiếp không qua mạng)
-4. Vector giả lập chuẩn hóa (Mock Fallback cho môi trường test)
+1. Google GenAI (khi client được chỉ định hoặc cấu hình GOOGLE_API_KEY)
+2. FastEmbed ONNX CPU in-process (suy luận trực tiếp nội bộ, không qua mạng)
+3. Vector giả lập chuẩn hóa (Mock Fallback cho môi trường test)
 """
 
 import hashlib
@@ -12,12 +11,32 @@ import logging
 import math
 import os
 from collections.abc import Sequence
+from typing import Any
 
 import httpx
 
 from order_care.llm.config import llm_settings
 
 logger = logging.getLogger(__name__)
+
+_fastembed_cache: dict[str, Any] = {}
+
+
+def get_fastembed_model(model_name: str = "BAAI/bge-base-en-v1.5") -> Any | None:
+    """Nạp và lưu trữ mô hình FastEmbed ONNX (Singleton) để tối ưu RAM và CPU."""
+    if model_name not in _fastembed_cache:
+        try:
+            from fastembed import TextEmbedding
+
+            logger.info("Đang nạp mô hình FastEmbed in-process: %s...", model_name)
+            model = TextEmbedding(model_name=model_name)
+            list(model.embed(["khởi động"]))
+            _fastembed_cache[model_name] = model
+            logger.info("Nạp mô hình FastEmbed %s hoàn tất.", model_name)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Không thể nạp FastEmbed in-process: %s", exc)
+            return None
+    return _fastembed_cache.get(model_name)
 
 
 class EmbeddingService:
@@ -65,19 +84,9 @@ class EmbeddingService:
             except ImportError:
                 logger.debug("Google genai SDK không khả dụng.")
 
-        # 2. FastEmbed Local (khi không có service_url và không có GenAI client)
-        if (
-            not self.service_url
-            and not self.use_mock
-            and not self._client
-            and not self.api_key
-        ):
-            try:
-                from fastembed import TextEmbedding
-
-                self._local_model = TextEmbedding(model_name=self.model)
-            except Exception:  # noqa: BLE001
-                self._local_model = None
+        # 2. FastEmbed In-process (suy luận trực tiếp nội bộ)
+        if not self.use_mock and not self._client and not self.api_key:
+            self._local_model = get_fastembed_model(self.model)
 
     def _generate_mock_vector(self, text: str, dim: int = 768) -> list[float]:
         """Tạo vector chuẩn hóa giả lập dựa trên SHA-256 cho môi trường kiểm thử."""
@@ -115,7 +124,7 @@ class EmbeddingService:
                 )
             return self._generate_mock_vector(text, dim=self.dimension)
 
-        # Ưu tiên 2: Gọi Dịch vụ AI Worker ngoài qua HTTP
+        # Ưu tiên 2: Gọi Dịch vụ AI ngoài nếu service_url được cung cấp
         if self.service_url:
             try:
                 async with httpx.AsyncClient(timeout=10.0) as client:
@@ -130,12 +139,12 @@ class EmbeddingService:
                             return embeddings[0]
             except Exception as exc:  # noqa: BLE001
                 logger.warning(
-                    "Lỗi kết nối tới Dịch vụ AI Worker (%s): %s. Chuyển sang dự phòng.",
+                    "Lỗi kết nối tới Dịch vụ AI Worker (%s): %s.",
                     self.service_url,
                     exc,
                 )
 
-        # Ưu tiên 3: Suy luận trực tiếp FastEmbed CPU cục bộ
+        # Ưu tiên 3: Suy luận trực tiếp FastEmbed CPU cục bộ in-process
         if self._local_model is not None:
             try:
                 vecs = list(self._local_model.embed([text]))
@@ -159,7 +168,7 @@ class EmbeddingService:
         if self._client is not None:
             return [await self.get_embedding(t) for t in texts]
 
-        # Ưu tiên 2: Xử lý theo lô qua AI Worker ngoài
+        # Ưu tiên 2: Gọi lô qua Dịch vụ AI ngoài nếu có service_url
         if self.service_url:
             try:
                 sanitized = [t if t.strip() else " " for t in texts]
@@ -178,7 +187,7 @@ class EmbeddingService:
                     "Lỗi gửi lô sang AI Worker (%s): %s", self.service_url, exc
                 )
 
-        # Ưu tiên 3: Xử lý theo lô qua FastEmbed cục bộ
+        # Ưu tiên 3: Xử lý theo lô qua FastEmbed cục bộ in-process
         if self._local_model is not None:
             try:
                 sanitized = [t if t.strip() else " " for t in texts]
@@ -188,3 +197,4 @@ class EmbeddingService:
                 logger.warning("Lỗi suy luận lô FastEmbed cục bộ: %s", exc)
 
         return [await self.get_embedding(t) for t in texts]
+

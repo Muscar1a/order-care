@@ -1,5 +1,6 @@
 """Conversation and order lookup APIs; financial actions remain separate."""
 
+import os
 import secrets
 import time
 import uuid
@@ -76,14 +77,19 @@ from order_care.support.service import SupportCaseService
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
+_cors_env = os.getenv("CORS_ORIGINS", "")
+_allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+if _cors_env:
+    _allowed_origins.extend([o.strip() for o in _cors_env.split(",") if o.strip()])
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
+    allow_origins=["*"] if os.getenv("CORS_ALLOW_ALL") == "true" else _allowed_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "X-CSRF-Token", "X-Trace-Id", "Authorization"],
@@ -186,6 +192,12 @@ async def http_exception_handler(request: Request, exc: HTTPException):
             "detail": str(exc.detail),
         },
     )
+
+
+@app.get("/health")
+async def health_check():
+    """Kiểm tra trạng thái sẵn sàng của dịch vụ (Health check endpoint cho Cloud)."""
+    return {"status": "healthy", "service": "order-care-backend"}
 
 
 @app.get("/system/status")

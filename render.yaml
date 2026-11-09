@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: order-care-backend
+    runtime: docker
+    region: singapore
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: CORS_ALLOW_ALL
+        value: "true"
