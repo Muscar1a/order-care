@@ -1,5 +1,10 @@
 """Kiểm thử đơn vị cho Dedicated AI Embedding Worker Microservice."""
 
+import pytest
+
+pytest.importorskip("gradio", reason="Dịch vụ AI Worker yêu cầu thư viện gradio")
+pytest.importorskip("fastembed", reason="Dịch vụ AI Worker yêu cầu thư viện fastembed")
+
 from fastapi.testclient import TestClient
 
 from services.embedding.app import EXPECTED_DIM, MODEL_NAME, app
