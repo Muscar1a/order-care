@@ -12,6 +12,7 @@ on:
       - main
     paths:
       - 'services/embedding/**'
+  workflow_dispatch:
 
 jobs:
   test-and-deploy:
@@ -44,7 +45,7 @@ jobs:
           pytest tests/test_ai_worker_service.py -v
 
       - name: Triển khai tự động sang Hugging Face Space (Continuous Deployment)
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_USERNAME: ${{ secrets.HF_USERNAME }}
