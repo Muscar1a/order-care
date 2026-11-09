@@ -124,8 +124,19 @@ class ActionService:
         approval_expires = now + timedelta(hours=24)
         release_id = order_out.dataset_release_id
         if not release_id:
-            db_rel = await session.scalar(select(DatasetRelease.release_id).limit(1))
-            release_id = db_rel or "m1-tests-v1"
+            release_id = await session.scalar(select(DatasetRelease.release_id).limit(1))
+        if not release_id:
+            default_release = DatasetRelease(
+                release_id="production_v1",
+                dataset_name="Production Orders",
+                version="1.0.0",
+                license="proprietary",
+                manifest_sha256="0" * 64,
+                report_json="{}",
+            )
+            session.add(default_release)
+            await session.flush()
+            release_id = default_release.release_id
 
         # Phân tầng rủi ro: AMZ-ORD-CANCEL-PRE tự động thực thi 100% không cần người duyệt theo chuẩn Amazon Production
         is_auto_cancel = quote.policy_clause_id == "AMZ-ORD-CANCEL-PRE"
@@ -248,8 +259,19 @@ class ActionService:
         approval_expires = now + timedelta(hours=24)
         release_id = order_out.dataset_release_id
         if not release_id:
-            db_rel = await session.scalar(select(DatasetRelease.release_id).limit(1))
-            release_id = db_rel or "m1-tests-v1"
+            release_id = await session.scalar(select(DatasetRelease.release_id).limit(1))
+        if not release_id:
+            default_release = DatasetRelease(
+                release_id="production_v1",
+                dataset_name="Production Orders",
+                version="1.0.0",
+                license="proprietary",
+                manifest_sha256="0" * 64,
+                report_json="{}",
+            )
+            session.add(default_release)
+            await session.flush()
+            release_id = default_release.release_id
 
         action_request = ActionRequest(
             request_id=f"req_{uuid.uuid4().hex[:16]}",

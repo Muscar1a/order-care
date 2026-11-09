@@ -524,6 +524,18 @@ class CatalogService:
         )
 
         active_rel = await session.scalar(select(DatasetRelease.release_id).limit(1))
+        if not active_rel:
+            default_release = DatasetRelease(
+                release_id="production_v1",
+                dataset_name="Production Orders",
+                version="1.0.0",
+                license="proprietary",
+                manifest_sha256="0" * 64,
+                report_json="{}",
+            )
+            session.add(default_release)
+            await session.flush()
+            active_rel = default_release.release_id
 
         # Create base order
         order = Order(
@@ -537,7 +549,7 @@ class CatalogService:
             order_estimated_delivery_date=estimated_delivery_str,
             is_scenario_override=False,
             source_type="synthetic",
-            dataset_release_id=active_rel or "m1-tests-v1",
+            dataset_release_id=active_rel,
         )
         session.add(order)
         await session.flush()
