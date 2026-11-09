@@ -47,4 +47,3 @@ class CitationVerificationResult(BaseModel):
     policy_version: str
     clause: PolicyClauseOutput | None = None
     reason: str | None = None
-

@@ -11,12 +11,12 @@ from order_care.catalog.schemas import (
 from order_care.catalog.service import CatalogService, catalog_service
 
 __all__ = [
+    "CatalogService",
     "CategoryItem",
     "CheckoutInput",
     "CheckoutItemInput",
     "CheckoutOutput",
     "ProductCatalogOutput",
     "ProductItem",
-    "CatalogService",
     "catalog_service",
 ]

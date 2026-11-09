@@ -2,7 +2,7 @@
 
 import csv
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -383,18 +383,24 @@ class CatalogService:
             cat = row["product_category_name"]
             price_cent, freight_cent = prices.get(pid, (4990, 1500))
 
-            cat_info = CATEGORY_TRANSLATIONS.get(cat, {
-                "en": cat.replace("_", " ").title(),
-                "vi": cat.replace("_", " ").title(),
-                "desc_en": "High quality product.",
-                "desc_vi": "Sản phẩm chất lượng cao.",
-            })
+            cat_info = CATEGORY_TRANSLATIONS.get(
+                cat,
+                {
+                    "en": cat.replace("_", " ").title(),
+                    "vi": cat.replace("_", " ").title(),
+                    "desc_en": "High quality product.",
+                    "desc_vi": "Sản phẩm chất lượng cao.",
+                },
+            )
 
-            title_info = PRODUCT_TITLES.get(pid, {
-                "vi": f"{cat_info['vi']} mã {pid[:6]}",
-                "en": f"{cat_info['en']} item {pid[:6]}",
-                "badge": None,
-            })
+            title_info = PRODUCT_TITLES.get(
+                pid,
+                {
+                    "vi": f"{cat_info['vi']} mã {pid[:6]}",
+                    "en": f"{cat_info['en']} item {pid[:6]}",
+                    "badge": None,
+                },
+            )
 
             # Pseudo-deterministic rating from hash
             rating_val = 4.5 + (hash(pid) % 5) * 0.1
@@ -431,16 +437,21 @@ class CatalogService:
         # Build categories list
         cat_list: list[CategoryItem] = []
         for cat_id, cnt in sorted(cat_counts.items(), key=lambda x: -x[1]):
-            tr = CATEGORY_TRANSLATIONS.get(cat_id, {
-                "en": cat_id.replace("_", " ").title(),
-                "vi": cat_id.replace("_", " ").title(),
-            })
-            cat_list.append(CategoryItem(
-                id=cat_id,
-                name_vi=tr["vi"],
-                name_en=tr["en"],
-                count=cnt,
-            ))
+            tr = CATEGORY_TRANSLATIONS.get(
+                cat_id,
+                {
+                    "en": cat_id.replace("_", " ").title(),
+                    "vi": cat_id.replace("_", " ").title(),
+                },
+            )
+            cat_list.append(
+                CategoryItem(
+                    id=cat_id,
+                    name_vi=tr["vi"],
+                    name_en=tr["en"],
+                    count=cnt,
+                )
+            )
         self._categories = cat_list
 
     def get_catalog(
@@ -458,7 +469,8 @@ class CatalogService:
         if search and search.strip():
             s_low = search.lower().strip()
             results = [
-                p for p in results
+                p
+                for p in results
                 if s_low in p.name_vi.lower()
                 or s_low in p.name_en.lower()
                 or s_low in p.category_name_vi.lower()
@@ -490,15 +502,19 @@ class CatalogService:
     ) -> CheckoutOutput:
         """Thực hiện đặt hàng mới cho khách hàng với kiểm toán tiền chuẩn centavos."""
         if principal.role != "customer":
-            raise PermissionDeniedError("Chỉ khách hàng mới có thể tạo đơn hàng mua sắm.")
+            raise PermissionDeniedError(
+                "Chỉ khách hàng mới có thể tạo đơn hàng mua sắm."
+            )
 
         customer_id = principal.customer_id_mapping or principal.principal_id
         order_id = f"ord_shop_{secrets.token_hex(6)}"
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         purchase_time_str = now.strftime("%Y-%m-%d %H:%M:%S")
         approved_time_str = purchase_time_str
-        estimated_delivery_str = (now + timedelta(days=14)).strftime("%Y-%m-%d %H:%M:%S")
+        estimated_delivery_str = (now + timedelta(days=14)).strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
 
         # Create base order
         order = Order(
@@ -524,7 +540,9 @@ class CatalogService:
         for item_in in payload.items:
             product = self.get_product(item_in.product_id)
             if not product:
-                raise ResourceNotFoundError(f"Sản phẩm không tồn tại: {item_in.product_id}")
+                raise ResourceNotFoundError(
+                    f"Sản phẩm không tồn tại: {item_in.product_id}"
+                )
 
             for _ in range(item_in.quantity):
                 order_item = OrderItem(

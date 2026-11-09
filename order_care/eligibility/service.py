@@ -199,7 +199,8 @@ class EligibilityService:
             },
             action_type=payload.action_type,
             current_time=current_time,
-            requester_customer_id=principal.customer_id_mapping or principal.principal_id,
+            requester_customer_id=principal.customer_id_mapping
+            or principal.principal_id,
             dispute_type=payload.dispute_type,
             has_active_request=False,
             total_refunded_centavos=refunded,

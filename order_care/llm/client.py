@@ -1,6 +1,5 @@
 """Client gọi mô hình ngôn ngữ với bộ theo dõi ngân sách và xử lý lỗi."""
 
-import json
 import re
 import uuid
 from abc import ABC, abstractmethod
@@ -9,7 +8,6 @@ from typing import Any
 from order_care.llm.config import LLMSettings, llm_settings
 from order_care.llm.types import (
     BudgetExceededError,
-    LLMError,
     LLMMessage,
     LLMResponse,
     MissingAPIKeyError,
@@ -31,7 +29,9 @@ def extract_and_clean_thoughts(
         return None, thought.strip() if isinstance(thought, str) else thought
 
     matches = re.findall(
-        r"<(?:think|thought)>(.*?)</(?:think|thought)>", text, flags=re.DOTALL | re.IGNORECASE
+        r"<(?:think|thought)>(.*?)</(?:think|thought)>",
+        text,
+        flags=re.DOTALL | re.IGNORECASE,
     )
     cleaned = (
         re.sub(
@@ -233,4 +233,3 @@ def get_llm_client(settings: LLMSettings | None = None) -> GoogleGenAIClient:
     """Hàm khởi tạo client phù hợp với cấu hình môi trường."""
     active_settings = settings or llm_settings
     return GoogleGenAIClient(settings=active_settings)
-

@@ -12,6 +12,6 @@ __all__ = [
     "IssueType",
     "SupportCaseCreateInput",
     "SupportCaseOutput",
-    "SupportCaseUpdateInput",
     "SupportCaseService",
+    "SupportCaseUpdateInput",
 ]

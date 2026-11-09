@@ -2,14 +2,13 @@
 
 import re
 from dataclasses import dataclass, field
-from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from order_care.auth.guard import AccessGuard, ResourceNotFoundError
+from order_care.auth.guard import AccessGuard
 from order_care.conversations.service import ConversationService
-from order_care.db.models import Conversation, Message, Order, Principal, Scenario
+from order_care.db.models import Conversation, Order, Principal, Scenario
 from order_care.llm.types import LLMMessage
 from order_care.quotes.service import QuoteService
 
@@ -282,7 +281,9 @@ class ConversationContextManager:
                 f"[Ngữ cảnh hiện tại: Mã đơn đang chọn là '{conversation.selected_order_id}']"
             )
         else:
-            context_headers.append("[Ngữ cảnh hiện tại: Chưa có đơn hàng nào được chọn]")
+            context_headers.append(
+                "[Ngữ cảnh hiện tại: Chưa có đơn hàng nào được chọn]"
+            )
 
         if conversation.scenario_id:
             scenario = await session.get(Scenario, conversation.scenario_id)

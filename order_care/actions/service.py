@@ -124,7 +124,7 @@ class ActionService:
         release_id = order_out.dataset_release_id or "release_fixtures_v1"
 
         # Phân tầng rủi ro: AMZ-ORD-CANCEL-PRE tự động thực thi 100% không cần người duyệt
-        is_auto_cancel = (quote.policy_clause_id == "AMZ-ORD-CANCEL-PRE")
+        is_auto_cancel = quote.policy_clause_id == "AMZ-ORD-CANCEL-PRE"
 
         action_request = ActionRequest(
             request_id=f"req_{uuid.uuid4().hex[:16]}",
@@ -171,7 +171,9 @@ class ActionService:
                 lease_owner=None,
                 lease_expires_at_utc=None,
                 retry_count=0,
-                result_status="simulated_succeeded" if gw_result.success else "failed_final",
+                result_status="simulated_succeeded"
+                if gw_result.success
+                else "failed_final",
                 amount_centavos=action_request.amount_centavos,
                 error_message=gw_result.error_message,
                 executed_at_utc=now,
@@ -631,7 +633,9 @@ class ActionService:
         if action_request.action_type == "cancel":
             order.order_status = "canceled"
 
-        execution.result_status = "simulated_succeeded" if gw_result.success else "failed_final"
+        execution.result_status = (
+            "simulated_succeeded" if gw_result.success else "failed_final"
+        )
         execution.error_message = gw_result.error_message
         execution.lease_owner = None
         execution.lease_expires_at_utc = None
@@ -661,11 +665,13 @@ class ActionService:
             idempotency_key=payload.idempotency_key,
             request_payload_hash=payload_hash,
             response_status_code=200 if gw_result.success else 500,
-            response_body_json=json.dumps({
-                "execution_id": execution.execution_id,
-                "refund_id": gw_result.refund_id,
-                "status": gw_result.status,
-            }),
+            response_body_json=json.dumps(
+                {
+                    "execution_id": execution.execution_id,
+                    "refund_id": gw_result.refund_id,
+                    "status": gw_result.status,
+                }
+            ),
             created_at_utc=now,
         )
         session.add(idemp)

@@ -5,7 +5,7 @@
 3. Tương thích ngược với các trường hợp kiểm thử có business_time.
 """
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -14,7 +14,7 @@ SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
 
 def now_utc() -> datetime:
     """Trả về thời gian hiện tại của hệ thống theo chuẩn UTC."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def parse_datetime_flexible(val: Any) -> datetime | None:
@@ -30,7 +30,7 @@ def parse_datetime_flexible(val: Any) -> datetime | None:
         if "T" in text:
             return datetime.fromisoformat(text)
         return datetime.strptime(text, "%Y-%m-%d %H:%M:%S")
-    except Exception:
+    except (ValueError, TypeError):
         return None
 
 
@@ -44,17 +44,21 @@ def to_sao_paulo(dt: datetime) -> datetime:
 def to_utc(dt: datetime) -> datetime:
     """Đảm bảo datetime có múi giờ UTC."""
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
 
 
 class TimeContext:
-    def __init__(self, business_time: datetime | None = None, server_now_utc: datetime | None = None):
+    def __init__(
+        self,
+        business_time: datetime | None = None,
+        server_now_utc: datetime | None = None,
+    ):
         if business_time is None:
             self.business_time = to_sao_paulo(now_utc())
         else:
             self.business_time = to_sao_paulo(business_time)
-            
+
         if server_now_utc is None:
             self.server_now_utc = now_utc()
         else:
@@ -87,7 +91,9 @@ def is_order_late_local(
     return b_sp.date() > est_sp.date()
 
 
-def overdue_days(estimated_delivery: datetime, business_time: datetime | None = None) -> int:
+def overdue_days(
+    estimated_delivery: datetime, business_time: datetime | None = None
+) -> int:
     """
     Số ngày trễ theo ngày địa phương.
     Nếu business_time là None, dùng now_utc().
@@ -126,7 +132,10 @@ def mask_future_milestones(
             if dt and to_sao_paulo(dt) > b_sp:
                 masked[field] = None
 
-    if masked.get("order_delivered_customer_date") is None and masked.get("order_status") == "delivered":
+    if (
+        masked.get("order_delivered_customer_date") is None
+        and masked.get("order_status") == "delivered"
+    ):
         if masked.get("order_delivered_carrier_date") is not None:
             masked["order_status"] = "shipped"
         else:

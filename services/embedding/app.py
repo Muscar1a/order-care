@@ -9,14 +9,13 @@ Cung cấp cả giao diện trực quan và REST API:
 import logging
 import os
 from pathlib import Path
-from typing import List, Union
 
+import gradio as gr
+import yaml
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastembed import TextEmbedding
-import gradio as gr
 from pydantic import BaseModel, Field
-import yaml
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("embedding-service")
@@ -30,13 +29,17 @@ def load_service_config() -> dict:
         try:
             with open(CONFIG_PATH, "r", encoding="utf-8") as f:
                 return yaml.safe_load(f) or {}
-        except Exception as exc:
-            logger.warning("Không thể đọc tệp config.yaml: %s. Dùng cấu hình mặc định.", exc)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "Không thể đọc tệp config.yaml: %s. Dùng cấu hình mặc định.", exc
+            )
     return {}
 
 
 _config = load_service_config()
-MODEL_NAME = os.getenv("EMBEDDING_MODEL_NAME", _config.get("model_name", "BAAI/bge-base-en-v1.5"))
+MODEL_NAME = os.getenv(
+    "EMBEDDING_MODEL_NAME", _config.get("model_name", "BAAI/bge-base-en-v1.5")
+)
 EXPECTED_DIM = int(os.getenv("EMBEDDING_DIMENSION", _config.get("dimension", 768)))
 
 logger.info("Đang nạp mô hình FastEmbed ONNX: %s...", MODEL_NAME)
@@ -62,14 +65,16 @@ app.add_middleware(
 
 
 class EmbedRequest(BaseModel):
-    texts: Union[str, List[str]] = Field(
+    texts: str | list[str] = Field(
         ...,
         description="Một chuỗi văn bản hoặc danh sách các chuỗi văn bản cần tính vector",
     )
 
 
 class EmbedResponse(BaseModel):
-    embeddings: List[List[float]] = Field(..., description="Danh sách các vector 768 chiều")
+    embeddings: list[list[float]] = Field(
+        ..., description="Danh sách các vector 768 chiều"
+    )
     dimension: int = Field(default=EXPECTED_DIM, description="Kích thước vector")
     count: int = Field(..., description="Số lượng chuỗi đã xử lý")
 
@@ -100,7 +105,7 @@ def generate_embeddings(payload: EmbedRequest):
             dimension=len(embeddings[0]) if embeddings else EXPECTED_DIM,
             count=len(embeddings),
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         logger.error("Lỗi tính toán vector: %s", exc)
         raise HTTPException(status_code=500, detail=str(exc))
 
@@ -110,13 +115,13 @@ def test_embedding_ui(text: str) -> str:
     if not text.strip():
         return "Vui lòng nhập văn bản cần thử nghiệm."
     try:
-        vec = list(embedding_model.embed([text]))[0].tolist()
+        vec = next(iter(embedding_model.embed([text]))).tolist()
         return (
             f"Kích thước vector: {len(vec)} chiều\n"
             f"5 giá trị đầu tiên: {vec[:5]}\n\n"
             f"Vector đầy đủ:\n{vec}"
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return f"Lỗi: {exc}"
 
 

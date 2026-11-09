@@ -2,9 +2,9 @@
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,8 +24,8 @@ CORPUS_PATH = (
 
 # ponytail: stdlib one-liner parses ISO timestamp directly to UTC
 def _parse_iso_utc(date_str: str) -> datetime:
-    dt = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    dt = datetime.fromisoformat(date_str)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 async def load_corpus_into_db(
@@ -85,7 +85,9 @@ async def load_corpus_into_db(
             for lang in ("vi", "en"):
                 clause_pk = f"{v}_{clause_id}_{lang}"
                 title = clause_item.get(f"title_{lang}") or clause_item.get("title", "")
-                text_content = clause_item.get(f"text_{lang}") or clause_item.get("text", "")
+                text_content = clause_item.get(f"text_{lang}") or clause_item.get(
+                    "text", ""
+                )
 
                 existing = await session.get(PolicyClause, clause_pk)
                 if existing is not None:
@@ -142,7 +144,7 @@ async def search_policies(
     if query.business_time:
         b_time = query.business_time
         if b_time.tzinfo is None:
-            b_time = b_time.replace(tzinfo=timezone.utc)
+            b_time = b_time.replace(tzinfo=UTC)
         stmt = stmt.where(
             PolicyRelease.effective_from <= b_time,
             PolicyRelease.effective_to >= b_time,
@@ -169,15 +171,9 @@ async def search_policies(
 
         rel_version = release.version if release else query.version
         eff_from = (
-            release.effective_from
-            if release
-            else datetime.min.replace(tzinfo=timezone.utc)
+            release.effective_from if release else datetime.min.replace(tzinfo=UTC)
         )
-        eff_to = (
-            release.effective_to
-            if release
-            else datetime.max.replace(tzinfo=timezone.utc)
-        )
+        eff_to = release.effective_to if release else datetime.max.replace(tzinfo=UTC)
         lang: Literal["vi", "en"] = "vi" if clause.language == "vi" else "en"
 
         results.append(
@@ -226,12 +222,8 @@ async def get_clause_by_id(
     release: PolicyRelease = row[1]
 
     rel_version = release.version if release else version
-    eff_from = (
-        release.effective_from if release else datetime.min.replace(tzinfo=timezone.utc)
-    )
-    eff_to = (
-        release.effective_to if release else datetime.max.replace(tzinfo=timezone.utc)
-    )
+    eff_from = release.effective_from if release else datetime.min.replace(tzinfo=UTC)
+    eff_to = release.effective_to if release else datetime.max.replace(tzinfo=UTC)
     lang: Literal["vi", "en"] = "vi" if clause.language == "vi" else "en"
 
     return PolicyClauseOutput(

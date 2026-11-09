@@ -1,6 +1,7 @@
 """Schemas for Product Catalog and Shopping Checkout."""
 
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -49,7 +50,9 @@ class CheckoutItemInput(BaseModel):
 
 class CheckoutInput(BaseModel):
     items: list[CheckoutItemInput] = Field(min_length=1, max_length=20)
-    payment_type: Literal["credit_card", "boleto", "voucher", "debit_card"] = "credit_card"
+    payment_type: Literal["credit_card", "boleto", "voucher", "debit_card"] = (
+        "credit_card"
+    )
     shipping_address: str | None = Field(default=None, max_length=255)
 
 

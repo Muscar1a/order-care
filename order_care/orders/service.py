@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Literal
 
 from sqlalchemy import select
@@ -11,7 +11,12 @@ from order_care.auth.guard import (
     ResourceNotFoundError,
 )
 from order_care.catalog.service import catalog_service
-from order_care.core.time_context import now_utc, parse_datetime_flexible, to_sao_paulo, to_utc
+from order_care.core.time_context import (
+    now_utc,
+    parse_datetime_flexible,
+    to_sao_paulo,
+    to_utc,
+)
 from order_care.db.models import DatasetRelease, Order, Principal, Scenario
 from order_care.orders.schemas import (
     ItemOutput,
@@ -98,10 +103,7 @@ def present_order(
     scenario: Scenario | None,
     release: DatasetRelease | None,
 ) -> OrderOutput:
-    is_scenario = bool(
-        order.is_scenario_override
-        or order.scenario_id
-    )
+    is_scenario = bool(order.is_scenario_override or order.scenario_id)
 
     business_time = None
     scenario_id = None
@@ -312,7 +314,9 @@ class OrderService:
             statement = statement.where(Order.order_id > after)
 
         rows = (
-            await session.execute(statement.order_by(Order.order_id.desc()).limit(limit + 1))
+            await session.execute(
+                statement.order_by(Order.order_id.desc()).limit(limit + 1)
+            )
         ).all()
 
         return OrderPage(

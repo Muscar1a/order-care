@@ -5,7 +5,7 @@ import re
 import secrets
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from pwdlib import PasswordHash
 from sqlalchemy import select
@@ -55,7 +55,7 @@ def hash_token(raw_token: str) -> str:
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class AuthService:
@@ -122,7 +122,7 @@ class AuthService:
         if self.verify_password(plain_password, principal.password_hash):
             return principal
         try_digest = hashlib.sha256(
-            f"order_care_auth_v1:{plain_password}".encode("utf-8")
+            f"order_care_auth_v1:{plain_password}".encode()
         ).hexdigest()
         if self.verify_password(try_digest, principal.password_hash):
             return principal
@@ -139,10 +139,14 @@ class AuthService:
         """Đăng ký tài khoản mới chuẩn production với băm Argon2id và phiên bảo mật."""
         clean_email = email.strip().lower()
         if not EMAIL_REGEX.match(clean_email):
-            raise InvalidEmailError("Địa chỉ email không đúng định dạng chuẩn RFC 5322.")
+            raise InvalidEmailError(
+                "Địa chỉ email không đúng định dạng chuẩn RFC 5322."
+            )
 
         if not HEX_SHA256_REGEX.match(password_digest):
-            raise WeakPasswordError("Mật khẩu mã hóa không hợp lệ hoặc không đúng chuẩn.")
+            raise WeakPasswordError(
+                "Mật khẩu mã hóa không hợp lệ hoặc không đúng chuẩn."
+            )
 
         clean_name = full_name.strip()
         if len(clean_name) < 2 or len(clean_name) > 128:

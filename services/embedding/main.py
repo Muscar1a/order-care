@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI):
         )
     except Exception as exc:
         logger.error("Lỗi khi nạp mô hình: %s", exc)
-        raise exc
+        raise
     yield
     logger.info("Đang giải phóng tài nguyên mô hình.")
 
@@ -108,4 +108,4 @@ async def generate_embeddings(payload: EmbedRequest):
         )
     except Exception as exc:
         logger.error("Lỗi tính toán vector: %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(status_code=500, detail=str(exc)) from exc

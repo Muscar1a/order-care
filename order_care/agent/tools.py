@@ -143,7 +143,9 @@ class AgentToolExecutor:
     ) -> dict[str, Any]:
         limit = min(int(arguments.get("limit", 10)), 50)
         after = arguments.get("after")
-        page = await self.orders.list_orders(session, principal, limit=limit, after=after)
+        page = await self.orders.list_orders(
+            session, principal, limit=limit, after=after
+        )
         return {
             "status": "success",
             "orders": [o.model_dump(mode="json") for o in page.orders],

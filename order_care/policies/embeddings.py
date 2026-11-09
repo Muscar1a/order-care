@@ -39,7 +39,9 @@ class EmbeddingService:
         if self.service_url:
             self.service_url = str(self.service_url).rstrip("/")
 
-        self.model = model or getattr(llm_settings, "embedding_model", "BAAI/bge-base-en-v1.5")
+        self.model = model or getattr(
+            llm_settings, "embedding_model", "BAAI/bge-base-en-v1.5"
+        )
         self.dimension = int(getattr(llm_settings, "embedding_dimension", 768))
 
         self.api_key = (
@@ -51,7 +53,11 @@ class EmbeddingService:
         self._local_model = None
 
         # 1. Google GenAI Client (khi truyền api_key và cần tương thích ngược)
-        if self.api_key and not self.use_mock and ("gemini" in self.model or "text-embedding" in self.model):
+        if (
+            self.api_key
+            and not self.use_mock
+            and ("gemini" in self.model or "text-embedding" in self.model)
+        ):
             try:
                 from google import genai
 
@@ -60,12 +66,17 @@ class EmbeddingService:
                 logger.debug("Google genai SDK không khả dụng.")
 
         # 2. FastEmbed Local (khi không có service_url và không có GenAI client)
-        if not self.service_url and not self.use_mock and not self._client and not self.api_key:
+        if (
+            not self.service_url
+            and not self.use_mock
+            and not self._client
+            and not self.api_key
+        ):
             try:
                 from fastembed import TextEmbedding
 
                 self._local_model = TextEmbedding(model_name=self.model)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 self._local_model = None
 
     def _generate_mock_vector(self, text: str, dim: int = 768) -> list[float]:
@@ -99,7 +110,9 @@ class EmbeddingService:
                 if res.embeddings and res.embeddings[0].values:
                     return res.embeddings[0].values
             except Exception as exc:  # noqa: BLE001
-                logger.warning("Lỗi tạo vector từ Google GenAI: %s. Dùng vector giả lập.", exc)
+                logger.warning(
+                    "Lỗi tạo vector từ Google GenAI: %s. Dùng vector giả lập.", exc
+                )
             return self._generate_mock_vector(text, dim=self.dimension)
 
         # Ưu tiên 2: Gọi Dịch vụ AI Worker ngoài qua HTTP
@@ -115,7 +128,7 @@ class EmbeddingService:
                         embeddings = data.get("embeddings", [])
                         if embeddings and len(embeddings[0]) == self.dimension:
                             return embeddings[0]
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 logger.warning(
                     "Lỗi kết nối tới Dịch vụ AI Worker (%s): %s. Chuyển sang dự phòng.",
                     self.service_url,
@@ -128,7 +141,7 @@ class EmbeddingService:
                 vecs = list(self._local_model.embed([text]))
                 if vecs:
                     return vecs[0].tolist()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 logger.warning("Lỗi suy luận FastEmbed cục bộ: %s", exc)
 
         # Ưu tiên 4: Mock fallback xác định dựa trên SHA-256
@@ -160,8 +173,10 @@ class EmbeddingService:
                         embeddings = data.get("embeddings", [])
                         if len(embeddings) == len(texts):
                             return embeddings
-            except Exception as exc:
-                logger.warning("Lỗi gửi lô sang AI Worker (%s): %s", self.service_url, exc)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "Lỗi gửi lô sang AI Worker (%s): %s", self.service_url, exc
+                )
 
         # Ưu tiên 3: Xử lý theo lô qua FastEmbed cục bộ
         if self._local_model is not None:
@@ -169,7 +184,7 @@ class EmbeddingService:
                 sanitized = [t if t.strip() else " " for t in texts]
                 vecs = list(self._local_model.embed(sanitized))
                 return [v.tolist() for v in vecs]
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 logger.warning("Lỗi suy luận lô FastEmbed cục bộ: %s", exc)
 
         return [await self.get_embedding(t) for t in texts]

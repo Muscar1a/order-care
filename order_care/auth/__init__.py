@@ -7,10 +7,10 @@ from order_care.auth.guard import (
 from order_care.auth.service import AuthService, hash_token
 
 __all__ = [
-    "AuthService",
     "AccessGuard",
     "AuthError",
-    "ResourceNotFoundError",
+    "AuthService",
     "PermissionDeniedError",
+    "ResourceNotFoundError",
     "hash_token",
 ]

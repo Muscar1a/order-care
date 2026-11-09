@@ -43,9 +43,7 @@ class PolicyClause(Base):
     language: Mapped[str] = mapped_column(String(8), nullable=False)  # vi, en
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     text_content: Mapped[str] = mapped_column(Text, nullable=False)
-    embedding: Mapped[list[float] | None] = mapped_column(
-        Vector(768), nullable=True
-    )
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(768), nullable=True)
 
     release: Mapped["PolicyRelease"] = relationship(back_populates="clauses")
 

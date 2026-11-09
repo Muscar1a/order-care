@@ -5,7 +5,7 @@ Mô phỏng an toàn giao dịch hoàn tiền trong môi trường kiểm thử/
 
 import secrets
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 
@@ -20,7 +20,7 @@ class RefundResult:
     gateway_reference: str | None = None
     error_code: str | None = None
     error_message: str | None = None
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
     raw_response: dict[str, Any] = field(default_factory=dict)
 
 
@@ -57,7 +57,7 @@ class SandboxPaymentGateway:
             )
 
         refund_id = f"rfnd_sbx_{secrets.token_hex(8)}"
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         record = {
             "refund_id": refund_id,

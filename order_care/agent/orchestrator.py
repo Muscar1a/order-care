@@ -298,9 +298,7 @@ class AgentOrchestrator:
         )
 
         combined_thought = (
-            "\n\n".join(collected_thoughts).strip()
-            if collected_thoughts
-            else None
+            "\n\n".join(collected_thoughts).strip() if collected_thoughts else None
         )
 
         return AgentTurnResult(

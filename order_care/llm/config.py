@@ -19,9 +19,7 @@ class YamlModelConfigSettingsSource(YamlConfigSettingsSource):
     """Nạp cấu hình từ config.yaml, hỗ trợ cả định dạng phẳng lẫn khối lồng nhau 'llm'."""
 
     def __init__(self, settings_cls: type[BaseSettings], yaml_file: Path | None = None):
-        import order_care.llm.config as cfg_mod
-
-        super().__init__(settings_cls, yaml_file=yaml_file or cfg_mod.CONFIG_YAML_PATH)
+        super().__init__(settings_cls, yaml_file=yaml_file or CONFIG_YAML_PATH)
 
     def _read_file(self, file_path: Path) -> dict[str, Any]:
         data = super()._read_file(file_path)
@@ -111,14 +109,10 @@ class LLMSettings(BaseSettings):
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         # ponytail: Priority order: explicit init kwargs > env vars > config.yaml > .env > defaults
-        import order_care.llm.config as cfg_mod
-
         return (
             init_settings,
             env_settings,
-            YamlModelConfigSettingsSource(
-                settings_cls, yaml_file=cfg_mod.CONFIG_YAML_PATH
-            ),
+            YamlModelConfigSettingsSource(settings_cls, yaml_file=CONFIG_YAML_PATH),
             dotenv_settings,
             file_secret_settings,
         )

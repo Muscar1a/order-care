@@ -11,7 +11,7 @@ Hiện thực hóa toàn diện các điều khoản chính sách Amazon từ da
 
 import json
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -117,7 +117,8 @@ class AmazonPolicyEngine:
             or not money_matched
             or order.get("items_count", 0) == 0
             or order.get("payments_count", 0) == 0
-            or status not in {
+            or status
+            not in {
                 "created",
                 "approved",
                 "invoiced",
@@ -151,8 +152,12 @@ class AmazonPolicyEngine:
                 policy_clause_id="RET-01",
             )
 
-        carrier_date = parse_datetime_flexible(order.get("order_delivered_carrier_date"))
-        delivered_date = parse_datetime_flexible(order.get("order_delivered_customer_date"))
+        carrier_date = parse_datetime_flexible(
+            order.get("order_delivered_carrier_date")
+        )
+        delivered_date = parse_datetime_flexible(
+            order.get("order_delivered_customer_date")
+        )
         est_date = parse_datetime_flexible(order.get("order_estimated_delivery_date"))
 
         # =====================================================================
@@ -282,8 +287,8 @@ class AmazonPolicyEngine:
                             requires_approval=False,
                             reason_code="ERR_SHIP_WAIT_48H",
                             message=(
-                                f"Đơn hàng trễ hạn dự kiến dưới 48 giờ. "
-                                f"Theo chính sách Amazon, quý khách vui lòng chờ thêm tối đa 48 giờ."
+                                "Đơn hàng trễ hạn dự kiến dưới 48 giờ. "
+                                "Theo chính sách Amazon, quý khách vui lòng chờ thêm tối đa 48 giờ."
                             ),
                             policy_clause_id="AMZ-SHIP-LATE-48H",
                         )
@@ -300,8 +305,8 @@ class AmazonPolicyEngine:
                             requires_approval=True,  # Người duyệt kiểm tra bưu tá/vận đơn
                             reason_code="OK_REFUND_LATE_DELIVERY",
                             message=(
-                                f"Đơn hàng đã trễ hạn giao quá 48 giờ. "
-                                f"Đề nghị hoàn tiền đã được chuyển người duyệt thẩm định."
+                                "Đơn hàng đã trễ hạn giao quá 48 giờ. "
+                                "Đề nghị hoàn tiền đã được chuyển người duyệt thẩm định."
                             ),
                             policy_clause_id="AMZ-SHIP-LATE-30D",
                         )

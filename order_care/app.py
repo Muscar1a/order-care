@@ -4,7 +4,7 @@ import secrets
 import time
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi import Path as RoutePath
@@ -673,8 +673,8 @@ async def get_conversation(
 async def check_action_eligibility(
     order_id: str,
     request: Request,
-    action_type: ActionType = Query(),
-    dispute_type: DisputeType | None = Query(default=None),
+    action_type: Annotated[ActionType, Query()],
+    dispute_type: Annotated[DisputeType | None, Query()] = None,
 ):
     async with transaction_scope() as session:
         principal = await current_principal(

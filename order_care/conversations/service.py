@@ -1,7 +1,7 @@
 import hashlib
 import json
 import secrets
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,7 +23,7 @@ from order_care.quotes.service import QuoteService
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class IdempotencyConflictError(AuthError):
@@ -37,7 +37,11 @@ class ConversationInputError(ValueError):
 class ConversationService:
     """Caller owns the transaction and commits before reporting success."""
 
-    def __init__(self, guard: AccessGuard | None = None, quote_service: QuoteService | None = None):
+    def __init__(
+        self,
+        guard: AccessGuard | None = None,
+        quote_service: QuoteService | None = None,
+    ):
         self.guard = guard or AccessGuard()
         self.quote_service = quote_service or QuoteService()
 

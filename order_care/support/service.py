@@ -26,18 +26,22 @@ class SupportCaseService:
 
         order_output = await self.orders.get_order(session, principal, order_id)
 
-        if payload.issue_type == "late_delivery":
-            if order_output.order_status == "delivered":
-                raise HTTPException(
-                    422,
-                    "Đơn hàng đã ghi nhận giao thành công. Vui lòng chọn loại vấn đề chưa nhận được hàng.",
-                )
-        elif payload.issue_type == "delivered_not_received":
-            if order_output.order_status != "delivered":
-                raise HTTPException(
-                    422,
-                    "Đơn hàng chưa ở trạng thái đã giao.",
-                )
+        if (
+            payload.issue_type == "late_delivery"
+            and order_output.order_status == "delivered"
+        ):
+            raise HTTPException(
+                422,
+                "Đơn hàng đã ghi nhận giao thành công. Vui lòng chọn loại vấn đề chưa nhận được hàng.",
+            )
+        elif (
+            payload.issue_type == "delivered_not_received"
+            and order_output.order_status != "delivered"
+        ):
+            raise HTTPException(
+                422,
+                "Đơn hàng chưa ở trạng thái đã giao.",
+            )
 
         stmt = select(SupportCase).where(
             SupportCase.order_id == order_id,
@@ -119,7 +123,13 @@ class SupportCaseService:
         limit: int = 50,
         offset: int = 0,
     ) -> list[SupportCase]:
-        if principal.role not in {"support_agent", "agent", "ops", "operator", "approver"}:
+        if principal.role not in {
+            "support_agent",
+            "agent",
+            "ops",
+            "operator",
+            "approver",
+        }:
             raise HTTPException(
                 403, "Chỉ nhân viên hoặc quản trị viên mới có quyền xem danh sách."
             )

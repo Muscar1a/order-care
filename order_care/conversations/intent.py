@@ -3,29 +3,27 @@
 import re
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
+from typing import ClassVar
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from order_care.auth.guard import AccessGuard
 from order_care.conversations.context import (
     ConversationContextManager,
     OrderResolutionResult,
 )
-from order_care.conversations.service import ConversationService
-from order_care.db.models import Conversation, Principal
+from order_care.db.models import Principal
 from order_care.quotes.service import QuoteService
 
 
 class UserIntent(str, Enum):
-    LOOKUP = "lookup"                  # Tra cứu đơn, mốc giao, mặt hàng
+    LOOKUP = "lookup"  # Tra cứu đơn, mốc giao, mặt hàng
     POLICY_INQUIRY = "policy_inquiry"  # Hỏi chính sách, quy định, điều khoản
-    LATE_DELIVERY = "late_delivery"    # Báo giao trễ, chậm đơn
-    CANCEL = "cancel"                  # Yêu cầu hủy đơn
-    REFUND = "refund"                  # Yêu cầu hoàn tiền
-    ESCALATE = "escalate"              # Khiếu nại hàng lỗi, thiếu hàng, gặp nhân viên
-    GENERAL = "general"                # Chào hỏi, giới thiệu, câu hỏi mở tổng quát
-    UNKNOWN = "unknown"                # Ý định mập mờ, chưa rõ
+    LATE_DELIVERY = "late_delivery"  # Báo giao trễ, chậm đơn
+    CANCEL = "cancel"  # Yêu cầu hủy đơn
+    REFUND = "refund"  # Yêu cầu hoàn tiền
+    ESCALATE = "escalate"  # Khiếu nại hàng lỗi, thiếu hàng, gặp nhân viên
+    GENERAL = "general"  # Chào hỏi, giới thiệu, câu hỏi mở tổng quát
+    UNKNOWN = "unknown"  # Ý định mập mờ, chưa rõ
 
 
 @dataclass
@@ -114,7 +112,7 @@ REASON_PATTERNS = [
 class IntentClassifier:
     """Phân loại và trích xuất các ý định trong câu nói của khách hàng."""
 
-    SPECIFIC_POLICY_TOPIC_PATTERNS = [
+    SPECIFIC_POLICY_TOPIC_PATTERNS: ClassVar[list[str]] = [
         r"\b(hủy|cancel|cancellation)\b",
         r"\b(hoàn|trả\s*hàng|đổi\s*trả|refund|return)\b",
         r"\b(giao\s*trễ|giao\s*chậm|chậm|giao|vận\s*chuyển|phí\s*ship|ship|delivery|shipping|late)\b",
@@ -180,8 +178,7 @@ class IntentClassifier:
 
         # Kiểm tra LOOKUP
         if any(
-            re.search(pat, text_lower)
-            for pat in INTENT_PATTERNS[UserIntent.LOOKUP]
+            re.search(pat, text_lower) for pat in INTENT_PATTERNS[UserIntent.LOOKUP]
         ):
             detected.append(UserIntent.LOOKUP)
 
@@ -193,25 +190,20 @@ class IntentClassifier:
             detected.append(UserIntent.LATE_DELIVERY)
 
         # Kiểm tra CANCEL (không phải câu hỏi chính sách thuần túy)
-        if not is_policy_cancel:
-            if any(
-                re.search(pat, text_lower)
-                for pat in INTENT_PATTERNS[UserIntent.CANCEL]
-            ):
-                detected.append(UserIntent.CANCEL)
+        if not is_policy_cancel and any(
+            re.search(pat, text_lower) for pat in INTENT_PATTERNS[UserIntent.CANCEL]
+        ):
+            detected.append(UserIntent.CANCEL)
 
         # Kiểm tra REFUND (không phải câu hỏi chính sách thuần túy)
-        if not is_policy_refund:
-            if any(
-                re.search(pat, text_lower)
-                for pat in INTENT_PATTERNS[UserIntent.REFUND]
-            ):
-                detected.append(UserIntent.REFUND)
+        if not is_policy_refund and any(
+            re.search(pat, text_lower) for pat in INTENT_PATTERNS[UserIntent.REFUND]
+        ):
+            detected.append(UserIntent.REFUND)
 
         # Kiểm tra ESCALATE
         if any(
-            re.search(pat, text_lower)
-            for pat in INTENT_PATTERNS[UserIntent.ESCALATE]
+            re.search(pat, text_lower) for pat in INTENT_PATTERNS[UserIntent.ESCALATE]
         ):
             detected.append(UserIntent.ESCALATE)
 
@@ -250,7 +242,9 @@ class IntentClassifier:
 
         # Xác định ý định chính: ưu tiên các ý định có tác động (mutating)
         mutating_intents = [
-            i for i in detected if i in (UserIntent.CANCEL, UserIntent.REFUND, UserIntent.ESCALATE)
+            i
+            for i in detected
+            if i in (UserIntent.CANCEL, UserIntent.REFUND, UserIntent.ESCALATE)
         ]
         has_mutating = len(mutating_intents) > 0
 
@@ -302,9 +296,7 @@ class IntentClassifier:
                         f"mã đơn hàng cụ thể và lý do yêu cầu (ví dụ: đổi ý, đặt nhầm sản phẩm, hoặc giao trễ...) ạ."
                     )
                 elif "order_id" in missing_fields:
-                    clarification_prompt = (
-                        f"Dạ, để tôi hỗ trợ {action_str}, Quý khách vui lòng cung cấp mã đơn hàng cần xử lý giúp tôi nhé ạ."
-                    )
+                    clarification_prompt = f"Dạ, để tôi hỗ trợ {action_str}, Quý khách vui lòng cung cấp mã đơn hàng cần xử lý giúp tôi nhé ạ."
                 else:
                     clarification_prompt = (
                         f"Dạ, để tôi hỗ trợ {action_str} nhanh chóng, Quý khách có thể chia sẻ thêm lý do "
@@ -402,8 +394,10 @@ class MultiIntentCoordinator:
 
         # 3. Tách hành động đọc và hành động có tác động
         read_actions = [
-            i for i in analysis.detected_intents
-            if i in (UserIntent.LOOKUP, UserIntent.POLICY_INQUIRY, UserIntent.LATE_DELIVERY)
+            i
+            for i in analysis.detected_intents
+            if i
+            in (UserIntent.LOOKUP, UserIntent.POLICY_INQUIRY, UserIntent.LATE_DELIVERY)
         ]
         mutating_action = None
         if analysis.has_mutating_intent and not analysis.requires_clarification:
@@ -415,11 +409,13 @@ class MultiIntentCoordinator:
         if mutating_action and active_order_id:
             action_type_str = mutating_action.value
             if action_type_str in ("cancel", "refund"):
-                superseded_count = await self.quote_service.supersede_quotes_on_intent_switch(
-                    session=session,
-                    principal_id=principal.principal_id,
-                    order_id=active_order_id,
-                    new_action_type=action_type_str,
+                superseded_count = (
+                    await self.quote_service.supersede_quotes_on_intent_switch(
+                        session=session,
+                        principal_id=principal.principal_id,
+                        order_id=active_order_id,
+                        new_action_type=action_type_str,
+                    )
                 )
                 if superseded_count > 0:
                     intent_switched = True
