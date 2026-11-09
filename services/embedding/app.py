@@ -110,6 +110,18 @@ def generate_embeddings(payload: EmbedRequest):
         raise HTTPException(status_code=500, detail=str(exc))
 
 
+try:
+    import spaces
+
+    gpu_decorator = spaces.GPU
+except ImportError:
+
+    def gpu_decorator(func):
+        """Decorator giả lập khi không chạy trên phần cứng ZeroGPU."""
+        return func
+
+
+@gpu_decorator
 def test_embedding_ui(text: str) -> str:
     """Hàm xử lý cho giao diện kiểm tra nhanh trên web."""
     if not text.strip():
