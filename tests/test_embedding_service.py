@@ -150,6 +150,7 @@ async def test_get_embedding_remote_ai_worker_fallback_on_error(monkeypatch):
         service_url="https://mock-order-care-embedding.hf.space",
         model="BAAI/bge-base-en-v1.5",
     )
+    service._local_model = None
     vec = await service.get_embedding("Văn bản kiểm tra sự cố")
     assert len(vec) == 768
     expected = service._generate_mock_vector("Văn bản kiểm tra sự cố")
