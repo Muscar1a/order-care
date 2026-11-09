@@ -315,7 +315,7 @@ class OrderService:
 
         rows = (
             await session.execute(
-                statement.order_by(Order.order_id.desc()).limit(limit + 1)
+                statement.order_by(Order.order_id).limit(limit + 1)
             )
         ).all()
 

@@ -32,6 +32,17 @@ def anyio_backend():
     return "asyncio"
 
 
+@pytest.fixture(autouse=True)
+def reset_rate_limit_store():
+    """Xóa bộ đệm tần suất yêu cầu trước mỗi ca kiểm thử để tránh 429 do dồn tích."""
+    try:
+        from order_care.app import _rate_limit_store
+
+        _rate_limit_store.clear()
+    except (ImportError, AttributeError):
+        pass
+
+
 @asynccontextmanager
 async def _postgres_schema():
     if not HAS_DB_FIXTURES:
