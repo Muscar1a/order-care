@@ -112,16 +112,21 @@ def generate_embeddings(payload: EmbedRequest):
 
 try:
     import spaces
-
-    gpu_decorator = spaces.GPU
 except ImportError:
 
-    def gpu_decorator(func):
-        """Decorator giả lập khi không chạy trên phần cứng ZeroGPU."""
-        return func
+    class _SpacesMock:
+        """Giả lập module spaces cho môi trường local và CI/CD không có ZeroGPU."""
+
+        @staticmethod
+        def GPU(func=None, *args, **kwargs):
+            if func is not None:
+                return func
+            return lambda f: f
+
+    spaces = _SpacesMock()
 
 
-@gpu_decorator
+@spaces.GPU
 def test_embedding_ui(text: str) -> str:
     """Hàm xử lý cho giao diện kiểm tra nhanh trên web."""
     if not text.strip():
