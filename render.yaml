@@ -10,7 +10,7 @@ services:
         value: 8000
       - key: DATABASE_URL
         sync: false
-      - key: GOOGLE_API_KEY
+      - key: OPENAI_API_KEY
         sync: false
       - key: CORS_ALLOW_ALL
         value: "true"
