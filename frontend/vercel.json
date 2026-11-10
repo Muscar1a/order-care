@@ -1,0 +1,60 @@
+{
+  "rewrites": [
+    {
+      "source": "/auth/:path*",
+      "destination": "https://order-care-backend.onrender.com/auth/:path*"
+    },
+    {
+      "source": "/orders/:path*",
+      "destination": "https://order-care-backend.onrender.com/orders/:path*"
+    },
+    {
+      "source": "/conversations/:path*",
+      "destination": "https://order-care-backend.onrender.com/conversations/:path*"
+    },
+    {
+      "source": "/support-cases/:path*",
+      "destination": "https://order-care-backend.onrender.com/support-cases/:path*"
+    },
+    {
+      "source": "/action-requests/:path*",
+      "destination": "https://order-care-backend.onrender.com/action-requests/:path*"
+    },
+    {
+      "source": "/approvals/:path*",
+      "destination": "https://order-care-backend.onrender.com/approvals/:path*"
+    },
+    {
+      "source": "/policies/:path*",
+      "destination": "https://order-care-backend.onrender.com/policies/:path*"
+    },
+    {
+      "source": "/quotes/:path*",
+      "destination": "https://order-care-backend.onrender.com/quotes/:path*"
+    },
+    {
+      "source": "/agent/:path*",
+      "destination": "https://order-care-backend.onrender.com/agent/:path*"
+    },
+    {
+      "source": "/system/:path*",
+      "destination": "https://order-care-backend.onrender.com/system/:path*"
+    },
+    {
+      "source": "/products/:path*",
+      "destination": "https://order-care-backend.onrender.com/products/:path*"
+    },
+    {
+      "source": "/customer/:path*",
+      "destination": "https://order-care-backend.onrender.com/customer/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://order-care-backend.onrender.com/health"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
