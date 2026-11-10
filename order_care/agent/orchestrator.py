@@ -27,6 +27,7 @@ from order_care.agent.schemas import (
 )
 from order_care.agent.security import INJECTION_PATTERNS, sanitize_user_input
 from order_care.agent.tools import AGENT_TOOLS, AgentToolExecutor
+from order_care.auth.guard import ResourceNotFoundError
 from order_care.conversations.context import ConversationContextManager
 from order_care.conversations.intent import IntentClassifier, MultiIntentCoordinator
 from order_care.db.models import Principal
@@ -121,12 +122,22 @@ class AgentOrchestrator:
             )
 
         # 2. Xử lý ngữ cảnh và ý định (M2-02, M2-03)
-        plan = await self.coordinator.coordinate(
-            session=session,
-            principal=principal,
-            conversation_id=conversation_id,
-            user_text=clean_input,
-        )
+        try:
+            plan = await self.coordinator.coordinate(
+                session=session,
+                principal=principal,
+                conversation_id=conversation_id,
+                user_text=clean_input,
+            )
+        except ResourceNotFoundError:
+            audit.duration_seconds = time.monotonic() - start_time
+            msg = "Hệ thống không tìm thấy đơn hàng yêu cầu thuộc quyền sở hữu của Quý khách."
+            return AgentTurnResult(
+                content=msg,
+                trace_id=effective_trace_id,
+                audit=audit,
+                clarification_prompt=msg,
+            )
 
         clarification_prompt = (
             plan.order_resolution.clarification_message

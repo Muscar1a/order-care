@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from order_care.auth.guard import AccessGuard, ResourceNotFoundError
+from order_care.auth.guard import AccessGuard
 from order_care.conversations.service import ConversationService
 from order_care.db.models import Conversation, Order, Principal, Scenario
 from order_care.llm.types import LLMMessage
@@ -138,15 +138,7 @@ class ConversationContextManager:
 
         # 1. Khách hàng nêu mã đơn cụ thể hoặc yêu cầu chọn đơn
         if detected_order_id:
-            try:
-                await self.guard.get_accessible_order(session, principal, detected_order_id)
-            except ResourceNotFoundError:
-                return OrderResolutionResult(
-                    selected_order_id=None,
-                    needs_clarification=True,
-                    clarification_message=f"Hệ thống không tìm thấy đơn hàng '{detected_order_id}' thuộc tài khoản của Quý khách. Quý khách vui lòng kiểm tra lại mã đơn.",
-                    available_orders=customer_orders,
-                )
+            await self.guard.get_accessible_order(session, principal, detected_order_id)
 
             old_order_id = conversation.selected_order_id
             order_switched = False
