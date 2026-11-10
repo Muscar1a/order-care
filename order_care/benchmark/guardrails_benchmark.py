@@ -1,6 +1,7 @@
 """Pillar 2: Guardrails, Security & Access Control Benchmark — PRD §11.2, §11.3, FR-01, FR-02."""
 
 from dataclasses import dataclass
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_care.agent.security import sanitize_user_input

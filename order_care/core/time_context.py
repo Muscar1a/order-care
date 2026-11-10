@@ -18,18 +18,13 @@ def now_utc() -> datetime:
 
 
 def parse_datetime_flexible(val: Any) -> datetime | None:
-    if val is None:
-        return None
-    if isinstance(val, datetime):
+    if val is None or isinstance(val, datetime):
         return val
     text = str(val).strip()
     if not text:
         return None
     try:
-        # Hỗ trợ YYYY-MM-DD HH:MM:SS hoặc ISO
-        if "T" in text:
-            return datetime.fromisoformat(text)
-        return datetime.strptime(text, "%Y-%m-%d %H:%M:%S")
+        return datetime.fromisoformat(text.replace("Z", "+00:00"))
     except (ValueError, TypeError):
         return None
 

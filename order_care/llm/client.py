@@ -79,15 +79,7 @@ class BaseLLMClient(ABC):
         """Tính chi phí ước tính dựa trên đơn giá của mô hình."""
         if "gemma" in model.lower():
             return 0.0
-        if (
-            "gpt-6-luna" in model.lower()
-            or "gpt-5-nano" in model.lower()
-            or "gpt" in model.lower()
-        ):
-            in_cost = (input_tokens / 1_000_000) * 0.10
-            out_cost = (output_tokens / 1_000_000) * 0.50
-            return round(in_cost + out_cost, 6)
-        return 0.0
+        return round((input_tokens * 0.10 + output_tokens * 0.50) / 1_000_000, 6)
 
     def check_budget(self, estimated_additional_cost: float = 0.0) -> None:
         """Kiểm tra tổng chi phí hiện tại trước khi gọi API có phí."""

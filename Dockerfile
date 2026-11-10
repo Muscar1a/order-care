@@ -11,9 +11,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Nạp sẵn mô hình FastEmbed ONNX (BAAI/bge-base-en-v1.5) trong lúc build image
-RUN python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='BAAI/bge-base-en-v1.5')"
-
 # Sao chép toàn bộ mã nguồn vào container
 COPY . .
 

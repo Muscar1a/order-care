@@ -1,11 +1,11 @@
 """Dịch vụ tính toán vector nhúng 768 chiều cho chính sách — PRD §6.2.
 
-Hỗ trợ 3 tầng hạ tầng:
+Hạ tầng:
 1. Cloudflare Workers AI (@cf/baai/bge-base-en-v1.5) — Chuẩn sản xuất, RAM cực thấp (< 70MB trên Render).
 2. Dedicated AI Microservice (nếu cấu hình EMBEDDING_SERVICE_URL).
-3. FastEmbed ONNX CPU in-process (dự phòng nội bộ/offline, tải lười on-demand).
+3. Google GenAI (nếu cấu hình API key).
 
-Tuyệt đối không sử dụng vector giả lập (mock embedding).
+Tuyệt đối không sử dụng vector giả lập (mock embedding) trong môi trường thực tế.
 """
 
 import logging
@@ -20,24 +20,6 @@ from order_care.llm.config import llm_settings
 logger = logging.getLogger(__name__)
 
 _UNSET = object()
-_fastembed_cache: dict[str, Any] = {}
-
-
-def get_fastembed_model(model_name: str = "BAAI/bge-base-en-v1.5") -> Any:
-    """Nạp và lưu trữ mô hình FastEmbed ONNX (Singleton) để tối ưu RAM và CPU."""
-    if model_name not in _fastembed_cache:
-        try:
-            from fastembed import TextEmbedding
-
-            logger.info("Đang nạp mô hình FastEmbed in-process: %s...", model_name)
-            model = TextEmbedding(model_name=model_name)
-            list(model.embed(["khởi động"]))
-            _fastembed_cache[model_name] = model
-            logger.info("Nạp mô hình FastEmbed %s hoàn tất.", model_name)
-        except Exception as exc:  # noqa: BLE001
-            logger.error("Không thể nạp FastEmbed in-process: %s", exc)
-            raise RuntimeError(f"Không thể khởi tạo FastEmbed model '{model_name}': {exc}") from exc
-    return _fastembed_cache[model_name]
 
 
 class EmbeddingService:
@@ -80,7 +62,6 @@ class EmbeddingService:
 
         self._client = None
         self._explicit_local_model: Any = _UNSET
-        self._cached_local_model: Any = None
 
         # 1. Google GenAI Client (khi truyền api_key và cần tương thích ngược)
         if (
@@ -105,7 +86,7 @@ class EmbeddingService:
                 self.cf_model_slug,
             )
         else:
-            logger.info("EmbeddingService sử dụng FastEmbed in-process (chế độ tải lười/offline).")
+            logger.info("EmbeddingService chưa cấu hình dịch vụ cloud.")
 
     @property
     def is_cloudflare_enabled(self) -> bool:
@@ -121,12 +102,8 @@ class EmbeddingService:
 
     @property
     def _local_model(self) -> Any:
-        """Mô hình FastEmbed ONNX cục bộ. Chỉ nạp vào RAM khi được truy xuất trực tiếp."""
-        if self._explicit_local_model is not _UNSET:
-            return self._explicit_local_model
-        if self._cached_local_model is None:
-            self._cached_local_model = get_fastembed_model(self.model)
-        return self._cached_local_model
+        """Mock model phục vụ kiểm thử."""
+        return self._explicit_local_model if self._explicit_local_model is not _UNSET else None
 
     @_local_model.setter
     def _local_model(self, value: Any) -> None:
@@ -229,17 +206,9 @@ class EmbeddingService:
         if self.is_cloudflare_enabled:
             return await self._embed_cloudflare_single(text)
 
-        # 5. FastEmbed CPU cục bộ in-process (dự phòng khi không có dịch vụ cloud)
-        if self._local_model is not None:
-            try:
-                vecs = list(self._local_model.embed([text]))
-                if vecs:
-                    return vecs[0].tolist()
-            except Exception as exc:  # noqa: BLE001
-                logger.error("Lỗi suy luận FastEmbed cục bộ: %s", exc)
-                raise RuntimeError(f"Lỗi suy luận vector FastEmbed: {exc}") from exc
-
-        raise RuntimeError(f"Không thể tạo vector nhúng cho văn bản: {text[:50]}...")
+        raise RuntimeError(
+            f"Dịch vụ vector embedding chưa được cấu hình cho văn bản: {text[:50]}..."
+        )
 
     async def get_embeddings(self, texts: Sequence[str]) -> list[list[float]]:
         """Tính toán vector cho danh sách chuỗi văn bản."""
@@ -273,11 +242,5 @@ class EmbeddingService:
         # 4. Cloudflare Workers AI
         if self.is_cloudflare_enabled:
             return await self._embed_cloudflare_batch(texts)
-
-        # 5. FastEmbed CPU cục bộ in-process
-        if self._local_model is not None:
-            sanitized = [t if t.strip() else " " for t in texts]
-            vecs = list(self._local_model.embed(sanitized))
-            return [v.tolist() for v in vecs]
 
         raise RuntimeError("Không có embedding provider hợp lệ để tính toán vector theo lô.")

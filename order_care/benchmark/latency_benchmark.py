@@ -2,6 +2,7 @@
 
 import statistics
 import time
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 

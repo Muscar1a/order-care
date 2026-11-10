@@ -1,7 +1,7 @@
 """Pillar 3: Agent Workflow & Tool Calling Benchmark — PRD §15.2, FR-06, FR-07, FR-18."""
 
 import time
-from typing import Any
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_care.agent.orchestrator import AgentOrchestrator

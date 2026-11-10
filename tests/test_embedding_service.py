@@ -19,8 +19,8 @@ async def test_get_embedding_empty_text():
 
 
 @pytest.mark.anyio
-async def test_get_embedding_fastembed_deterministic():
-    """Kiểm tra suy luận FastEmbed BAAI/bge-base-en-v1.5 cục bộ đạt chuẩn 768 chiều và chuẩn hóa l2-norm."""
+async def test_get_embedding_deterministic():
+    """Kiểm tra tính toán vector BAAI/bge-base-en-v1.5 đạt chuẩn 768 chiều và chuẩn hóa l2-norm."""
     service = EmbeddingService()
     vec1 = await service.get_embedding("Đơn hàng giao trễ")
     vec2 = await service.get_embedding("Đơn hàng giao trễ")

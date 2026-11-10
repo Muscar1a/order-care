@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from order_care.db.models import Principal, UserSession
+from order_care.db.models import Principal, UserSession, utc_now
 
 password_hasher = PasswordHash.recommended()
 
@@ -52,10 +52,6 @@ class AccountLockedError(AuthError):
 def hash_token(raw_token: str) -> str:
     """Băm mã phiên bằng SHA-256 trước khi lưu vào cơ sở dữ liệu."""
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-
-
-def utc_now() -> datetime:
-    return datetime.now(UTC)
 
 
 class AuthService:

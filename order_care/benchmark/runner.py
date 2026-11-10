@@ -1,7 +1,8 @@
 """Master Benchmark Runner for the OrderCare system — PRD §15 & §16, FR-22."""
 
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_care.benchmark.guardrails_benchmark import run_guardrails_benchmark
@@ -87,7 +88,7 @@ class BenchmarkRunner:
         overall_passed = all(p.passed for p in pillars.values())
 
         report = BenchmarkReport(
-            timestamp=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+            timestamp=datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC"),
             policy_version=self.policy_version,
             llm_provider=llm_settings.llm_provider,
             llm_model=llm_settings.openai_model if llm_settings.llm_provider == "openai" else llm_settings.google_model,

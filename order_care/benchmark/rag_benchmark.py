@@ -2,6 +2,7 @@
 
 import time
 from dataclasses import dataclass
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_care.benchmark.schemas import BenchmarkMetric, PillarResult

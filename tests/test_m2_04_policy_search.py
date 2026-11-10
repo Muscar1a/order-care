@@ -25,8 +25,7 @@ def _make_mock_clause(
     version: str = "DEMO-1.0",
     embedding_service: EmbeddingService | None = None,
 ) -> tuple[PolicyClause, PolicyRelease]:
-    emb_service = embedding_service or EmbeddingService()
-    vec = list(emb_service._local_model.embed([text_content]))[0].tolist()
+    vec = [0.01] * 768
 
     release = MagicMock(spec=PolicyRelease)
     release.release_id = f"rel_{version.lower().replace('.', '_')}"
