@@ -3,7 +3,7 @@
 **Mã điều khoản (Clause ID):** `AMZ-ORD-PRICE-ERROR`  
 **Mã quy tắc (Rule Ref):** `POL-AMZ-ORD-05`  
 **Chuyên mục:** Quản lý Đơn hàng & Điều khoản Sử dụng (Orders & Terms) (`order_management_and_terms`)  
-**Thời gian hiệu lực:** 2026-01-01 đến 2030-12-31
+**Thời gian hiệu lực:** 2016-01-01 đến 2030-12-31
 
 ## Nội dung quy định
 

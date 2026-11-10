@@ -3,7 +3,7 @@
 **Clause ID:** `AMZ-MKT-3P-RETURN`  
 **Rule Reference:** `POL-AMZ-MKT-01`  
 **Category:** Amazon Marketplace Sellers and A-to-z Guarantee (`seller_marketplace`)  
-**Effective Period:** 2026-01-01 to 2030-12-31
+**Effective Period:** 2016-01-01 to 2030-12-31
 
 ## Official Policy Terms
 

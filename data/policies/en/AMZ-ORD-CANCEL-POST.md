@@ -3,7 +3,7 @@
 **Clause ID:** `AMZ-ORD-CANCEL-POST`  
 **Rule Reference:** `POL-AMZ-ORD-02`  
 **Category:** Order Management Lifecycle and Conditions of Sale (`order_management_and_terms`)  
-**Effective Period:** 2026-01-01 to 2030-12-31
+**Effective Period:** 2016-01-01 to 2030-12-31
 
 ## Official Policy Terms
 

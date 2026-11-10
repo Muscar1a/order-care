@@ -3,7 +3,7 @@
 **Clause ID:** `AMZ-REF-REWARD-PTS`  
 **Rule Reference:** `POL-AMZ-REF-09`  
 **Category:** Amazon Refund and Reimbursement Policy (`refunds`)  
-**Effective Period:** 2026-01-01 to 2030-12-31
+**Effective Period:** 2016-01-01 to 2030-12-31
 
 ## Official Policy Terms
 

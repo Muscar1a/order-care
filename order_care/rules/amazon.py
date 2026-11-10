@@ -71,26 +71,26 @@ class AmazonPolicyEngine:
         ):
             return ActionEligibilityResult(
                 status="access_denied",
-                rule_id="POL-01",
+                rule_id="POL-AMZ-ORD-09",
                 action_type=action_type,
                 amount_centavos=0,
                 requires_approval=False,
                 reason_code="ERR_ACCESS_DENIED",
                 message="Bạn không có quyền truy cập hoặc thao tác trên đơn hàng này.",
-                policy_clause_id="ACC-01",
+                policy_clause_id="AMZ-ORD-UNAUTHORIZED",
             )
 
         # 2. APP-02: Đang có yêu cầu hoạt động
         if has_active_request:
             return ActionEligibilityResult(
                 status="conflict",
-                rule_id="POL-10",
+                rule_id="POL-AMZ-ORD-02",
                 action_type=action_type,
                 amount_centavos=0,
                 requires_approval=False,
                 reason_code="ERR_ACTIVE_REQUEST_EXISTS",
                 message="Đơn hàng đang có một yêu cầu đang hoạt động, không thể tạo thêm.",
-                policy_clause_id="APP-02",
+                policy_clause_id="AMZ-ORD-CANCEL-POST",
             )
 
         paid_amount = order.get("paid_total_centavos", 0)
@@ -100,13 +100,13 @@ class AmazonPolicyEngine:
         if valid_amount and total_refunded_centavos >= paid_amount and paid_amount > 0:
             return ActionEligibilityResult(
                 status="ineligible",
-                rule_id="POL-11",
+                rule_id="POL-AMZ-REF-10",
                 action_type=action_type,
                 amount_centavos=0,
                 requires_approval=False,
                 reason_code="ERR_ALREADY_REFUNDED",
                 message="Đơn hàng đã được hoàn tiền đầy đủ trước đó.",
-                policy_clause_id="REF-04",
+                policy_clause_id="AMZ-REF-PARTIAL-RETURN",
             )
 
         status = order.get("order_status")
@@ -130,26 +130,26 @@ class AmazonPolicyEngine:
         ):
             return ActionEligibilityResult(
                 status="needs_review",
-                rule_id="POL-09",
+                rule_id="POL-AMZ-ORD-03",
                 action_type=action_type,
                 amount_centavos=0,
                 requires_approval=True,
                 reason_code="ERR_NEEDS_REVIEW_DATA_ANOMALY",
                 message="Dữ liệu đơn hàng có bất thường; chuyển nhân viên kiểm tra.",
-                policy_clause_id="COMP-02",
+                policy_clause_id="AMZ-ORD-STATUS-FLOW",
             )
 
         # 5. RET-01: Khiếu nại hàng lỗi, thiếu hàng
         if dispute_type in ("missing_item", "defective_item", "delivered_not_received"):
             return ActionEligibilityResult(
                 status="needs_review",
-                rule_id="POL-08",
+                rule_id="POL-AMZ-RET-07",
                 action_type=action_type,
                 amount_centavos=0,
                 requires_approval=True,
                 reason_code="ERR_DISPUTE_REQUIRES_VERIFICATION",
                 message="Khiếu nại sản phẩm của bạn đã được chuyển tới nhân viên hỗ trợ.",
-                policy_clause_id="RET-01",
+                policy_clause_id="AMZ-RET-DEFECT",
             )
 
         carrier_date = parse_datetime_flexible(
@@ -226,13 +226,13 @@ class AmazonPolicyEngine:
                 remaining = max(0, paid_amount - total_refunded_centavos)
                 return ActionEligibilityResult(
                     status="eligible",
-                    rule_id="POL-07",
+                    rule_id="POL-AMZ-REF-01",
                     action_type="refund",
                     amount_centavos=remaining,
                     requires_approval=False,
                     reason_code="OK_REFUND_CANCELED_ORDER",
                     message="Hoàn lại tiền cho đơn hàng đã hủy thành công.",
-                    policy_clause_id="REF-02",
+                    policy_clause_id="AMZ-REF-TIME-CARD",
                 )
 
             # AMZ-RET-STD-30D: Đơn đã giao hàng thành công
@@ -313,22 +313,22 @@ class AmazonPolicyEngine:
 
             return ActionEligibilityResult(
                 status="ineligible",
-                rule_id="POL-02",
+                rule_id="POL-AMZ-RET-01",
                 action_type="refund",
                 amount_centavos=0,
                 requires_approval=False,
                 reason_code="ERR_REFUND_INELIGIBLE",
                 message="Đơn hàng chưa đủ điều kiện yêu cầu hoàn tiền tại thời điểm hiện tại.",
-                policy_clause_id="REF-03",
+                policy_clause_id="AMZ-RET-STD-30D",
             )
 
         return ActionEligibilityResult(
             status="needs_review",
-            rule_id="POL-09",
+            rule_id="POL-AMZ-ORD-03",
             action_type=action_type,
             amount_centavos=0,
             requires_approval=True,
             reason_code="ERR_UNKNOWN_ACTION_TYPE",
             message=f"Hành động không xác định: {action_type}",
-            policy_clause_id="COMP-02",
+            policy_clause_id="AMZ-ORD-STATUS-FLOW",
         )

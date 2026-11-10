@@ -3,7 +3,7 @@
 **Clause ID:** `AMZ-RET-INTL`  
 **Rule Reference:** `POL-AMZ-RET-08`  
 **Category:** Amazon Product Return Policy (`returns`)  
-**Effective Period:** 2026-01-01 to 2030-12-31
+**Effective Period:** 2016-01-01 to 2030-12-31
 
 ## Official Policy Terms
 

@@ -3,7 +3,7 @@
 **Mã điều khoản (Clause ID):** `AMZ-EXC-PARTIAL-DEL`  
 **Mã quy tắc (Rule Ref):** `POL-AMZ-EXC-09`  
 **Chuyên mục:** Xử lý Sự cố Kiện hàng (Package Exceptions) (`package_exceptions`)  
-**Thời gian hiệu lực:** 2026-01-01 đến 2030-12-31
+**Thời gian hiệu lực:** 2016-01-01 đến 2030-12-31
 
 ## Nội dung quy định
 

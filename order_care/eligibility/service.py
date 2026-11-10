@@ -28,6 +28,28 @@ from order_care.orders.service import (
 )
 from order_care.rules.amazon import AmazonPolicyEngine
 
+LEGACY_TO_AMAZON_CLAUSE_MAP: dict[str, str] = {
+    "ACC-01": "AMZ-ORD-UNAUTHORIZED",
+    "ACC-02": "AMZ-ORD-COMMUNICATION",
+    "STAT-01": "AMZ-ORD-STATUS-FLOW",
+    "STAT-02": "AMZ-ORD-STATUS-FLOW",
+    "SHIP-01": "AMZ-SHIP-GUARANTEE",
+    "SHIP-02": "AMZ-SHIP-LATE-48H",
+    "CANC-01": "AMZ-ORD-CANCEL-PRE",
+    "CANC-02": "AMZ-ORD-CANCEL-POST",
+    "REF-01": "AMZ-SHIP-LATE-30D",
+    "REF-02": "AMZ-REF-TIME-CARD",
+    "REF-03": "AMZ-RET-STD-30D",
+    "REF-04": "AMZ-REF-PARTIAL-RETURN",
+    "RET-01": "AMZ-RET-DEFECT",
+    "RET-02": "AMZ-RET-FREE-DROP",
+    "APP-01": "AMZ-MKT-ATOZ-TIMELINE",
+    "APP-02": "AMZ-ORD-CANCEL-POST",
+    "APP-03": "AMZ-MKT-ATOZ-COVER",
+    "COMP-01": "AMZ-MKT-ATOZ-COVER",
+    "COMP-02": "AMZ-ORD-STATUS-FLOW",
+}
+
 
 class EligibilityService:
     def __init__(self):
@@ -55,8 +77,9 @@ class EligibilityService:
             amount: int = 0,
             requires_approval: bool = False,
         ) -> EligibilityOutput:
-            clause = self.clauses.get(clause_id)
-            clause_ids = [clause_id] if clause is not None else []
+            effective_clause_id = LEGACY_TO_AMAZON_CLAUSE_MAP.get(clause_id, clause_id)
+            clause = self.clauses.get(effective_clause_id)
+            clause_ids = [effective_clause_id] if clause is not None else []
 
             if clause is None:
                 status = "needs_review"
@@ -135,8 +158,8 @@ class EligibilityService:
                 "ineligible",
                 "ERR_ACTIVE_REQUEST_EXISTS",
                 "Đơn đã có một yêu cầu đang hoạt động chờ xử lý.",
-                "POL-10",
-                "APP-02",
+                "POL-AMZ-ORD-02",
+                "AMZ-ORD-CANCEL-POST",
                 requires_approval=False,
             )
 
@@ -172,8 +195,8 @@ class EligibilityService:
                 "ineligible",
                 "ERR_ALREADY_REFUNDED",
                 "Đơn hàng đã được hoàn tiền đầy đủ trước đó.",
-                "POL-11",
-                "REF-04",
+                "POL-AMZ-REF-10",
+                "AMZ-REF-PARTIAL-RETURN",
                 requires_approval=False,
             )
 
@@ -182,8 +205,8 @@ class EligibilityService:
                 "ineligible",
                 "ERR_NO_REFUNDABLE_PAYMENT",
                 "Đơn không có số tiền thanh toán dương để hoàn.",
-                "POL-07",
-                "REF-02",
+                "POL-AMZ-REF-01",
+                "AMZ-REF-TIME-CARD",
                 requires_approval=False,
             )
 

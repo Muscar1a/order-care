@@ -33,7 +33,7 @@ POLICIES_DIR.mkdir(parents=True, exist_ok=True)
 EN_DIR.mkdir(parents=True, exist_ok=True)
 VI_DIR.mkdir(parents=True, exist_ok=True)
 
-EFFECTIVE_FROM = "2026-01-01T00:00:00Z"
+EFFECTIVE_FROM = "2016-01-01T00:00:00Z"
 EFFECTIVE_TO = "2030-12-31T23:59:59Z"
 POLICY_VERSION = "AMAZON-1.0"
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Bot,
   User,
@@ -12,14 +13,11 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
-interface NavbarProps {
-  currentView: string;
-  onNavigate: (view: string) => void;
-}
-
-export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
+export const Navbar: React.FC = () => {
   const { user, role, logout } = useAuth();
   const { lang, setLang, t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const getRoleBadge = (r: string | null) => {
     switch (r) {
@@ -39,18 +37,25 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
 
   const badge = getRoleBadge(role);
 
+  const handleBrandClick = () => {
+    if (role === 'approver') navigate('/approver');
+    else if (role === 'support_agent' || role === 'agent') navigate('/agent');
+    else if (role === 'operator') navigate('/ops');
+    else navigate('/shopping');
+  };
+
+  const isCurrent = (path: string) => {
+    if (path === '/shopping' && (location.pathname === '/shopping' || location.pathname === '/')) return true;
+    return location.pathname.startsWith(path);
+  };
+
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand Logo & Name */}
         <div
           className="flex items-center space-x-3 cursor-pointer"
-          onClick={() => {
-            if (role === 'approver') onNavigate('approver');
-            else if (role === 'support_agent' || role === 'agent') onNavigate('agent');
-            else if (role === 'operator') onNavigate('ops');
-            else onNavigate('shopping');
-          }}
+          onClick={handleBrandClick}
         >
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
             <Bot className="w-5 h-5" />
@@ -73,9 +78,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
             {(!role || role === 'customer') && (
               <>
                 <button
-                  onClick={() => onNavigate('shopping')}
+                  onClick={() => navigate('/shopping')}
                   className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg transition-all ${
-                    currentView === 'shopping'
+                    isCurrent('/shopping')
                       ? 'bg-white text-indigo-600 shadow-xs font-semibold'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -85,9 +90,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
                 </button>
 
                 <button
-                  onClick={() => onNavigate('customer')}
+                  onClick={() => navigate('/customer')}
                   className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg transition-all ${
-                    currentView === 'customer'
+                    isCurrent('/customer')
                       ? 'bg-white text-blue-600 shadow-xs font-semibold'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -101,9 +106,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
             {/* Support Agent Views */}
             {(role === 'support_agent' || role === 'agent') && (
               <button
-                onClick={() => onNavigate('agent')}
+                onClick={() => navigate('/agent')}
                 className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg transition-all ${
-                  currentView === 'agent'
+                  isCurrent('/agent')
                     ? 'bg-white text-emerald-600 shadow-xs font-semibold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
@@ -116,9 +121,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
             {/* Approver Views */}
             {role === 'approver' && (
               <button
-                onClick={() => onNavigate('approver')}
+                onClick={() => navigate('/approver')}
                 className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg transition-all ${
-                  currentView === 'approver'
+                  isCurrent('/approver')
                     ? 'bg-white text-purple-600 shadow-xs font-semibold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
@@ -131,9 +136,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
             {/* Operator Views */}
             {role === 'operator' && (
               <button
-                onClick={() => onNavigate('ops')}
+                onClick={() => navigate('/ops')}
                 className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg transition-all ${
-                  currentView === 'ops'
+                  isCurrent('/ops')
                     ? 'bg-white text-amber-600 shadow-xs font-semibold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
@@ -183,7 +188,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
             </div>
           ) : (
             <button
-              onClick={() => onNavigate('login')}
+              onClick={() => navigate('/login')}
               className="text-xs font-semibold bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition-colors shadow-2xs"
             >
               {t('Đăng nhập', 'Sign In')}
