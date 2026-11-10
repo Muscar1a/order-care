@@ -32,14 +32,22 @@ export const ActionQuoteCard: React.FC<ActionQuoteCardProps> = ({
   const [copiedOrderId, setCopiedOrderId] = useState(false);
 
   // 15-minute countdown timer (PRD §8.2, POL-01)
-  const [secondsRemaining, setSecondsRemaining] = useState(900);
+  const calculateRemainingSeconds = () => {
+    if (quote.expires_at_utc) {
+      const diffMs = new Date(quote.expires_at_utc).getTime() - Date.now();
+      return Math.max(0, Math.floor(diffMs / 1000));
+    }
+    return 900;
+  };
+  const [secondsRemaining, setSecondsRemaining] = useState(calculateRemainingSeconds);
 
   useEffect(() => {
+    setSecondsRemaining(calculateRemainingSeconds());
     const timer = setInterval(() => {
       setSecondsRemaining((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [quote.expires_at_utc]);
 
   const formatCountdown = (secs: number) => {
     const mins = Math.floor(secs / 60);

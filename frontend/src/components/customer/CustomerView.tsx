@@ -219,24 +219,41 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
     }
   }, [messages, activeQuote]);
 
+  const reloadOrders = async () => {
+    try {
+      const res = await ordersApi.listOrders(20);
+      setOrders(res.orders || []);
+    } catch (err) {
+      console.error('Failed to reload orders:', err);
+    }
+  };
+
   const handleConfirmQuoteAction = async () => {
     if (!activeQuote) return;
     try {
       setIsConfirmingQuote(true);
+      const isAutoCancel = activeQuote.policy_clause_id === 'AMZ-ORD-CANCEL-PRE';
       if (activeQuote.action_type === 'cancel') {
         await actionsApi.createCancelRequest(activeQuote.confirmation_token);
       } else {
         await actionsApi.createRefundRequest(activeQuote.confirmation_token);
       }
       setQuoteConfirmSuccess(
-        t(
-          `Đã gửi thành công yêu cầu ${activeQuote.action_type === 'cancel' ? 'hủy đơn' : 'hoàn tiền'} tới máy chủ. Hồ sơ đang chờ người duyệt thẩm định.`,
-          `Successfully submitted ${activeQuote.action_type} request to server. Awaiting reviewer approval.`
-        )
+        isAutoCancel
+          ? t(
+              'Đã tự động hủy đơn và hoàn tiền thành công theo chính sách sàn.',
+              'Order canceled and refunded automatically per policy.'
+            )
+          : t(
+              `Đã gửi thành công yêu cầu ${activeQuote.action_type === 'cancel' ? 'hủy đơn' : 'hoàn tiền'} tới máy chủ. Hồ sơ đang chờ người duyệt thẩm định.`,
+              `Successfully submitted ${activeQuote.action_type} request to server. Awaiting reviewer approval.`
+            )
       );
       setActiveQuote(null);
+      await reloadOrders();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Lỗi xác nhận đề nghị.');
+      const msg = err instanceof Error ? err.message : String(err || 'Lỗi xác nhận đề nghị.');
+      alert(msg);
     } finally {
       setIsConfirmingQuote(false);
     }

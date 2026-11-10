@@ -184,8 +184,16 @@ async def test_tool_check_action_eligibility_creates_quote():
 
     mock_quote = MagicMock()
     mock_quote.quote_id = "quo_123"
-    mock_quote.expires_at_utc = datetime(2026, 11, 2, 12, 0, 0, tzinfo=UTC)
+    mock_quote.order_id = "dev_ord_027"
+    mock_quote.action_type = "cancel"
     mock_quote.amount_centavos = 5000
+    mock_quote.reason = "Khách đổi ý"
+    mock_quote.policy_clause_id = "CANC-01"
+    mock_quote.policy_version = "DEMO-1.0"
+    mock_quote.confirmation_token = "tok_test_confirmation_12345678"
+    mock_quote.expires_at_utc = datetime(2026, 11, 2, 12, 0, 0, tzinfo=UTC)
+    mock_quote.status = "issued"
+    mock_quote.created_at_utc = datetime(2026, 11, 2, 11, 45, 0, tzinfo=UTC)
     mock_quote.currency = "BRL"
 
     mock_quotes_service = MagicMock()
@@ -212,6 +220,9 @@ async def test_tool_check_action_eligibility_creates_quote():
 
     assert res["status"] == "success"
     assert res["quote"]["quote_id"] == "quo_123"
+    assert res["quote"]["order_id"] == "dev_ord_027"
+    assert res["quote"]["action_type"] == "cancel"
+    assert res["quote"]["confirmation_token"] == "tok_test_confirmation_12345678"
     assert res["quote"]["requires_customer_confirmation"] is True
 
 

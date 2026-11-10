@@ -5,7 +5,7 @@ export class ApiError extends Error {
     message: string,
     public detail?: string
   ) {
-    super(message);
+    super(typeof message === 'string' ? message : JSON.stringify(message));
     this.name = 'ApiError';
   }
 }
@@ -61,19 +61,38 @@ export async function apiFetch<T>(
 
   if (!response.ok) {
     let errorCode = `HTTP_${response.status}`;
-    let message = response.statusText;
+    let message = response.statusText || 'Request failed';
     let detail = '';
 
     try {
       const errorJson = await response.json();
       errorCode = errorJson.error_code || errorCode;
-      message = errorJson.message || errorJson.detail || message;
-      detail = errorJson.detail || '';
+      if (typeof errorJson.message === 'string' && errorJson.message.trim()) {
+        message = errorJson.message.trim();
+      } else if (typeof errorJson.detail === 'string' && errorJson.detail.trim()) {
+        message = errorJson.detail.trim();
+      } else if (Array.isArray(errorJson.detail)) {
+        message = errorJson.detail
+          .map((item: any) => {
+            if (!item) return '';
+            if (typeof item === 'string') return item;
+            const loc = Array.isArray(item.loc)
+              ? item.loc.filter((part: any) => part !== 'body').join('.')
+              : '';
+            const msg = item.msg || item.message || JSON.stringify(item);
+            return loc ? `${loc}: ${msg}` : msg;
+          })
+          .filter(Boolean)
+          .join('; ');
+      } else if (errorJson.detail && typeof errorJson.detail === 'object') {
+        message = errorJson.detail.message || JSON.stringify(errorJson.detail);
+      }
+      detail = typeof errorJson.detail === 'string' ? errorJson.detail : JSON.stringify(errorJson.detail || '');
     } catch {
       // Use fallback
     }
 
-    throw new ApiError(response.status, errorCode, message, detail);
+    throw new ApiError(response.status, errorCode, message || response.statusText || 'Request failed', detail);
   }
 
   return response.json();

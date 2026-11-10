@@ -18,7 +18,7 @@ from order_care.llm.types import ToolDefinition
 from order_care.orders.service import OrderService
 from order_care.policies.schemas import PolicySearchQuery
 from order_care.policies.service import search_policies
-from order_care.quotes.schemas import QuoteCreateInput
+from order_care.quotes.schemas import QuoteCreateInput, QuoteOutput
 from order_care.quotes.service import QuoteService
 from order_care.support.schemas import SupportCaseCreateInput
 from order_care.support.service import SupportCaseService
@@ -234,18 +234,29 @@ class AgentToolExecutor:
                     reason=reason,
                 ),
             )
-            expires_at_val = (
-                quote.expires_at_utc
-                if hasattr(quote, "expires_at_utc")
-                else getattr(quote, "expires_at", None)
-            )
-            quote_info = {
-                "quote_id": quote.quote_id,
-                "expires_at": expires_at_val.isoformat() if expires_at_val else "",
-                "amount_centavos": quote.amount_centavos,
-                "currency": "BRL",
-                "requires_customer_confirmation": True,
-            }
+            try:
+                quote_info = QuoteOutput.model_validate(quote).model_dump(mode="json")
+            except Exception:
+                expires_at_val = (
+                    quote.expires_at_utc
+                    if hasattr(quote, "expires_at_utc")
+                    else getattr(quote, "expires_at", None)
+                )
+                quote_info = {
+                    "quote_id": getattr(quote, "quote_id", ""),
+                    "order_id": getattr(quote, "order_id", order_id),
+                    "action_type": getattr(quote, "action_type", action_type),
+                    "amount_centavos": getattr(quote, "amount_centavos", 0),
+                    "reason": getattr(quote, "reason", reason),
+                    "policy_clause_id": getattr(quote, "policy_clause_id", ""),
+                    "policy_version": getattr(quote, "policy_version", ""),
+                    "confirmation_token": getattr(quote, "confirmation_token", ""),
+                    "expires_at_utc": expires_at_val.isoformat() if expires_at_val else "",
+                    "status": getattr(quote, "status", "issued"),
+                }
+            quote_info["expires_at"] = quote_info.get("expires_at_utc") or ""
+            quote_info["currency"] = "BRL"
+            quote_info["requires_customer_confirmation"] = True
 
         return {
             "status": "success",
