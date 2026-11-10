@@ -1,56 +1,64 @@
 {
   "rewrites": [
     {
-      "source": "/auth/:path*",
-      "destination": "https://order-care-backend.onrender.com/auth/:path*"
+      "source": "/auth(.*)",
+      "destination": "https://order-care-backend.onrender.com/auth$1"
     },
     {
-      "source": "/orders/:path*",
-      "destination": "https://order-care-backend.onrender.com/orders/:path*"
+      "source": "/orders(.*)",
+      "destination": "https://order-care-backend.onrender.com/orders$1"
     },
     {
-      "source": "/conversations/:path*",
-      "destination": "https://order-care-backend.onrender.com/conversations/:path*"
+      "source": "/conversations(.*)",
+      "destination": "https://order-care-backend.onrender.com/conversations$1"
     },
     {
-      "source": "/support-cases/:path*",
-      "destination": "https://order-care-backend.onrender.com/support-cases/:path*"
+      "source": "/support-cases(.*)",
+      "destination": "https://order-care-backend.onrender.com/support-cases$1"
     },
     {
-      "source": "/action-requests/:path*",
-      "destination": "https://order-care-backend.onrender.com/action-requests/:path*"
+      "source": "/action-requests(.*)",
+      "destination": "https://order-care-backend.onrender.com/action-requests$1"
     },
     {
-      "source": "/approvals/:path*",
-      "destination": "https://order-care-backend.onrender.com/approvals/:path*"
+      "source": "/approvals(.*)",
+      "destination": "https://order-care-backend.onrender.com/approvals$1"
     },
     {
-      "source": "/policies/:path*",
-      "destination": "https://order-care-backend.onrender.com/policies/:path*"
+      "source": "/policies(.*)",
+      "destination": "https://order-care-backend.onrender.com/policies$1"
     },
     {
-      "source": "/quotes/:path*",
-      "destination": "https://order-care-backend.onrender.com/quotes/:path*"
+      "source": "/quotes(.*)",
+      "destination": "https://order-care-backend.onrender.com/quotes$1"
     },
     {
-      "source": "/agent/:path*",
-      "destination": "https://order-care-backend.onrender.com/agent/:path*"
+      "source": "/agent(.*)",
+      "destination": "https://order-care-backend.onrender.com/agent$1"
     },
     {
-      "source": "/system/:path*",
-      "destination": "https://order-care-backend.onrender.com/system/:path*"
+      "source": "/system(.*)",
+      "destination": "https://order-care-backend.onrender.com/system$1"
     },
     {
-      "source": "/products/:path*",
-      "destination": "https://order-care-backend.onrender.com/products/:path*"
+      "source": "/products(.*)",
+      "destination": "https://order-care-backend.onrender.com/products$1"
     },
     {
-      "source": "/customer/:path*",
-      "destination": "https://order-care-backend.onrender.com/customer/:path*"
+      "source": "/customer(.*)",
+      "destination": "https://order-care-backend.onrender.com/customer$1"
     },
     {
       "source": "/health",
       "destination": "https://order-care-backend.onrender.com/health"
+    },
+    {
+      "source": "/docs",
+      "destination": "https://order-care-backend.onrender.com/docs"
+    },
+    {
+      "source": "/openapi.json",
+      "destination": "https://order-care-backend.onrender.com/openapi.json"
     },
     {
       "source": "/(.*)",
