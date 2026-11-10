@@ -553,8 +553,8 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
               {t(
-                'Mọi thao tác hủy đơn và hoàn tiền đều tự động đối chiếu các điều khoản chính sách DEMO-1.0 trước khi tạo đề nghị.',
-                'Cancellations and refunds automatically verify DEMO-1.0 policy clauses before issuing quotes.'
+                'Mọi thao tác hủy đơn và hoàn tiền đều tự động đối chiếu các điều khoản chính sách AMAZON-1.0 trước khi tạo đề nghị.',
+                'Cancellations and refunds automatically verify AMAZON-1.0 policy clauses before issuing quotes.'
               )}
             </p>
             <div className="flex flex-wrap gap-1.5 pt-1">

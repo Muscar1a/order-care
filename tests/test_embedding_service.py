@@ -8,7 +8,7 @@ from order_care.policies.embeddings import EmbeddingService
 
 @pytest.mark.anyio
 async def test_get_embedding_empty_text():
-    service = EmbeddingService(api_key=None)
+    service = EmbeddingService()
     vec = await service.get_embedding("")
     assert len(vec) == 768
     assert all(x == 0.0 for x in vec)
@@ -19,8 +19,9 @@ async def test_get_embedding_empty_text():
 
 
 @pytest.mark.anyio
-async def test_get_embedding_mock_fallback_deterministic():
-    service = EmbeddingService(api_key=None)
+async def test_get_embedding_fastembed_deterministic():
+    """Kiểm tra suy luận FastEmbed BAAI/bge-base-en-v1.5 cục bộ đạt chuẩn 768 chiều và chuẩn hóa l2-norm."""
+    service = EmbeddingService()
     vec1 = await service.get_embedding("Đơn hàng giao trễ")
     vec2 = await service.get_embedding("Đơn hàng giao trễ")
     assert len(vec1) == 768
@@ -32,7 +33,7 @@ async def test_get_embedding_mock_fallback_deterministic():
 
 @pytest.mark.anyio
 async def test_get_embeddings_batch():
-    service = EmbeddingService(api_key=None)
+    service = EmbeddingService()
     vectors = await service.get_embeddings(["Câu 1", "Câu 2"])
     assert len(vectors) == 2
     assert len(vectors[0]) == 768
@@ -42,7 +43,7 @@ async def test_get_embeddings_batch():
 
 @pytest.mark.anyio
 async def test_get_embedding_with_api_client():
-    service = EmbeddingService(api_key="fake-key")
+    service = EmbeddingService(api_key="fake-key", model="gemini-embedding-2")
 
     mock_client = MagicMock()
     mock_resp = MagicMock()
@@ -63,8 +64,8 @@ async def test_get_embedding_with_api_client():
 
 
 @pytest.mark.anyio
-async def test_get_embedding_api_exception_fallback():
-    service = EmbeddingService(api_key="fake-key")
+async def test_get_embedding_api_exception_raises_error():
+    service = EmbeddingService(api_key="fake-key", model="gemini-embedding-2")
 
     mock_client = MagicMock()
     mock_client.aio.models.embed_content = AsyncMock(
@@ -72,10 +73,8 @@ async def test_get_embedding_api_exception_fallback():
     )
     service._client = mock_client
 
-    vec = await service.get_embedding("Chính sách hoàn tiền")
-    assert len(vec) == 768
-    expected_mock = service._generate_mock_vector("Chính sách hoàn tiền")
-    assert vec == expected_mock
+    with pytest.raises(RuntimeError):
+        await service.get_embedding("Chính sách hoàn tiền")
 
 
 @pytest.mark.anyio
@@ -137,8 +136,8 @@ async def test_get_embeddings_batch_via_remote_ai_worker(monkeypatch):
 
 
 @pytest.mark.anyio
-async def test_get_embedding_remote_ai_worker_fallback_on_error(monkeypatch):
-    """Kiểm tra tự động dự phòng mock vector khi AI Worker gặp sự cố kết nối."""
+async def test_get_embedding_remote_ai_worker_error_raises_error(monkeypatch):
+    """Kiểm tra báo lỗi khi AI Worker gặp sự cố kết nối và không có provider nào khác."""
     import httpx
 
     async def mock_post(client, url, json):
@@ -151,8 +150,5 @@ async def test_get_embedding_remote_ai_worker_fallback_on_error(monkeypatch):
         model="BAAI/bge-base-en-v1.5",
     )
     service._local_model = None
-    vec = await service.get_embedding("Văn bản kiểm tra sự cố")
-    assert len(vec) == 768
-    expected = service._generate_mock_vector("Văn bản kiểm tra sự cố")
-    assert vec == expected
-
+    with pytest.raises(RuntimeError):
+        await service.get_embedding("Văn bản kiểm tra sự cố")

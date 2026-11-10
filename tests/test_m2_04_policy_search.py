@@ -25,8 +25,8 @@ def _make_mock_clause(
     version: str = "DEMO-1.0",
     embedding_service: EmbeddingService | None = None,
 ) -> tuple[PolicyClause, PolicyRelease]:
-    emb_service = embedding_service or EmbeddingService(use_mock=True)
-    vec = emb_service._generate_mock_vector(text_content)
+    emb_service = embedding_service or EmbeddingService()
+    vec = list(emb_service._local_model.embed([text_content]))[0].tolist()
 
     release = MagicMock(spec=PolicyRelease)
     release.release_id = f"rel_{version.lower().replace('.', '_')}"
@@ -55,7 +55,7 @@ async def test_load_corpus_into_db_success():
     # Chưa có release hay clause nào trong DB
     session.get.return_value = None
 
-    emb_service = EmbeddingService(use_mock=True)
+    emb_service = EmbeddingService()
     total_loaded = await load_corpus_into_db(
         session,
         embedding_service=emb_service,
@@ -76,7 +76,7 @@ async def test_load_corpus_into_db_idempotent():
     existing_mock = MagicMock()
     session.get.return_value = existing_mock
 
-    emb_service = EmbeddingService(use_mock=True)
+    emb_service = EmbeddingService()
     total_loaded = await load_corpus_into_db(
         session,
         embedding_service=emb_service,
@@ -142,7 +142,7 @@ async def test_search_policies_semantic_ranking():
 @pytest.mark.anyio
 async def test_search_policies_language_filter():
     """Kiểm tra lọc chính xác ngôn ngữ vi / en."""
-    emb_service = EmbeddingService(use_mock=True)
+    emb_service = EmbeddingService()
 
     c_en, r_en = _make_mock_clause(
         clause_id="CANC-01",
@@ -176,7 +176,7 @@ async def test_search_policies_language_filter():
 @pytest.mark.anyio
 async def test_search_policies_limit_capped_at_five():
     """Kiểm tra giới hạn tối đa 5 điều khoản theo PRD FR-06."""
-    emb_service = EmbeddingService(use_mock=True)
+    emb_service = EmbeddingService()
 
     rows = []
     for i in range(10):
@@ -230,7 +230,7 @@ async def test_search_policies_empty_query_returns_empty():
 @pytest.mark.anyio
 async def test_get_clause_by_id():
     """Kiểm tra đọc chính xác một điều khoản bằng ID và phiên bản."""
-    emb_service = EmbeddingService(use_mock=True)
+    emb_service = EmbeddingService()
     c, r = _make_mock_clause(
         clause_id="STAT-01",
         topic="order_status",

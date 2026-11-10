@@ -127,10 +127,10 @@ async def search_policies(
 
     query_vector = await embedding_service.get_embedding(clean_query)
 
-    distance_expr = PolicyClause.embedding.op("<=>")(query_vector)
+    distance_expr = PolicyClause.embedding.cosine_distance(query_vector).label("distance")
 
     stmt = (
-        select(PolicyClause, PolicyRelease, distance_expr.label("distance"))
+        select(PolicyClause, PolicyRelease, distance_expr)
         .join(PolicyRelease, PolicyClause.release_id == PolicyRelease.release_id)
         .where(
             PolicyRelease.version == query.version,
