@@ -85,7 +85,7 @@ class EmbeddingService:
                 logger.debug("Google genai SDK không khả dụng.")
 
         # 2. FastEmbed In-process (suy luận trực tiếp nội bộ)
-        if not self.use_mock and not self._client and not self.api_key:
+        if not self.use_mock and not self._client:
             self._local_model = get_fastembed_model(self.model)
 
     def _generate_mock_vector(self, text: str, dim: int = 768) -> list[float]:
