@@ -1,23 +1,50 @@
 # ==============================================================================
-# Order Care — Cấu hình Mô hình Ngôn ngữ & Vận hành (PRD §11)
-# Lưu ý: Các khóa API bí mật (API key, mật khẩu DB) lưu trong .env, KHÔNG lưu ở đây.
+# Order Care — Cấu hình Toàn diện Hệ thống (PRD §11 & Technical Architecture)
+#
+# QUY TẮC BẢO MẬT:
+# - Các bí mật (API Key, Token, Mật khẩu Database) lưu trong .env hoặc Render Dashboard.
+# - Mọi tham số vận hành, mô hình, giới hạn, và địa chỉ CORS lưu tại đây.
 # ==============================================================================
 
-# Nhà cung cấp mô hình chính: "openai"
-llm_provider: openai
+# ------------------------------------------------------------------------------
+# 1. Mô hình Ngôn ngữ Lớn (LLM) & Tác tử (Agent)
+# ------------------------------------------------------------------------------
+llm_provider: openai                  # Nhà cung cấp mô hình chính: openai | google
+openai_model: gpt-5-nano              # Mô hình OpenAI mặc định
+google_model: gemma-4-26b-a4b-it      # Mô hình Google Studio dự phòng
 
-# Cấu hình OpenAI (khi chuyển sang nhà cung cấp openai)
-openai_model: gpt-5-nano
+timeout_seconds: 30.0                 # Thời hạn tối đa cho một lượt gọi mô hình (giây)
+max_retries: 2                        # Số lần thử lại tối đa cho lỗi tạm thời
+max_budget_usd: 2.50                  # Ngân sách mô hình tối đa cho thử nghiệm (USD)
 
-# Cấu hình Google AI Studio (dự phòng)
-google_model: gemma-4-26b-a4b-it
+# Giới hạn vận hành tác tử trong mỗi lượt ReAct (PRD §11.2, FR-18)
+max_model_calls_per_turn: 6           # Số lượt gọi mô hình tối đa trong một lượt
+max_tool_calls_per_turn: 8            # Số lượt gọi công cụ tối đa trong một lượt
+max_user_message_chars: 4000          # Độ dài ký tự tối đa của tin nhắn người dùng
 
-# Cấu hình mô hình tạo vector nhúng (Policy Search / RAG / AI Worker)
-embedding_model: BAAI/bge-base-en-v1.5
-embedding_dimension: 768
+# ------------------------------------------------------------------------------
+# 2. Vector Nhúng (Embeddings) & RAG Chính sách (PRD §6.2)
+# ------------------------------------------------------------------------------
+embedding_model: BAAI/bge-base-en-v1.5       # Mô hình vector nhúng chuẩn
+embedding_dimension: 768                     # Kích thước vector chuẩn Supabase pgvector
+cloudflare_model: "@cf/baai/bge-base-en-v1.5" # Mô hình trên Cloudflare Workers AI
+embedding_batch_size: 50                     # Kích thước lô tối đa cho Workers AI
+policy_search_limit: 5                       # Số điều khoản tối đa trả về trong RAG
 
+# ------------------------------------------------------------------------------
+# 3. Cơ sở dữ liệu (PostgreSQL / Supabase / Neon)
+# ------------------------------------------------------------------------------
+db_pool_size: 10                      # Số lượng kết nối duy trì trong pool
+db_max_overflow: 20                   # Số lượng kết nối tối đa vượt ngưỡng khi tải cao
+db_echo: false                        # Ghi log SQL thô ra console (true để debug)
 
-# Giới hạn vận hành và ngân sách
-timeout_seconds: 30.0
-max_retries: 2
-max_budget_usd: 2.50
+# ------------------------------------------------------------------------------
+# 4. Máy chủ Web & Bảo mật CORS
+# ------------------------------------------------------------------------------
+cors_allow_all: false                 # Cho phép tất cả nguồn gốc (true cho test nhanh)
+cors_origins:
+  - "http://localhost:5173"
+  - "http://127.0.0.1:5173"
+  - "http://localhost:3000"
+  - "http://127.0.0.1:3000"
+  - "https://order-care-backend.onrender.com"

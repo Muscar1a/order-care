@@ -10,6 +10,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_care.db.models import PolicyClause, PolicyRelease, utc_now
+from order_care.llm.config import llm_settings
 from order_care.policies.embeddings import EmbeddingService
 from order_care.policies.schemas import (
     CitationVerificationResult,
@@ -150,7 +151,8 @@ async def search_policies(
             PolicyRelease.effective_to >= b_time,
         )
 
-    limit = min(query.limit, 5)
+    max_search_limit = getattr(llm_settings, "policy_search_limit", 5)
+    limit = min(query.limit, max_search_limit)
     stmt = stmt.order_by(distance_expr).limit(limit)
 
     res = await session.execute(stmt)

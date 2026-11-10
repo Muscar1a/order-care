@@ -152,3 +152,91 @@ async def test_get_embedding_remote_ai_worker_error_raises_error(monkeypatch):
     service._local_model = None
     with pytest.raises(RuntimeError):
         await service.get_embedding("Văn bản kiểm tra sự cố")
+
+
+@pytest.mark.anyio
+async def test_get_embedding_cloudflare_success(monkeypatch):
+    """Kiểm tra gọi Cloudflare Workers AI thành công với vector 768 chiều."""
+    import httpx
+
+    expected_vector = [0.08] * 768
+
+    async def mock_post(client, url, headers, json):
+        assert "accounts/cf-test-acc/ai/run/@cf/baai/bge-base-en-v1.5" in url
+        assert headers.get("Authorization") == "Bearer cf-test-tok"
+        assert json == {"text": ["Khách yêu cầu hoàn tiền"]}
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "success": True,
+            "result": {
+                "shape": [1, 768],
+                "data": [expected_vector],
+            },
+        }
+        return mock_resp
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", mock_post)
+
+    service = EmbeddingService(
+        cf_account_id="cf-test-acc",
+        cf_api_token="cf-test-tok",
+    )
+    vec = await service.get_embedding("Khách yêu cầu hoàn tiền")
+    assert len(vec) == 768
+    assert vec == expected_vector
+
+
+@pytest.mark.anyio
+async def test_get_embeddings_batch_cloudflare_success(monkeypatch):
+    """Kiểm tra gọi Cloudflare Workers AI theo lô thành công."""
+    import httpx
+
+    vector_1 = [0.12] * 768
+    vector_2 = [0.24] * 768
+
+    async def mock_post(client, url, headers, json):
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "success": True,
+            "result": {
+                "shape": [2, 768],
+                "data": [vector_1, vector_2],
+            },
+        }
+        return mock_resp
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", mock_post)
+
+    service = EmbeddingService(
+        cf_account_id="cf-test-acc",
+        cf_api_token="cf-test-tok",
+    )
+    vecs = await service.get_embeddings(["Yêu cầu hủy đơn", "Chính sách đổi trả"])
+    assert len(vecs) == 2
+    assert vecs[0] == vector_1
+    assert vecs[1] == vector_2
+
+
+@pytest.mark.anyio
+async def test_get_embedding_cloudflare_http_error(monkeypatch):
+    """Kiểm tra xử lý lỗi HTTP khi gọi Cloudflare Workers AI."""
+    import httpx
+
+    async def mock_post(client, url, headers, json):
+        mock_resp = MagicMock()
+        mock_resp.status_code = 401
+        mock_resp.text = "Unauthorized: Invalid API Token"
+        return mock_resp
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", mock_post)
+
+    service = EmbeddingService(
+        cf_account_id="cf-test-acc",
+        cf_api_token="cf-test-tok",
+    )
+    with pytest.raises(RuntimeError) as exc_info:
+        await service.get_embedding("Kiểm tra token lỗi")
+    assert "Cloudflare Workers AI HTTP 401" in str(exc_info.value)
+

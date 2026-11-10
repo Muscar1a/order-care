@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -64,6 +64,79 @@ class LLMSettings(BaseSettings):
         default=None,
         description="URL của Dedicated Embedding Microservice (lấy từ .env hoặc config.yaml).",
     )
+    cloudflare_account_id: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "cloudflare_account_id",
+            "CLOUDFLARE_ACCOUNT_ID",
+            "cf_account_id",
+            "CF_ACCOUNT_ID",
+        ),
+        description="ID tài khoản Cloudflare cho Workers AI.",
+    )
+    cloudflare_api_token: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "cloudflare_api_token",
+            "CLOUDFLARE_API_TOKEN",
+            "cf_api_token",
+            "CF_API_TOKEN",
+        ),
+        description="API Token Cloudflare cho Workers AI.",
+    )
+    cloudflare_model: str = Field(
+        default="@cf/baai/bge-base-en-v1.5",
+        validation_alias=AliasChoices(
+            "cloudflare_model",
+            "CLOUDFLARE_MODEL",
+            "cf_model",
+            "CF_MODEL",
+        ),
+        description="Mã mô hình vector embeddings trên Cloudflare Workers AI.",
+    )
+    embedding_batch_size: int = Field(
+        default=50,
+        validation_alias=AliasChoices(
+            "embedding_batch_size",
+            "EMBEDDING_BATCH_SIZE",
+        ),
+        description="Kích thước lô tối đa khi tạo vector nhúng qua Cloudflare Workers AI.",
+    )
+    policy_search_limit: int = Field(
+        default=5,
+        validation_alias=AliasChoices("policy_search_limit", "POLICY_SEARCH_LIMIT"),
+        description="Số điều khoản chính sách tối đa trả về trong tìm kiếm RAG.",
+    )
+    cors_allow_all: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("cors_allow_all", "CORS_ALLOW_ALL"),
+        description="Cho phép toàn bộ nguồn gốc gọi API (CORS *).",
+    )
+    cors_origins: list[str] = Field(
+        default_factory=lambda: [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ],
+        validation_alias=AliasChoices("cors_origins", "CORS_ORIGINS"),
+        description="Danh sách domain cho phép CORS.",
+    )
+    max_model_calls_per_turn: int = Field(
+        default=6,
+        validation_alias=AliasChoices("max_model_calls_per_turn", "MAX_MODEL_CALLS_PER_TURN"),
+        description="Số lượt gọi mô hình tối đa trong một lượt ReAct.",
+    )
+    max_tool_calls_per_turn: int = Field(
+        default=8,
+        validation_alias=AliasChoices("max_tool_calls_per_turn", "MAX_TOOL_CALLS_PER_TURN"),
+        description="Số lượt gọi công cụ tối đa trong một lượt ReAct.",
+    )
+    max_user_message_chars: int = Field(
+        default=4000,
+        validation_alias=AliasChoices("max_user_message_chars", "MAX_USER_MESSAGE_CHARS"),
+        description="Độ dài ký tự tối đa của tin nhắn người dùng.",
+    )
     openai_api_key: str | None = Field(
         default=None,
         validation_alias=AliasChoices(
@@ -103,6 +176,15 @@ class LLMSettings(BaseSettings):
         default=2,
         description="Số lần thử lại tối đa cho lỗi tạm thời.",
     )
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _parse_cors_origins(cls, v: Any) -> list[str]:
+        if isinstance(v, str):
+            return [o.strip() for o in v.split(",") if o.strip()]
+        if isinstance(v, (list, tuple)):
+            return [str(o).strip() for o in v if str(o).strip()]
+        return v
 
     model_config = SettingsConfigDict(
         env_file=ROOT_DIR / ".env",

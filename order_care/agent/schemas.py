@@ -3,14 +3,16 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-# PRD §11.2, FR-18: Các giới hạn cứng trong một lượt
-MAX_MODEL_CALLS_PER_TURN = 6
-MAX_TOOL_CALLS_PER_TURN = 8
-MAX_TURN_TIMEOUT_SECONDS = 30.0
+from order_care.llm.config import llm_settings
+
+# PRD §11.2, FR-18: Các giới hạn vận hành trong một lượt (đồng bộ từ config.yaml)
+MAX_MODEL_CALLS_PER_TURN = getattr(llm_settings, "max_model_calls_per_turn", 6)
+MAX_TOOL_CALLS_PER_TURN = getattr(llm_settings, "max_tool_calls_per_turn", 8)
+MAX_TURN_TIMEOUT_SECONDS = getattr(llm_settings, "timeout_seconds", 30.0)
 MAX_INPUT_TOKENS_PER_TURN = 12_000
 MAX_OUTPUT_TOKENS_PER_TURN = 2_000
-MAX_USER_MESSAGE_CHARS = 4_000
-MAX_TRANSIENT_RETRIES = 1
+MAX_USER_MESSAGE_CHARS = getattr(llm_settings, "max_user_message_chars", 4_000)
+MAX_TRANSIENT_RETRIES = getattr(llm_settings, "max_retries", 1)
 
 
 @dataclass

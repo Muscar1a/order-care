@@ -57,6 +57,7 @@ from order_care.eligibility.schemas import (
     EligibilityOutput,
 )
 from order_care.eligibility.service import EligibilityService
+from order_care.llm.config import llm_settings
 from order_care.llm.types import LLMError, RateLimitExceededError
 from order_care.orders.schemas import OrderOutput, OrderPage
 from order_care.orders.service import OrderContextError, OrderService
@@ -77,19 +78,15 @@ from order_care.support.service import SupportCaseService
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
+_cors_allow_all = llm_settings.cors_allow_all or os.getenv("CORS_ALLOW_ALL") == "true"
+_allowed_origins = list(llm_settings.cors_origins)
 _cors_env = os.getenv("CORS_ORIGINS", "")
-_allowed_origins = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-]
 if _cors_env:
     _allowed_origins.extend([o.strip() for o in _cors_env.split(",") if o.strip()])
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if os.getenv("CORS_ALLOW_ALL") == "true" else _allowed_origins,
+    allow_origins=["*"] if _cors_allow_all else _allowed_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "X-CSRF-Token", "X-Trace-Id", "Authorization"],
