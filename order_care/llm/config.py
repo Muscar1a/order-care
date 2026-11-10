@@ -112,7 +112,7 @@ class LLMSettings(BaseSettings):
         validation_alias=AliasChoices("cors_allow_all", "CORS_ALLOW_ALL"),
         description="Cho phép toàn bộ nguồn gốc gọi API (CORS *).",
     )
-    cors_origins: list[str] = Field(
+    cors_origins: str | list[str] = Field(
         default_factory=lambda: [
             "http://localhost:5173",
             "http://127.0.0.1:5173",
@@ -177,14 +177,33 @@ class LLMSettings(BaseSettings):
         description="Số lần thử lại tối đa cho lỗi tạm thời.",
     )
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins")
     @classmethod
     def _parse_cors_origins(cls, v: Any) -> list[str]:
+        default_origins = [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ]
         if isinstance(v, str):
-            return [o.strip() for o in v.split(",") if o.strip()]
+            v_str = v.strip()
+            if not v_str:
+                return default_origins
+            if v_str.startswith("[") and v_str.endswith("]"):
+                import json
+
+                try:
+                    parsed = json.loads(v_str)
+                    if isinstance(parsed, list):
+                        return [str(x).strip() for x in parsed if str(x).strip()]
+                except Exception:  # noqa: BLE001
+                    pass
+            return [o.strip() for o in v_str.split(",") if o.strip()]
         if isinstance(v, (list, tuple)):
-            return [str(o).strip() for o in v if str(o).strip()]
-        return v
+            clean = [str(o).strip() for o in v if str(o).strip()]
+            return clean if clean else default_origins
+        return default_origins
 
     model_config = SettingsConfigDict(
         env_file=ROOT_DIR / ".env",
