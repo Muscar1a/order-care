@@ -44,7 +44,9 @@ class LLMSettings(BaseSettings):
     )
     google_api_key: str | None = Field(
         default=None,
-        validation_alias=AliasChoices("google_api_key", "GOOGLE_API_KEY", "GEMINI_API_KEY"),
+        validation_alias=AliasChoices(
+            "google_api_key", "GOOGLE_API_KEY", "GEMINI_API_KEY"
+        ),
         description="Khóa API của Google AI Studio (lấy từ .env).",
     )
     google_model: str = Field(
@@ -124,17 +126,23 @@ class LLMSettings(BaseSettings):
     )
     max_model_calls_per_turn: int = Field(
         default=6,
-        validation_alias=AliasChoices("max_model_calls_per_turn", "MAX_MODEL_CALLS_PER_TURN"),
+        validation_alias=AliasChoices(
+            "max_model_calls_per_turn", "MAX_MODEL_CALLS_PER_TURN"
+        ),
         description="Số lượt gọi mô hình tối đa trong một lượt ReAct.",
     )
     max_tool_calls_per_turn: int = Field(
         default=8,
-        validation_alias=AliasChoices("max_tool_calls_per_turn", "MAX_TOOL_CALLS_PER_TURN"),
+        validation_alias=AliasChoices(
+            "max_tool_calls_per_turn", "MAX_TOOL_CALLS_PER_TURN"
+        ),
         description="Số lượt gọi công cụ tối đa trong một lượt ReAct.",
     )
     max_user_message_chars: int = Field(
         default=4000,
-        validation_alias=AliasChoices("max_user_message_chars", "MAX_USER_MESSAGE_CHARS"),
+        validation_alias=AliasChoices(
+            "max_user_message_chars", "MAX_USER_MESSAGE_CHARS"
+        ),
         description="Độ dài ký tự tối đa của tin nhắn người dùng.",
     )
     openai_api_key: str | None = Field(

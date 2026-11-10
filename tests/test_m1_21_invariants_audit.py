@@ -15,19 +15,14 @@ from order_care.actions.schemas import (
     ExecuteActionInput,
 )
 from order_care.actions.service import ActionService
-from order_care.db import transaction_scope
 from order_care.db.models import (
     ActionQuote,
-    ActionRequest,
-    ApprovalDecision,
     AuditEvent,
     Order,
     OrderItem,
     PaymentComponent,
     Principal,
     Scenario,
-    SupportCase,
-    UserSession,
     utc_now,
 )
 from order_care.quotes.schemas import QuoteCreateInput
@@ -123,6 +118,7 @@ async def audit_env(db_session):
     await db_session.flush()
 
     from order_care.auth.service import AuthService
+
     session_rec, raw_token = await AuthService().create_session(
         db_session, customer.principal_id
     )
@@ -237,6 +233,7 @@ async def test_m1_20_error_standardization_and_protection(
 ):
     """M1-20: Chuẩn hóa phản hồi lỗi (401, 403, 404, 429, 503), trace_id và rate limiter."""
     from contextlib import asynccontextmanager
+
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
     env = audit_env

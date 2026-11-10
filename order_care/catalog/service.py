@@ -361,7 +361,7 @@ class CatalogService:
         prices: dict[str, tuple[int, int]] = {}
         order_items_file = FIXTURES_DIR / "order_items.csv"
         if order_items_file.exists():
-            with open(order_items_file, "r", encoding="utf-8") as f:
+            with open(order_items_file, encoding="utf-8") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
                     pid = row["product_id"]
@@ -376,7 +376,7 @@ class CatalogService:
         products_file = FIXTURES_DIR / "products.csv"
         raw_products: list[dict[str, Any]] = []
         if products_file.exists():
-            with open(products_file, "r", encoding="utf-8") as f:
+            with open(products_file, encoding="utf-8") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
                     raw_products.append(row)
@@ -385,7 +385,7 @@ class CatalogService:
 
         # 3. Build product items
         item_list: list[ProductItem] = []
-        for i, row in enumerate(raw_products):
+        for row in raw_products:
             pid = row["product_id"]
             cat = row["product_category_name"]
             price_cent, freight_cent = prices.get(pid, (4990, 1500))

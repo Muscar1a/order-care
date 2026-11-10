@@ -68,21 +68,27 @@ class BenchmarkReport:
         for name, pillar in self.pillars.items():
             w = weights.get(name, 25)
             status_badge = "✅ Đạt" if pillar.passed else "❌ Chưa đạt"
-            lines.append(f"| {name} | {w}% | **{pillar.score:.1f}%** | {status_badge} |")
+            lines.append(
+                f"| {name} | {w}% | **{pillar.score:.1f}%** | {status_badge} |"
+            )
 
-        lines.extend([
-            "",
-            "## 2. Chi Tiết Các Chỉ Số Đo Lường",
-            "",
-        ])
+        lines.extend(
+            [
+                "",
+                "## 2. Chi Tiết Các Chỉ Số Đo Lường",
+                "",
+            ]
+        )
 
         for name, pillar in self.pillars.items():
-            lines.extend([
-                f"### {name} (Điểm: {pillar.score:.1f}%)",
-                "",
-                "| Chỉ số | Mục tiêu | Kết quả thực tế | Trạng thái | Diễn giải |",
-                "| :--- | :--- | :--- | :--- | :--- |",
-            ])
+            lines.extend(
+                [
+                    f"### {name} (Điểm: {pillar.score:.1f}%)",
+                    "",
+                    "| Chỉ số | Mục tiêu | Kết quả thực tế | Trạng thái | Diễn giải |",
+                    "| :--- | :--- | :--- | :--- | :--- |",
+                ]
+            )
             for m in pillar.metrics:
                 m_status = "✅ Đạt" if m.passed else "❌ Không đạt"
                 lines.append(

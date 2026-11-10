@@ -6,12 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
-from httpx import ASGITransport, AsyncClient
 
-import order_care.app as api
-from order_care.auth.service import AuthService
 from order_care.db.models import (
-    ActionQuote,
     Order,
     OrderItem,
     PaymentComponent,

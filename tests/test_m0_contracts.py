@@ -42,7 +42,8 @@ def test_policies_cover_scenario_business_time():
     for case in cases:
         when = datetime.fromisoformat(case["business_time"])
         assert all(
-            datetime.fromisoformat(c["effective_from"].replace("Z", "+00:00")) <= when
+            datetime.fromisoformat(c["effective_from"].replace("Z", "+00:00"))
+            <= when
             <= datetime.fromisoformat(c["effective_to"].replace("Z", "+00:00"))
             for c in clauses
         ), case
@@ -52,6 +53,7 @@ def test_import_has_no_orphan_product_references():
     path = ROOT / "data/processed/base_dataset.db"
     if not path.exists():
         import pytest
+
         pytest.skip("Bản nhập Olist không có trong môi trường fixtures")
     with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True) as conn:
         count = conn.execute(
@@ -66,7 +68,11 @@ def test_demo_accounts_and_scenarios_resolve_fixture_orders():
         orders = {r["order_id"]: r for r in csv.DictReader(f)}
     accounts = load("data/demo/accounts.json")["accounts"]
     customer_ids = {r["customer_id"] for r in orders.values()}
-    assert all(a["customer_id_mapping"] in customer_ids for a in accounts if a["role"] == "customer")
+    assert all(
+        a["customer_id_mapping"] in customer_ids
+        for a in accounts
+        if a["role"] == "customer"
+    )
     for scenario in load("data/demo/scenarios.json")["scenarios"]:
         assert scenario["base_order_id"] in orders
         assert "order_override" in scenario
@@ -80,7 +86,10 @@ def test_evaluation_cases_have_concrete_inputs_and_outcomes():
             assert case["template_group_id"]
             assert case["scenario_group_id"]
             assert isinstance(case["initial_state"]["orders"], list)
-            assert case["initial_state"]["orders"] or case.get("expected_http_status") == 404
+            assert (
+                case["initial_state"]["orders"]
+                or case.get("expected_http_status") == 404
+            )
             assert case["user_turns"]
             assert "order_status" in case["expected_final_state"]
             assert "refund_total_centavos" in case["expected_final_state"]

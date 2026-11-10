@@ -1,6 +1,5 @@
 """Tests for concurrency, financial ceiling, idempotency, retry/recovery, and agent escalation — PRD §9, FR-14 to FR-17, M1-14 to M1-18."""
 
-import hashlib
 import uuid
 from datetime import timedelta
 from types import SimpleNamespace
@@ -17,7 +16,6 @@ from order_care.actions.service import ActionService
 from order_care.db.models import (
     ActionQuote,
     ActionRequest,
-    AuditEvent,
     IdempotencyRecord,
     Order,
     OrderItem,
@@ -25,7 +23,6 @@ from order_care.db.models import (
     Principal,
     Scenario,
     SimulatedExecution,
-    SupportCase,
     utc_now,
 )
 from order_care.quotes.schemas import QuoteCreateInput

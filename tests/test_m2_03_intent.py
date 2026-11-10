@@ -9,7 +9,6 @@ from order_care.conversations.context import (
     OrderResolutionResult,
 )
 from order_care.conversations.intent import (
-    IntentAnalysisResult,
     IntentClassifier,
     MultiIntentCoordinator,
     UserIntent,
@@ -223,7 +222,10 @@ def test_broad_policy_inquiry_requires_clarification():
         assert result.primary_intent == UserIntent.POLICY_INQUIRY
         assert result.requires_clarification
         assert result.clarification_prompt is not None
-        assert "chính sách" in result.clarification_prompt.lower() or "policies" in result.clarification_prompt.lower()
+        assert (
+            "chính sách" in result.clarification_prompt.lower()
+            or "policies" in result.clarification_prompt.lower()
+        )
 
 
 def test_specific_policy_inquiry_does_not_require_clarification():

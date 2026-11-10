@@ -124,7 +124,9 @@ class ActionService:
         approval_expires = now + timedelta(hours=24)
         release_id = order_out.dataset_release_id
         if not release_id:
-            release_id = await session.scalar(select(DatasetRelease.release_id).limit(1))
+            release_id = await session.scalar(
+                select(DatasetRelease.release_id).limit(1)
+            )
         if not release_id:
             default_release = DatasetRelease(
                 release_id="production_v1",
@@ -259,7 +261,9 @@ class ActionService:
         approval_expires = now + timedelta(hours=24)
         release_id = order_out.dataset_release_id
         if not release_id:
-            release_id = await session.scalar(select(DatasetRelease.release_id).limit(1))
+            release_id = await session.scalar(
+                select(DatasetRelease.release_id).limit(1)
+            )
         if not release_id:
             default_release = DatasetRelease(
                 release_id="production_v1",

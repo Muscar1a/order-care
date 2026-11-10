@@ -3,7 +3,7 @@
 import asyncio
 import sys
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -125,7 +125,7 @@ async def create_fixture_data(session: AsyncSession):
         status="open",
     )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     quote1 = ActionQuote(
         quote_id=quote1_id,
         order_id=ord1_id,

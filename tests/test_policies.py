@@ -1,9 +1,10 @@
 """Kiểm thử kho tài liệu chính sách Amazon (AMAZON-1.0) song ngữ và các dịch vụ truy xuất."""
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
+
 import pytest
 
 from order_care.policies.schemas import PolicyClauseOutput, PolicySearchQuery
@@ -64,7 +65,9 @@ def test_amazon_markdown_files_exist_and_clean():
     with CORPUS_PATH.open(encoding="utf-8") as f:
         corpus = json.load(f)
 
-    amazon_clauses = [c for c in corpus["clauses"] if c.get("policy_version") == "AMAZON-1.0"]
+    amazon_clauses = [
+        c for c in corpus["clauses"] if c.get("policy_version") == "AMAZON-1.0"
+    ]
     for c in amazon_clauses:
         cid = c["clause_id"]
         vi_file = vi_dir / f"{cid}.md"
@@ -142,8 +145,8 @@ def test_amazon_policy_citation_formatting():
         title="Thời hạn đổi trả tiêu chuẩn 30 ngày",
         text_content="Khách hàng được quyền đổi trả hàng trong 30 ngày.",
         policy_version="AMAZON-1.0",
-        effective_from=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        effective_to=datetime(2030, 12, 31, tzinfo=timezone.utc),
+        effective_from=datetime(2026, 1, 1, tzinfo=UTC),
+        effective_to=datetime(2030, 12, 31, tzinfo=UTC),
         score=0.95,
     )
     citation = format_policy_citation(clause)
@@ -164,8 +167,8 @@ async def test_amazon_verify_policy_citation_logic():
         title="Thời hạn đổi trả tiêu chuẩn 30 ngày",
         text_content="Nội dung điều khoản.",
         policy_version="AMAZON-1.0",
-        effective_from=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        effective_to=datetime(2030, 12, 31, tzinfo=timezone.utc),
+        effective_from=datetime(2026, 1, 1, tzinfo=UTC),
+        effective_to=datetime(2030, 12, 31, tzinfo=UTC),
         score=1.0,
     )
 

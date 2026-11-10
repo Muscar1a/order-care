@@ -11,7 +11,6 @@ Usage:
 
 import argparse
 import asyncio
-import os
 import sys
 from pathlib import Path
 
@@ -23,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from dotenv import load_dotenv
+
 load_dotenv(ROOT / ".env")
 
 from order_care.benchmark.runner import BenchmarkRunner
@@ -30,14 +30,47 @@ from order_care.db import async_session_factory
 
 
 async def main():
-    parser = argparse.ArgumentParser(description="Chạy bộ benchmark đánh giá hệ thống OrderCare.")
-    parser.add_argument("--all", action="store_true", default=True, help="Chạy toàn bộ 4 trụ cột benchmark.")
-    parser.add_argument("--rag-only", action="store_true", help="Chỉ chạy benchmark RAG & truy xuất chính sách.")
-    parser.add_argument("--guardrails-only", action="store_true", help="Chỉ chạy benchmark ranh giới an toàn và kiểm soát quyền.")
-    parser.add_argument("--workflow-only", action="store_true", help="Chỉ chạy benchmark kịch bản tác tử và công cụ.")
-    parser.add_argument("--latency-only", action="store_true", help="Chỉ chạy benchmark hiệu năng độ trễ và tài nguyên.")
-    parser.add_argument("--output", type=str, default="reports/benchmark_report.md", help="Đường dẫn tệp Markdown xuất báo cáo.")
-    parser.add_argument("--policy-version", type=str, default="AMAZON-1.0", help="Phiên bản chính sách đánh giá.")
+    parser = argparse.ArgumentParser(
+        description="Chạy bộ benchmark đánh giá hệ thống OrderCare."
+    )
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        default=True,
+        help="Chạy toàn bộ 4 trụ cột benchmark.",
+    )
+    parser.add_argument(
+        "--rag-only",
+        action="store_true",
+        help="Chỉ chạy benchmark RAG & truy xuất chính sách.",
+    )
+    parser.add_argument(
+        "--guardrails-only",
+        action="store_true",
+        help="Chỉ chạy benchmark ranh giới an toàn và kiểm soát quyền.",
+    )
+    parser.add_argument(
+        "--workflow-only",
+        action="store_true",
+        help="Chỉ chạy benchmark kịch bản tác tử và công cụ.",
+    )
+    parser.add_argument(
+        "--latency-only",
+        action="store_true",
+        help="Chỉ chạy benchmark hiệu năng độ trễ và tài nguyên.",
+    )
+    parser.add_argument(
+        "--output",
+        type=str,
+        default="reports/benchmark_report.md",
+        help="Đường dẫn tệp Markdown xuất báo cáo.",
+    )
+    parser.add_argument(
+        "--policy-version",
+        type=str,
+        default="AMAZON-1.0",
+        help="Phiên bản chính sách đánh giá.",
+    )
 
     args = parser.parse_args()
 
@@ -57,7 +90,9 @@ async def main():
     print("      BẮT ĐẦU CHẠY BỘ BENCHMARK HỆ THỐNG ORDERCARE (PRD §15/§16)   ")
     print("==================================================================")
     print(f"- Phiên bản chính sách: {args.policy_version}")
-    print(f"- Trụ cột đánh giá: RAG={include_rag}, Guardrails={include_guard}, Workflow={include_wf}, Latency={include_lat}\n")
+    print(
+        f"- Trụ cột đánh giá: RAG={include_rag}, Guardrails={include_guard}, Workflow={include_wf}, Latency={include_lat}\n"
+    )
 
     async with async_session_factory() as session:
         runner = BenchmarkRunner(session=session, policy_version=args.policy_version)
@@ -78,7 +113,9 @@ async def main():
     out_path.write_text(md_content, encoding="utf-8")
 
     print("\n" + "=" * 66)
-    print(f"  KẾT QUẢ TỔNG QUAN: {report.total_score:.1f} / 100 — {'ĐẠT (PASSED)' if report.overall_passed else 'CHƯA ĐẠT (FAILED)'}")
+    print(
+        f"  KẾT QUẢ TỔNG QUAN: {report.total_score:.1f} / 100 — {'ĐẠT (PASSED)' if report.overall_passed else 'CHƯA ĐẠT (FAILED)'}"
+    )
     print("=" * 66)
     for name, p in report.pillars.items():
         status = "PASSED" if p.passed else "FAILED"

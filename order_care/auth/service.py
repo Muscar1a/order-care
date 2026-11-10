@@ -5,7 +5,7 @@ import re
 import secrets
 import time
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 from pwdlib import PasswordHash
 from sqlalchemy import select

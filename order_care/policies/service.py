@@ -128,7 +128,9 @@ async def search_policies(
 
     query_vector = await embedding_service.get_embedding(clean_query)
 
-    distance_expr = PolicyClause.embedding.cosine_distance(query_vector).label("distance")
+    distance_expr = PolicyClause.embedding.cosine_distance(query_vector).label(
+        "distance"
+    )
 
     stmt = (
         select(PolicyClause, PolicyRelease, distance_expr)

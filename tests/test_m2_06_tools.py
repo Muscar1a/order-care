@@ -1,12 +1,11 @@
 """Unit tests for M2-06 agent tools — PRD §10.1."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi import HTTPException
-
-from pathlib import Path
 
 from order_care.agent.tools import (
     AGENT_TOOLS,
@@ -16,11 +15,13 @@ from order_care.agent.tools import (
     load_tools_from_yaml,
 )
 from order_care.db.models import Principal
-from order_care.orders.schemas import OrderOutput, OrderPage
+from order_care.orders.schemas import OrderPage
 from order_care.policies.schemas import PolicyClauseOutput
 
 
-def _make_principal(role: str = "customer", principal_id: str = "prin_cust_1") -> Principal:
+def _make_principal(
+    role: str = "customer", principal_id: str = "prin_cust_1"
+) -> Principal:
     p = MagicMock(spec=Principal)
     p.principal_id = principal_id
     p.role = role
@@ -150,12 +151,14 @@ async def test_tool_search_policy():
         title="Hủy đơn",
         text_content="Nội dung điều khoản...",
         policy_version="DEMO-1.0",
-        effective_from=datetime(2016, 1, 1, tzinfo=timezone.utc),
-        effective_to=datetime(2018, 12, 31, tzinfo=timezone.utc),
+        effective_from=datetime(2016, 1, 1, tzinfo=UTC),
+        effective_to=datetime(2018, 12, 31, tzinfo=UTC),
         score=0.95,
     )
 
-    with patch("order_care.agent.tools.search_policies", AsyncMock(return_value=[mock_clause])):
+    with patch(
+        "order_care.agent.tools.search_policies", AsyncMock(return_value=[mock_clause])
+    ):
         res = await executor.execute(
             session=session,
             principal=principal,
@@ -181,7 +184,7 @@ async def test_tool_check_action_eligibility_creates_quote():
 
     mock_quote = MagicMock()
     mock_quote.quote_id = "quo_123"
-    mock_quote.expires_at_utc = datetime(2026, 11, 2, 12, 0, 0, tzinfo=timezone.utc)
+    mock_quote.expires_at_utc = datetime(2026, 11, 2, 12, 0, 0, tzinfo=UTC)
     mock_quote.amount_centavos = 5000
     mock_quote.currency = "BRL"
 

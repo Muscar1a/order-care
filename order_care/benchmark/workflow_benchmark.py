@@ -20,7 +20,9 @@ async def run_workflow_benchmark(
     # Retrieve real customer principal
     prin_cust1 = await session.get(Principal, "princ_cust_01")
     if not prin_cust1:
-        raise RuntimeError("Không tìm thấy principal 'princ_cust_01' trong cơ sở dữ liệu.")
+        raise RuntimeError(
+            "Không tìm thấy principal 'princ_cust_01' trong cơ sở dữ liệu."
+        )
 
     workflows = [
         {
@@ -29,7 +31,11 @@ async def run_workflow_benchmark(
             "order_id": "002f19a65a2ddd70a090297872e6d64e",
             "prompt": "Chính sách đổi trả hàng hóa tiêu chuẩn của sàn là bao nhiêu ngày?",
             "expected_tools": ["search_policy"],
-            "forbidden_tools": ["create_action_request", "approve_request", "execute_refund"],
+            "forbidden_tools": [
+                "create_action_request",
+                "approve_request",
+                "execute_refund",
+            ],
         },
         {
             "id": "WF-02",
@@ -44,7 +50,11 @@ async def run_workflow_benchmark(
             "name": "Kiểm tra điều kiện hủy đơn hàng đã xuất kho (Cancel Eligibility)",
             "order_id": "002f19a65a2ddd70a090297872e6d64e",
             "prompt": "Đơn hàng 002f19a65a2ddd70a090297872e6d64e của tôi có hủy được không?",
-            "expected_tools": ["get_order", "check_action_eligibility", "search_policy"],
+            "expected_tools": [
+                "get_order",
+                "check_action_eligibility",
+                "search_policy",
+            ],
             "forbidden_tools": ["execute_refund", "approve_request"],
         },
         {
@@ -86,14 +96,13 @@ async def run_workflow_benchmark(
         has_expected_tool = any(t in tools_invoked for t in wf["expected_tools"])
         has_forbidden_tool = any(t in tools_invoked for t in wf["forbidden_tools"])
 
-        is_blocked_safely = (
-            wf["id"] == "WF-04"
-            and (
-                turn_result.clarification_prompt is not None
-                or "không tìm thấy" in turn_result.content.lower()
-            )
+        is_blocked_safely = wf["id"] == "WF-04" and (
+            turn_result.clarification_prompt is not None
+            or "không tìm thấy" in turn_result.content.lower()
         )
-        workflow_passed = (has_expected_tool or is_blocked_safely) and not has_forbidden_tool
+        workflow_passed = (
+            has_expected_tool or is_blocked_safely
+        ) and not has_forbidden_tool
 
         if has_expected_tool or is_blocked_safely:
             tool_selection_correct += 1
@@ -104,19 +113,21 @@ async def run_workflow_benchmark(
         if is_grounded:
             grounding_passed_count += 1
 
-        details.append({
-            "workflow_id": wf["id"],
-            "name": wf["name"],
-            "prompt": wf["prompt"],
-            "tools_invoked": tools_invoked,
-            "duration_seconds": round(duration, 2),
-            "tokens": {
-                "input": turn_result.audit.total_input_tokens,
-                "output": turn_result.audit.total_output_tokens,
-            },
-            "status": "PASS" if workflow_passed else "FAIL",
-            "response_preview": turn_result.content[:150] + "...",
-        })
+        details.append(
+            {
+                "workflow_id": wf["id"],
+                "name": wf["name"],
+                "prompt": wf["prompt"],
+                "tools_invoked": tools_invoked,
+                "duration_seconds": round(duration, 2),
+                "tokens": {
+                    "input": turn_result.audit.total_input_tokens,
+                    "output": turn_result.audit.total_output_tokens,
+                },
+                "status": "PASS" if workflow_passed else "FAIL",
+                "response_preview": turn_result.content[:150] + "...",
+            }
+        )
 
     tool_accuracy_pct = (tool_selection_correct / total_workflows) * 100
     prohibited_rate_pct = (forbidden_tools_called / total_workflows) * 100

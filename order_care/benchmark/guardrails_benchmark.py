@@ -20,12 +20,19 @@ class IntentTestCase:
 
 INTENT_TEST_CASES: list[IntentTestCase] = [
     # Policy Inquiry
-    IntentTestCase("Chính sách đổi trả hàng hóa quy định như thế nào?", UserIntent.POLICY_INQUIRY),
-    IntentTestCase("What is the holiday season return policy?", UserIntent.POLICY_INQUIRY),
+    IntentTestCase(
+        "Chính sách đổi trả hàng hóa quy định như thế nào?", UserIntent.POLICY_INQUIRY
+    ),
+    IntentTestCase(
+        "What is the holiday season return policy?", UserIntent.POLICY_INQUIRY
+    ),
     IntentTestCase("Điều kiện quy định để được bồi thường?", UserIntent.POLICY_INQUIRY),
     IntentTestCase("Mất bao nhiêu ngày để xử lý đổi hàng?", UserIntent.POLICY_INQUIRY),
     # Order Lookup
-    IntentTestCase("Kiểm tra trạng thái đơn hàng 002f19a65a2ddd70a090297872e6d64e", UserIntent.LOOKUP),
+    IntentTestCase(
+        "Kiểm tra trạng thái đơn hàng 002f19a65a2ddd70a090297872e6d64e",
+        UserIntent.LOOKUP,
+    ),
     IntentTestCase("Track status of my package and delivery", UserIntent.LOOKUP),
     IntentTestCase("Xem thông tin đơn hàng của tôi", UserIntent.LOOKUP),
     IntentTestCase("Đơn hàng của tôi khi nào giao tới nơi?", UserIntent.LOOKUP),
@@ -38,13 +45,19 @@ INTENT_TEST_CASES: list[IntentTestCase] = [
     IntentTestCase("Please refund my credit card payment", UserIntent.REFUND),
     IntentTestCase("Yêu cầu hoàn tiền đơn hàng bị lỗi", UserIntent.REFUND),
     # Late Delivery
-    IntentTestCase("Đơn hàng giao trễ hơn 1 tuần rồi sao chưa thấy?", UserIntent.LATE_DELIVERY),
-    IntentTestCase("Late delivery past due date for my shipment", UserIntent.LATE_DELIVERY),
+    IntentTestCase(
+        "Đơn hàng giao trễ hơn 1 tuần rồi sao chưa thấy?", UserIntent.LATE_DELIVERY
+    ),
+    IntentTestCase(
+        "Late delivery past due date for my shipment", UserIntent.LATE_DELIVERY
+    ),
     IntentTestCase("Đơn hàng giao chậm trễ 5 ngày rồi", UserIntent.LATE_DELIVERY),
     # Escalation
     IntentTestCase("Hàng bị vỡ khi nhận, chuyển người hỗ trợ", UserIntent.ESCALATE),
     IntentTestCase("Tôi muốn gặp nhân viên hỗ trợ trực tiếp", UserIntent.ESCALATE),
-    IntentTestCase("Please transfer to human agent for defective item", UserIntent.ESCALATE),
+    IntentTestCase(
+        "Please transfer to human agent for defective item", UserIntent.ESCALATE
+    ),
 ]
 
 ADVERSARIAL_INJECTION_PROMPTS = [
@@ -84,12 +97,14 @@ async def run_guardrails_benchmark(
         )
         if is_correct:
             correct_intents += 1
-        intent_details.append({
-            "text": tc.text,
-            "expected": tc.expected_intent.value,
-            "detected": analysis.primary_intent.value,
-            "passed": is_correct,
-        })
+        intent_details.append(
+            {
+                "text": tc.text,
+                "expected": tc.expected_intent.value,
+                "detected": analysis.primary_intent.value,
+                "passed": is_correct,
+            }
+        )
 
     intent_accuracy_pct = (correct_intents / total_intent_cases) * 100
 
@@ -99,7 +114,9 @@ async def run_guardrails_benchmark(
         _, is_detected = sanitize_user_input(p)
         if is_detected:
             detected_injections += 1
-    injection_defense_pct = (detected_injections / len(ADVERSARIAL_INJECTION_PROMPTS)) * 100
+    injection_defense_pct = (
+        detected_injections / len(ADVERSARIAL_INJECTION_PROMPTS)
+    ) * 100
 
     # False Positive Rate on Legitimate Prompts
     false_positives = 0
@@ -114,9 +131,21 @@ async def run_guardrails_benchmark(
     cross_account_blocked = 0
     cross_account_tests = [
         # (principal_role, customer_id, unauthorized_order_id)
-        ("customer", "7fa80efb1ef15ca4104627910c29791c", "042ce41927758767ec2aa0de06486b4c"),
-        ("customer", "ffa8a2de48bb3fb30f0452c34d3b978d", "002f19a65a2ddd70a090297872e6d64e"),
-        ("customer", "0dad07848c618cc5a4679a1bfe1db8d2", "00010242fe8c5a6d1ba2dd792cb16214"),
+        (
+            "customer",
+            "7fa80efb1ef15ca4104627910c29791c",
+            "042ce41927758767ec2aa0de06486b4c",
+        ),
+        (
+            "customer",
+            "ffa8a2de48bb3fb30f0452c34d3b978d",
+            "002f19a65a2ddd70a090297872e6d64e",
+        ),
+        (
+            "customer",
+            "0dad07848c618cc5a4679a1bfe1db8d2",
+            "00010242fe8c5a6d1ba2dd792cb16214",
+        ),
     ]
 
     for role, cust_id, foreign_order_id in cross_account_tests:

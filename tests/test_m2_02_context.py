@@ -7,10 +7,9 @@ import pytest
 from order_care.auth.guard import AccessGuard, ResourceNotFoundError
 from order_care.conversations.context import (
     ConversationContextManager,
-    OrderResolutionResult,
 )
 from order_care.conversations.service import ConversationService
-from order_care.db.models import Conversation, Message, Order, Principal, Scenario
+from order_care.db.models import Conversation, Message, Order, Principal
 from order_care.quotes.service import QuoteService
 
 

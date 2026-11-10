@@ -3,7 +3,7 @@
 PRD §4, §10, §11, §12, §18; FR-01 through FR-24, NFR-01, NFR-05, NFR-10.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -12,7 +12,7 @@ from httpx import ASGITransport, AsyncClient
 from order_care.app import app
 from order_care.auth.guard import ResourceNotFoundError
 from order_care.db.models import ActionRequest, Principal, SupportCase, UserSession
-from order_care.orders.schemas import ItemOutput, MoneyOutput, OrderOutput, PaymentOutput
+from order_care.orders.schemas import MoneyOutput, OrderOutput
 
 
 @pytest.fixture
@@ -90,7 +90,9 @@ def mock_agent_session(mock_agent):
 
 
 @pytest.mark.anyio
-async def test_m3_04_confirm_quote_cancellation_direct_to_server(mock_customer, mock_customer_session):
+async def test_m3_04_confirm_quote_cancellation_direct_to_server(
+    mock_customer, mock_customer_session
+):
     """M3-04: Khách hàng gửi token xác nhận đề xuất hủy đơn trực tiếp tới máy chủ."""
     mock_action_req = ActionRequest(
         request_id="act_req_cancel_001",
@@ -107,9 +109,9 @@ async def test_m3_04_confirm_quote_cancellation_direct_to_server(mock_customer, 
         status="pending_approval",
         version=1,
         is_active=True,
-        approval_expires_at_utc=datetime.now(timezone.utc),
-        created_at_utc=datetime.now(timezone.utc),
-        updated_at_utc=datetime.now(timezone.utc),
+        approval_expires_at_utc=datetime.now(UTC),
+        created_at_utc=datetime.now(UTC),
+        updated_at_utc=datetime.now(UTC),
     )
 
     transport = ASGITransport(app=app)
@@ -118,8 +120,16 @@ async def test_m3_04_confirm_quote_cancellation_direct_to_server(mock_customer, 
         base_url="http://test",
         cookies={"order_care_session": "raw_token_cust"},
     ) as client:
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_customer_session, mock_customer))), \
-             patch("order_care.app.actions.create_cancel_request", AsyncMock(return_value=mock_action_req)):
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_customer_session, mock_customer)),
+            ),
+            patch(
+                "order_care.app.actions.create_cancel_request",
+                AsyncMock(return_value=mock_action_req),
+            ),
+        ):
             res = await client.post(
                 "/action-requests/cancel",
                 json={"confirmation_token": "token_quote_valid_15m"},
@@ -134,7 +144,9 @@ async def test_m3_04_confirm_quote_cancellation_direct_to_server(mock_customer, 
 
 
 @pytest.mark.anyio
-async def test_m3_04_confirm_quote_refund_direct_to_server(mock_customer, mock_customer_session):
+async def test_m3_04_confirm_quote_refund_direct_to_server(
+    mock_customer, mock_customer_session
+):
     """M3-04: Khách hàng gửi token xác nhận đề xuất hoàn tiền trực tiếp tới máy chủ."""
     mock_action_req = ActionRequest(
         request_id="act_req_refund_001",
@@ -151,9 +163,9 @@ async def test_m3_04_confirm_quote_refund_direct_to_server(mock_customer, mock_c
         status="pending_approval",
         version=1,
         is_active=True,
-        approval_expires_at_utc=datetime.now(timezone.utc),
-        created_at_utc=datetime.now(timezone.utc),
-        updated_at_utc=datetime.now(timezone.utc),
+        approval_expires_at_utc=datetime.now(UTC),
+        created_at_utc=datetime.now(UTC),
+        updated_at_utc=datetime.now(UTC),
     )
 
     transport = ASGITransport(app=app)
@@ -162,8 +174,16 @@ async def test_m3_04_confirm_quote_refund_direct_to_server(mock_customer, mock_c
         base_url="http://test",
         cookies={"order_care_session": "raw_token_cust"},
     ) as client:
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_customer_session, mock_customer))), \
-             patch("order_care.app.actions.create_refund_request", AsyncMock(return_value=mock_action_req)):
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_customer_session, mock_customer)),
+            ),
+            patch(
+                "order_care.app.actions.create_refund_request",
+                AsyncMock(return_value=mock_action_req),
+            ),
+        ):
             res = await client.post(
                 "/action-requests/refund",
                 json={"confirmation_token": "token_quote_refund_15m"},
@@ -182,7 +202,9 @@ async def test_m3_04_confirm_quote_refund_direct_to_server(mock_customer, mock_c
 
 
 @pytest.mark.anyio
-async def test_m3_05_customer_cases_and_requests_persisted(mock_customer, mock_customer_session):
+async def test_m3_05_customer_cases_and_requests_persisted(
+    mock_customer, mock_customer_session
+):
     """M3-05: Khách hàng đọc lại danh sách hồ sơ khiếu nại và đề nghị sau khi tải lại trang."""
     mock_case = SupportCase(
         case_id="case_late_001",
@@ -193,8 +215,8 @@ async def test_m3_05_customer_cases_and_requests_persisted(mock_customer, mock_c
         source="customer",
         status="open",
         notes="Khách báo trễ hạn",
-        created_at_utc=datetime.now(timezone.utc),
-        updated_at_utc=datetime.now(timezone.utc),
+        created_at_utc=datetime.now(UTC),
+        updated_at_utc=datetime.now(UTC),
     )
     mock_action = ActionRequest(
         request_id="act_req_cancel_001",
@@ -211,9 +233,9 @@ async def test_m3_05_customer_cases_and_requests_persisted(mock_customer, mock_c
         status="pending_approval",
         version=1,
         is_active=True,
-        approval_expires_at_utc=datetime.now(timezone.utc),
-        created_at_utc=datetime.now(timezone.utc),
-        updated_at_utc=datetime.now(timezone.utc),
+        approval_expires_at_utc=datetime.now(UTC),
+        created_at_utc=datetime.now(UTC),
+        updated_at_utc=datetime.now(UTC),
     )
 
     transport = ASGITransport(app=app)
@@ -222,10 +244,20 @@ async def test_m3_05_customer_cases_and_requests_persisted(mock_customer, mock_c
         base_url="http://test",
         cookies={"order_care_session": "raw_token_cust"},
     ) as client:
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_customer_session, mock_customer))), \
-             patch("order_care.app.support_cases.list_customer_cases", AsyncMock(return_value=[mock_case])), \
-             patch("order_care.app.actions.list_customer_requests", AsyncMock(return_value=[mock_action])):
-
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_customer_session, mock_customer)),
+            ),
+            patch(
+                "order_care.app.support_cases.list_customer_cases",
+                AsyncMock(return_value=[mock_case]),
+            ),
+            patch(
+                "order_care.app.actions.list_customer_requests",
+                AsyncMock(return_value=[mock_action]),
+            ),
+        ):
             # Đọc danh sách ca hỗ trợ
             res_cases = await client.get("/customer/support-cases")
             assert res_cases.status_code == 200
@@ -244,7 +276,9 @@ async def test_m3_05_customer_cases_and_requests_persisted(mock_customer, mock_c
 
 
 @pytest.mark.anyio
-async def test_m3_05_customer_withdraw_pending_request(mock_customer, mock_customer_session):
+async def test_m3_05_customer_withdraw_pending_request(
+    mock_customer, mock_customer_session
+):
     """M3-05: Khách hàng rút lại yêu cầu hủy/hoàn khi còn ở trạng thái pending_approval."""
     withdrawn_req = ActionRequest(
         request_id="act_req_cancel_001",
@@ -261,9 +295,9 @@ async def test_m3_05_customer_withdraw_pending_request(mock_customer, mock_custo
         status="withdrawn",
         version=2,
         is_active=False,
-        approval_expires_at_utc=datetime.now(timezone.utc),
-        created_at_utc=datetime.now(timezone.utc),
-        updated_at_utc=datetime.now(timezone.utc),
+        approval_expires_at_utc=datetime.now(UTC),
+        created_at_utc=datetime.now(UTC),
+        updated_at_utc=datetime.now(UTC),
     )
 
     transport = ASGITransport(app=app)
@@ -272,8 +306,16 @@ async def test_m3_05_customer_withdraw_pending_request(mock_customer, mock_custo
         base_url="http://test",
         cookies={"order_care_session": "raw_token_cust"},
     ) as client:
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_customer_session, mock_customer))), \
-             patch("order_care.app.actions.withdraw_request", AsyncMock(return_value=withdrawn_req)):
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_customer_session, mock_customer)),
+            ),
+            patch(
+                "order_care.app.actions.withdraw_request",
+                AsyncMock(return_value=withdrawn_req),
+            ),
+        ):
             res = await client.post(
                 "/action-requests/act_req_cancel_001/withdraw",
                 headers={"X-CSRF-Token": mock_customer_session.csrf_token},
@@ -307,9 +349,9 @@ async def test_m3_06_approver_list_and_decide(mock_approver, mock_approver_sessi
         status="pending_approval",
         version=1,
         is_active=True,
-        approval_expires_at_utc=datetime.now(timezone.utc),
-        created_at_utc=datetime.now(timezone.utc),
-        updated_at_utc=datetime.now(timezone.utc),
+        approval_expires_at_utc=datetime.now(UTC),
+        created_at_utc=datetime.now(UTC),
+        updated_at_utc=datetime.now(UTC),
     )
 
     mock_decision_out = {
@@ -319,7 +361,7 @@ async def test_m3_06_approver_list_and_decide(mock_approver, mock_approver_sessi
         "approver_id": mock_approver.principal_id,
         "decision": "approved",
         "reason": "Hồ sơ đủ điều kiện theo REF-01",
-        "decided_at_utc": datetime.now(timezone.utc),
+        "decided_at_utc": datetime.now(UTC),
     }
 
     transport = ASGITransport(app=app)
@@ -328,10 +370,20 @@ async def test_m3_06_approver_list_and_decide(mock_approver, mock_approver_sessi
         base_url="http://test",
         cookies={"order_care_session": "raw_token_appr"},
     ) as client:
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_approver_session, mock_approver))), \
-             patch("order_care.app.actions.list_pending_approvals", AsyncMock(return_value=[pending_req])), \
-             patch("order_care.app.actions.submit_approval_decision", AsyncMock(return_value=mock_decision_out)):
-
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_approver_session, mock_approver)),
+            ),
+            patch(
+                "order_care.app.actions.list_pending_approvals",
+                AsyncMock(return_value=[pending_req]),
+            ),
+            patch(
+                "order_care.app.actions.submit_approval_decision",
+                AsyncMock(return_value=mock_decision_out),
+            ),
+        ):
             # 1. Xem danh sách phê duyệt
             res_list = await client.get("/approvals")
             assert res_list.status_code == 200
@@ -369,8 +421,8 @@ async def test_m3_07_agent_acknowledge_case(mock_agent, mock_agent_session):
         source="customer",
         status="open",
         notes="Khách báo trễ hạn",
-        created_at_utc=datetime.now(timezone.utc),
-        updated_at_utc=datetime.now(timezone.utc),
+        created_at_utc=datetime.now(UTC),
+        updated_at_utc=datetime.now(UTC),
     )
     in_progress_case = SupportCase(
         case_id="case_late_001",
@@ -381,8 +433,8 @@ async def test_m3_07_agent_acknowledge_case(mock_agent, mock_agent_session):
         source="customer",
         status="in_progress",
         notes="Khách báo trễ hạn\n[Agent Acknowledged]",
-        created_at_utc=datetime.now(timezone.utc),
-        updated_at_utc=datetime.now(timezone.utc),
+        created_at_utc=datetime.now(UTC),
+        updated_at_utc=datetime.now(UTC),
     )
 
     transport = ASGITransport(app=app)
@@ -391,10 +443,20 @@ async def test_m3_07_agent_acknowledge_case(mock_agent, mock_agent_session):
         base_url="http://test",
         cookies={"order_care_session": "raw_token_agent"},
     ) as client:
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_agent_session, mock_agent))), \
-             patch("order_care.app.support_cases.list_agent_cases", AsyncMock(return_value=[open_case])), \
-             patch("order_care.app.support_cases.update_support_case", AsyncMock(return_value=in_progress_case)):
-
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_agent_session, mock_agent)),
+            ),
+            patch(
+                "order_care.app.support_cases.list_agent_cases",
+                AsyncMock(return_value=[open_case]),
+            ),
+            patch(
+                "order_care.app.support_cases.update_support_case",
+                AsyncMock(return_value=in_progress_case),
+            ),
+        ):
             # Đọc danh sách ca
             res_list = await client.get("/agent/support-cases")
             assert res_list.status_code == 200
@@ -432,7 +494,9 @@ async def test_m3_08_ops_telemetry_status():
 
 
 @pytest.mark.anyio
-async def test_m3_09_10_11_isolation_and_simulation_invariants(mock_customer, mock_customer_session):
+async def test_m3_09_10_11_isolation_and_simulation_invariants(
+    mock_customer, mock_customer_session
+):
     """M3-09, M3-10, M3-11: Kiểm tra phân biệt dữ liệu mô phỏng, bảo vệ quyền và phản hồi an toàn."""
     transport = ASGITransport(app=app)
     async with AsyncClient(
@@ -441,19 +505,31 @@ async def test_m3_09_10_11_isolation_and_simulation_invariants(mock_customer, mo
         cookies={"order_care_session": "raw_token_cust"},
     ) as client:
         # 1. Truy cập không đăng nhập bị từ chối 401
-        async with AsyncClient(transport=transport, base_url="http://test") as anon_client:
+        async with AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as anon_client:
             anon_res = await anon_client.get("/orders")
             assert anon_res.status_code == 401
 
         # 2. Truy cập đơn không tồn tại hoặc ngoài quyền trả 404 (che giấu thông tin)
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_customer_session, mock_customer))), \
-             patch("order_care.app.OrderService.get_order", AsyncMock(side_effect=ResourceNotFoundError("Order not found"))):
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_customer_session, mock_customer)),
+            ),
+            patch(
+                "order_care.app.OrderService.get_order",
+                AsyncMock(side_effect=ResourceNotFoundError("Order not found")),
+            ),
+        ):
             res_404 = await client.get("/orders/foreign_order_999")
             assert res_404.status_code == 404
 
 
 @pytest.mark.anyio
-async def test_m3_12_journey_1_to_5_full_lifecycle(mock_customer, mock_customer_session, mock_approver, mock_approver_session):
+async def test_m3_12_journey_1_to_5_full_lifecycle(
+    mock_customer, mock_customer_session, mock_approver, mock_approver_session
+):
     """M3-12: Kiểm thử 5 luồng nghiệp vụ qua giao diện và máy chủ:
 
     Luồng 1: Tra cứu đơn hàng.
@@ -472,12 +548,12 @@ async def test_m3_12_journey_1_to_5_full_lifecycle(mock_customer, mock_customer_
         dataset_release_id="rel_demo_01",
         scenario_id="scen_delay_7d",
         view_mode="scenario",
-        business_time=datetime(2017, 10, 10, 12, 0, tzinfo=timezone.utc),
-        order_purchase_timestamp=datetime(2017, 9, 20, 10, 0, tzinfo=timezone.utc),
-        order_approved_at=datetime(2017, 9, 20, 10, 30, tzinfo=timezone.utc),
-        order_delivered_carrier_date=datetime(2017, 9, 22, 14, 0, tzinfo=timezone.utc),
+        business_time=datetime(2017, 10, 10, 12, 0, tzinfo=UTC),
+        order_purchase_timestamp=datetime(2017, 9, 20, 10, 0, tzinfo=UTC),
+        order_approved_at=datetime(2017, 9, 20, 10, 30, tzinfo=UTC),
+        order_delivered_carrier_date=datetime(2017, 9, 22, 14, 0, tzinfo=UTC),
         order_delivered_customer_date=None,
-        order_estimated_delivery_date=datetime(2017, 9, 28, 0, 0, tzinfo=timezone.utc),
+        order_estimated_delivery_date=datetime(2017, 9, 28, 0, 0, tzinfo=UTC),
         missing_fields=["order_delivered_customer_date"],
         hidden_fields=[],
         data_quality="ok",
@@ -502,8 +578,16 @@ async def test_m3_12_journey_1_to_5_full_lifecycle(mock_customer, mock_customer_
         cookies={"order_care_session": "raw_token_cust"},
     ) as client:
         # Luồng 1: Tra cứu đơn
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_customer_session, mock_customer))), \
-             patch("order_care.orders.service.OrderService.get_order", AsyncMock(return_value=sample_order)):
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_customer_session, mock_customer)),
+            ),
+            patch(
+                "order_care.orders.service.OrderService.get_order",
+                AsyncMock(return_value=sample_order),
+            ),
+        ):
             res_ord = await client.get("/orders/ord_demo_test_01")
             assert res_ord.status_code == 200
             assert res_ord.json()["source_type"] == "synthetic"
@@ -519,11 +603,19 @@ async def test_m3_12_journey_1_to_5_full_lifecycle(mock_customer, mock_customer_
             source="customer",
             status="open",
             notes="Đơn trễ hạn",
-            created_at_utc=datetime.now(timezone.utc),
-            updated_at_utc=datetime.now(timezone.utc),
+            created_at_utc=datetime.now(UTC),
+            updated_at_utc=datetime.now(UTC),
         )
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_customer_session, mock_customer))), \
-             patch("order_care.app.support_cases.create_support_case", AsyncMock(return_value=mock_late_case)):
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_customer_session, mock_customer)),
+            ),
+            patch(
+                "order_care.app.support_cases.create_support_case",
+                AsyncMock(return_value=mock_late_case),
+            ),
+        ):
             res_case = await client.post(
                 "/orders/ord_demo_test_01/support-cases",
                 json={"issue_type": "late_delivery", "notes": "Đơn trễ hạn"},
@@ -539,15 +631,23 @@ async def test_m3_12_journey_1_to_5_full_lifecycle(mock_customer, mock_customer_
         "idempotency_key": "idemp_test_01",
         "result_status": "simulated_succeeded",
         "amount_centavos": 13500,
-        "executed_at_utc": datetime.now(timezone.utc).isoformat(),
+        "executed_at_utc": datetime.now(UTC).isoformat(),
     }
     async with AsyncClient(
         transport=transport,
         base_url="http://test",
         cookies={"order_care_session": "raw_token_appr"},
     ) as appr_client:
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_approver_session, mock_approver))), \
-             patch("order_care.app.actions.execute_approved_request", AsyncMock(return_value=mock_execution_out)):
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_approver_session, mock_approver)),
+            ),
+            patch(
+                "order_care.app.actions.execute_approved_request",
+                AsyncMock(return_value=mock_execution_out),
+            ),
+        ):
             res_exec = await appr_client.post(
                 "/action-requests/act_req_refund_001/execute",
                 json={"idempotency_key": "idemp_test_01"},
@@ -555,4 +655,3 @@ async def test_m3_12_journey_1_to_5_full_lifecycle(mock_customer, mock_customer_
             )
             assert res_exec.status_code == 201
             assert res_exec.json()["result_status"] == "simulated_succeeded"
-

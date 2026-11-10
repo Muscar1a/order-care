@@ -95,7 +95,7 @@ def audit_times(orders, items, reviews):
         for field in columns
     }
     issues, parents, source_rows, comparisons = [], {}, Counter(), Counter()
-    timing = Counter({group: 0 for group in ("early", "on_time", "late", "unknown")})
+    timing = Counter(dict.fromkeys(("early", "on_time", "late", "unknown"), 0))
     timing_by_state, late_days = {}, Counter()
     late_order_examples, largest_shipping_gaps = [], []
 

@@ -32,7 +32,7 @@ def load_tools_from_yaml(path: Path = TOOLS_YAML_PATH) -> list[ToolDefinition]:
         msg = f"Tệp cấu hình công cụ không tồn tại: {path}"
         raise FileNotFoundError(msg)
 
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         config = yaml.safe_load(f)
 
     tools: list[ToolDefinition] = []

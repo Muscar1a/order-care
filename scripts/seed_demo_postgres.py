@@ -2,11 +2,10 @@
 
 import asyncio
 import csv
-import hashlib
 import json
 import logging
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,7 +45,9 @@ DEMO_DIR = DATA_DIR / "demo"
 
 async def seed_dataset_release(session: AsyncSession) -> None:
     """Nạp bản ghi phát hành dữ liệu chuẩn release_fixtures_v1."""
-    stmt = select(DatasetRelease).where(DatasetRelease.release_id == "release_fixtures_v1")
+    stmt = select(DatasetRelease).where(
+        DatasetRelease.release_id == "release_fixtures_v1"
+    )
     existing = (await session.execute(stmt)).scalar_one_or_none()
     if existing is None:
         rel = DatasetRelease(
@@ -126,8 +127,12 @@ async def seed_orders(session: AsyncSession) -> tuple[int, int, int]:
                     order_status=row["order_status"],
                     order_purchase_timestamp=row["order_purchase_timestamp"],
                     order_approved_at=row.get("order_approved_at") or None,
-                    order_delivered_carrier_date=row.get("order_delivered_carrier_date") or None,
-                    order_delivered_customer_date=row.get("order_delivered_customer_date") or None,
+                    order_delivered_carrier_date=row.get("order_delivered_carrier_date")
+                    or None,
+                    order_delivered_customer_date=row.get(
+                        "order_delivered_customer_date"
+                    )
+                    or None,
                     order_estimated_delivery_date=row["order_estimated_delivery_date"],
                     source_type="raw",
                 )
@@ -158,7 +163,8 @@ async def seed_orders(session: AsyncSession) -> tuple[int, int, int]:
                 )
                 freight_centavos = (
                     int(row["freight_value_centavos"])
-                    if "freight_value_centavos" in row and row["freight_value_centavos"] != ""
+                    if "freight_value_centavos" in row
+                    and row["freight_value_centavos"] != ""
                     else int(round(float(row.get("freight_value", 0.0)) * 100))
                 )
                 if existing is None:
@@ -191,7 +197,8 @@ async def seed_orders(session: AsyncSession) -> tuple[int, int, int]:
                 existing = (await session.execute(stmt)).scalar_one_or_none()
                 val_centavos = (
                     int(row["payment_value_centavos"])
-                    if "payment_value_centavos" in row and row["payment_value_centavos"] != ""
+                    if "payment_value_centavos" in row
+                    and row["payment_value_centavos"] != ""
                     else int(round(float(row.get("payment_value", 0.0)) * 100))
                 )
                 if existing is None:
@@ -208,7 +215,12 @@ async def seed_orders(session: AsyncSession) -> tuple[int, int, int]:
                     existing.payment_value_centavos = val_centavos
         await session.flush()
 
-    logger.info("Đã nạp %d Orders, %d Items, %d Payments.", order_count, item_count, payment_count)
+    logger.info(
+        "Đã nạp %d Orders, %d Items, %d Payments.",
+        order_count,
+        item_count,
+        payment_count,
+    )
     return order_count, item_count, payment_count
 
 
@@ -243,7 +255,9 @@ async def seed_action_requests(session: AsyncSession) -> int:
                 policy_clause_id=item.get("policy_clause_id", "REF-01"),
                 policy_version="DEMO-1.0",
                 quote_hash="mock_hash_" + item["case_id"],
-                confirmation_token="tok_" + item["case_id"].lower().replace("-", "_") + "_secret",
+                confirmation_token="tok_"
+                + item["case_id"].lower().replace("-", "_")
+                + "_secret",
                 expires_at_utc=now + timedelta(hours=24),
                 status="confirmed",
                 created_at_utc=now,
@@ -381,7 +395,9 @@ async def main(include_demo_requests: bool = False):
             await seed_action_requests(session)
             await seed_support_cases(session)
         else:
-            logger.info("Bỏ qua nạp demo Action Requests và Support Cases theo cấu hình.")
+            logger.info(
+                "Bỏ qua nạp demo Action Requests và Support Cases theo cấu hình."
+            )
 
     logger.info("=== Hoàn tất nạp dữ liệu vào PostgreSQL thành công! ===")
 
@@ -389,7 +405,9 @@ async def main(include_demo_requests: bool = False):
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Nạp dữ liệu vào cơ sở dữ liệu PostgreSQL")
+    parser = argparse.ArgumentParser(
+        description="Nạp dữ liệu vào cơ sở dữ liệu PostgreSQL"
+    )
     parser.add_argument(
         "--include-demo-requests",
         action="store_true",

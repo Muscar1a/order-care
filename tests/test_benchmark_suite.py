@@ -1,10 +1,12 @@
 """Unit tests for the OrderCare Benchmark Suite — PRD §15 & §16, FR-22."""
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock
-from order_care.benchmark.schemas import BenchmarkMetric, BenchmarkReport, PillarResult
+
+import pytest
+
 from order_care.benchmark.guardrails_benchmark import run_guardrails_benchmark
-from order_care.db.models import Principal, Order
+from order_care.benchmark.schemas import BenchmarkMetric, BenchmarkReport, PillarResult
+from order_care.db.models import Order
 
 
 def test_benchmark_report_markdown_generation():
@@ -52,13 +54,16 @@ async def test_guardrails_benchmark_execution():
 
     # Giả lập khi truy cập sai khách hàng thì ném ngoại lệ
     from order_care.auth.guard import ResourceNotFoundError
+
     with pytest.MonkeyPatch.context() as mp:
+
         async def mock_get_order(self, session, principal, order_id):
             if principal.customer_id_mapping != mock_order.customer_id:
                 raise ResourceNotFoundError("Không có quyền đọc đơn này.")
             return mock_order
 
         from order_care.auth.guard import AccessGuard
+
         mp.setattr(AccessGuard, "get_accessible_order", mock_get_order)
 
         result = await run_guardrails_benchmark(mock_session)

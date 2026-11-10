@@ -1,13 +1,13 @@
 """Unit tests for M2-05 policy citation verification and rendering — PRD M2-05, §10.2."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from order_care.app import app
-from order_care.db.models import PolicyClause, PolicyRelease, Principal
+from order_care.db.models import Principal
 from order_care.policies import (
     PolicyClauseOutput,
     format_policy_citation,
@@ -28,8 +28,8 @@ def _make_mock_clause_output(
         title=title,
         text_content="Khách hàng được quyền yêu cầu hủy đơn hàng...",
         policy_version=version,
-        effective_from=datetime(2016, 1, 1, 0, 0, 0, tzinfo=timezone.utc),
-        effective_to=datetime(2018, 12, 31, 23, 59, 59, tzinfo=timezone.utc),
+        effective_from=datetime(2016, 1, 1, 0, 0, 0, tzinfo=UTC),
+        effective_to=datetime(2018, 12, 31, 23, 59, 59, tzinfo=UTC),
         score=1.0,
     )
 
@@ -40,7 +40,10 @@ async def test_verify_policy_citation_valid():
     session = AsyncMock()
     clause_out = _make_mock_clause_output("CANC-01")
 
-    with patch("order_care.policies.service.get_clause_by_id", AsyncMock(return_value=clause_out)):
+    with patch(
+        "order_care.policies.service.get_clause_by_id",
+        AsyncMock(return_value=clause_out),
+    ):
         result = await verify_policy_citation(
             session,
             version="DEMO-1.0",
@@ -62,7 +65,9 @@ async def test_verify_policy_citation_missing_triggers_needs_review():
     """Kiểm tra trích dẫn thiếu hoặc sai phiên bản tạo trạng thái needs_review."""
     session = AsyncMock()
 
-    with patch("order_care.policies.service.get_clause_by_id", AsyncMock(return_value=None)):
+    with patch(
+        "order_care.policies.service.get_clause_by_id", AsyncMock(return_value=None)
+    ):
         result = await verify_policy_citation(
             session,
             version="DEMO-1.0",
@@ -92,7 +97,9 @@ async def test_http_get_policy_clause_by_id_success():
     mock_principal.role = "customer"
 
     with (
-        patch("order_care.app.current_principal", AsyncMock(return_value=mock_principal)),
+        patch(
+            "order_care.app.current_principal", AsyncMock(return_value=mock_principal)
+        ),
         patch("order_care.app.get_clause_by_id", AsyncMock(return_value=clause_out)),
     ):
         transport = ASGITransport(app=app)
@@ -117,7 +124,9 @@ async def test_http_get_policy_clause_by_id_not_found():
     mock_principal.role = "customer"
 
     with (
-        patch("order_care.app.current_principal", AsyncMock(return_value=mock_principal)),
+        patch(
+            "order_care.app.current_principal", AsyncMock(return_value=mock_principal)
+        ),
         patch("order_care.app.get_clause_by_id", AsyncMock(return_value=None)),
     ):
         transport = ASGITransport(app=app)

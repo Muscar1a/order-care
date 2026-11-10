@@ -269,15 +269,19 @@ class OpenAIClient(BaseLLMClient):
         formatted_messages: list[dict[str, Any]] = []
         for msg in messages:
             if msg.role == "system":
-                formatted_messages.append({
-                    "role": "system",
-                    "content": msg.content or "",
-                })
+                formatted_messages.append(
+                    {
+                        "role": "system",
+                        "content": msg.content or "",
+                    }
+                )
             elif msg.role == "user":
-                formatted_messages.append({
-                    "role": "user",
-                    "content": msg.content or "",
-                })
+                formatted_messages.append(
+                    {
+                        "role": "user",
+                        "content": msg.content or "",
+                    }
+                )
             elif msg.role == "assistant":
                 item: dict[str, Any] = {
                     "role": "assistant",
@@ -290,7 +294,9 @@ class OpenAIClient(BaseLLMClient):
                             "type": "function",
                             "function": {
                                 "name": tc.name,
-                                "arguments": json.dumps(tc.arguments, ensure_ascii=False)
+                                "arguments": json.dumps(
+                                    tc.arguments, ensure_ascii=False
+                                )
                                 if isinstance(tc.arguments, dict)
                                 else str(tc.arguments),
                             },
@@ -299,11 +305,14 @@ class OpenAIClient(BaseLLMClient):
                     ]
                 formatted_messages.append(item)
             elif msg.role == "tool":
-                formatted_messages.append({
-                    "role": "tool",
-                    "tool_call_id": msg.tool_call_id or f"call_{uuid.uuid4().hex[:8]}",
-                    "content": msg.content or "",
-                })
+                formatted_messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": msg.tool_call_id
+                        or f"call_{uuid.uuid4().hex[:8]}",
+                        "content": msg.content or "",
+                    }
+                )
 
         formatted_tools = None
         if tools:
@@ -361,21 +370,31 @@ class OpenAIClient(BaseLLMClient):
                                 json=payload,
                             )
                     except Exception as parse_exc:
-                        logger.debug("Không thể phân tích phản hồi lỗi từ OpenAI: %s", parse_exc)
+                        logger.debug(
+                            "Không thể phân tích phản hồi lỗi từ OpenAI: %s", parse_exc
+                        )
         except httpx.TimeoutException as exc:
-            raise ProviderUnavailableError("openai", f"Hết thời gian chờ (timeout): {exc}") from exc
+            raise ProviderUnavailableError(
+                "openai", f"Hết thời gian chờ (timeout): {exc}"
+            ) from exc
         except httpx.RequestError as exc:
-            raise ProviderUnavailableError("openai", f"Lỗi mạng khi kết nối OpenAI: {exc}") from exc
+            raise ProviderUnavailableError(
+                "openai", f"Lỗi mạng khi kết nối OpenAI: {exc}"
+            ) from exc
 
         if resp.status_code == 429:
             raise RateLimitExceededError("openai", resp.text)
         if resp.status_code != 200:
-            raise ProviderUnavailableError("openai", f"HTTP {resp.status_code}: {resp.text}")
+            raise ProviderUnavailableError(
+                "openai", f"HTTP {resp.status_code}: {resp.text}"
+            )
 
         data = resp.json()
         choices = data.get("choices", [])
         if not choices:
-            raise ProviderUnavailableError("openai", "Không có lựa chọn trả về từ OpenAI API.")
+            raise ProviderUnavailableError(
+                "openai", "Không có lựa chọn trả về từ OpenAI API."
+            )
 
         choice = choices[0]
         choice_msg = choice.get("message", {})
@@ -389,7 +408,11 @@ class OpenAIClient(BaseLLMClient):
             name = fn.get("name", "")
             args_raw = fn.get("arguments", "{}")
             try:
-                args = json.loads(args_raw) if isinstance(args_raw, str) else dict(args_raw)
+                args = (
+                    json.loads(args_raw)
+                    if isinstance(args_raw, str)
+                    else dict(args_raw)
+                )
             except Exception:
                 args = {}
             tool_calls.append(

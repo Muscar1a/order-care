@@ -3,7 +3,7 @@
 import hashlib
 import json
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -641,7 +641,10 @@ def build_cases(split: str, specs: dict) -> list:
                     tzinfo=timezone(timedelta(hours=-3)),
                 )
                 est = business - timedelta(days=late_days)
-                stamp = lambda dt: dt.strftime("%Y-%m-%d %H:%M:%S")
+
+                def stamp(dt: datetime) -> str:
+                    return dt.strftime("%Y-%m-%d %H:%M:%S")
+
                 order = {
                     "order_id": oid,
                     "customer_id": customer,
@@ -1233,7 +1236,7 @@ def main():
             "sha256": compute_sha256(content),
             "total_cases": acceptance["total_cases"],
             "dataset_release": "eval-2.0.0",
-            "locked_at_utc": datetime.now(timezone.utc).isoformat(),
+            "locked_at_utc": datetime.now(UTC).isoformat(),
             "lock_status": "LOCKED",
             "language_distribution": acceptance["language_distribution"],
             "category_distribution": acceptance["category_distribution"],

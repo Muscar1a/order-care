@@ -1,6 +1,6 @@
 import uuid
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -335,7 +335,7 @@ async def test_api_requires_valid_session(order_api, db_session, state):
     elif state == "invalid":
         client.cookies.set("order_care_session", "invalid-token")
     elif state == "expired":
-        user_session.expires_at_utc = datetime.now(timezone.utc) - timedelta(seconds=1)
+        user_session.expires_at_utc = datetime.now(UTC) - timedelta(seconds=1)
     else:
         user_session.is_revoked = True
     await db_session.commit()

@@ -11,12 +11,10 @@ from order_care.llm.client import (
 from order_care.llm.config import LLMSettings
 from order_care.llm.types import (
     BudgetExceededError,
-    LLMError,
     LLMMessage,
     MissingAPIKeyError,
     ProviderUnavailableError,
     RateLimitExceededError,
-    ToolCall,
     ToolDefinition,
 )
 
@@ -141,7 +139,9 @@ def test_extract_and_clean_thoughts():
     from order_care.llm.client import extract_and_clean_thoughts
 
     # 1. Trường hợp có thẻ <think>
-    raw_1 = "<think>Tra cứu đơn dev_01\nCần lịch sự</think>Chào bạn, đơn của bạn đã giao."
+    raw_1 = (
+        "<think>Tra cứu đơn dev_01\nCần lịch sự</think>Chào bạn, đơn của bạn đã giao."
+    )
     content_1, thought_1 = extract_and_clean_thoughts(raw_1)
     assert content_1 == "Chào bạn, đơn của bạn đã giao."
     assert thought_1 == "Tra cứu đơn dev_01\nCần lịch sự"
@@ -193,7 +193,9 @@ async def test_google_client_separates_thinking_part():
 
     client.client.aio.models.generate_content = AsyncMock(return_value=mock_res)
 
-    res = await client.complete([LLMMessage(role="user", content="Đơn hàng của tôi đâu?")])
+    res = await client.complete(
+        [LLMMessage(role="user", content="Đơn hàng của tôi đâu?")]
+    )
 
     # Đảm bảo content chỉ chứa câu trả lời cuối, KHÔNG chứa suy nghĩ nội bộ
     assert res.content == "Chào bạn! Đơn hàng của bạn đang được vận chuyển."
@@ -224,9 +226,7 @@ def test_yaml_config_nested_block(tmp_path):
     """Kiểm tra LLMSettings hỗ trợ cả khối lồng nhau 'llm' trong tệp YAML."""
     yaml_file = tmp_path / "config.yaml"
     yaml_file.write_text(
-        "llm:\n"
-        "  provider: google\n"
-        "  google_model: gemini-2.5-flash\n",
+        "llm:\n  provider: google\n  google_model: gemini-2.5-flash\n",
         encoding="utf-8",
     )
 
@@ -246,6 +246,7 @@ def test_openai_client_missing_key():
     with patch.dict("os.environ", {}, clear=True):
         with pytest.raises(MissingAPIKeyError) as exc_openai:
             from order_care.llm.client import OpenAIClient
+
             OpenAIClient(settings=empty_settings)
     assert "openai" in str(exc_openai.value)
 
@@ -253,8 +254,9 @@ def test_openai_client_missing_key():
 @pytest.mark.anyio
 async def test_openai_client_complete_with_mock_httpx(monkeypatch):
     """Kiểm tra OpenAIClient hoàn thành hội thoại và xử lý tool calls qua HTTP."""
-    from order_care.llm.client import OpenAIClient
     import httpx
+
+    from order_care.llm.client import OpenAIClient
 
     settings = LLMSettings(
         llm_provider="openai",
@@ -276,7 +278,7 @@ async def test_openai_client_complete_with_mock_httpx(monkeypatch):
                             "type": "function",
                             "function": {
                                 "name": "get_order",
-                                "arguments": "{\"order_id\": \"ord_123\"}",
+                                "arguments": '{"order_id": "ord_123"}',
                             },
                         }
                     ],
@@ -306,7 +308,10 @@ async def test_openai_client_complete_with_mock_httpx(monkeypatch):
         ToolDefinition(
             name="get_order",
             description="Lấy thông tin đơn hàng",
-            parameters={"type": "object", "properties": {"order_id": {"type": "string"}}},
+            parameters={
+                "type": "object",
+                "properties": {"order_id": {"type": "string"}},
+            },
         )
     ]
 
@@ -324,8 +329,9 @@ async def test_openai_client_complete_with_mock_httpx(monkeypatch):
 @pytest.mark.anyio
 async def test_openai_client_adaptive_temperature_detection(monkeypatch):
     """Kiểm tra cơ chế tự thích ứng: bỏ temperature khi mô hình không hỗ trợ."""
-    from order_care.llm.client import OpenAIClient, _unsupported_temperature_models
     import httpx
+
+    from order_care.llm.client import OpenAIClient, _unsupported_temperature_models
 
     test_model = "custom-test-reasoning-model"
     _unsupported_temperature_models.discard(test_model)
@@ -369,7 +375,9 @@ async def test_openai_client_adaptive_temperature_detection(monkeypatch):
         return MockResponse(
             200,
             {
-                "choices": [{"message": {"role": "assistant", "content": "Thành công"}}],
+                "choices": [
+                    {"message": {"role": "assistant", "content": "Thành công"}}
+                ],
                 "usage": {"prompt_tokens": 10, "completion_tokens": 5},
             },
         )
@@ -390,5 +398,3 @@ async def test_openai_client_adaptive_temperature_detection(monkeypatch):
     assert res2.content == "Thành công"
     assert len(captured_payloads) == 1
     assert "temperature" not in captured_payloads[0]
-
-

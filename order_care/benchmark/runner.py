@@ -91,7 +91,9 @@ class BenchmarkRunner:
             timestamp=datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC"),
             policy_version=self.policy_version,
             llm_provider=llm_settings.llm_provider,
-            llm_model=llm_settings.openai_model if llm_settings.llm_provider == "openai" else llm_settings.google_model,
+            llm_model=llm_settings.openai_model
+            if llm_settings.llm_provider == "openai"
+            else llm_settings.google_model,
             total_score=round(total_score, 1),
             overall_passed=overall_passed,
             pillars=pillars,

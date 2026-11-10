@@ -45,21 +45,29 @@ async def run_latency_benchmark(
         db_read_latencies_ms.append((time.monotonic() - t0) * 1000)
 
     avg_db_read_ms = statistics.mean(db_read_latencies_ms)
-    p95_db_read_ms = statistics.quantiles(db_read_latencies_ms, n=20)[18] if len(db_read_latencies_ms) >= 20 else max(db_read_latencies_ms)
+    _p95_db_read_ms = (
+        statistics.quantiles(db_read_latencies_ms, n=20)[18]
+        if len(db_read_latencies_ms) >= 20
+        else max(db_read_latencies_ms)
+    )
 
     # 3. Benchmark Supabase pgvector Cosine Distance Query Latency
-    test_vec = await emb_service.get_embedding("Thời hạn đổi trả tiêu chuẩn là bao nhiêu ngày?")
+    test_vec = await emb_service.get_embedding(
+        "Thời hạn đổi trả tiêu chuẩn là bao nhiêu ngày?"
+    )
     pgvector_latencies_ms = []
     for _ in range(5):
         t0 = time.monotonic()
-        _ = (await session.execute(
-            select(
-                PolicyClause.clause_pk,
-                PolicyClause.embedding.cosine_distance(test_vec).label("distance"),
+        _ = (
+            await session.execute(
+                select(
+                    PolicyClause.clause_pk,
+                    PolicyClause.embedding.cosine_distance(test_vec).label("distance"),
+                )
+                .order_by("distance")
+                .limit(5)
             )
-            .order_by("distance")
-            .limit(5)
-        )).all()
+        ).all()
         pgvector_latencies_ms.append((time.monotonic() - t0) * 1000)
 
     avg_vector_query_ms = statistics.mean(pgvector_latencies_ms)
@@ -116,6 +124,9 @@ async def run_latency_benchmark(
             {"metric": "fastembed_mean_ms", "value": round(avg_embed_ms, 2)},
             {"metric": "fastembed_p95_ms", "value": round(p95_embed_ms, 2)},
             {"metric": "db_read_mean_ms", "value": round(avg_db_read_ms, 2)},
-            {"metric": "pgvector_query_mean_ms", "value": round(avg_vector_query_ms, 2)},
+            {
+                "metric": "pgvector_query_mean_ms",
+                "value": round(avg_vector_query_ms, 2),
+            },
         ],
     )

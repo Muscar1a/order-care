@@ -9,6 +9,7 @@ import csv
 import json
 import sys
 from pathlib import Path
+
 from pwdlib import PasswordHash
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
@@ -83,7 +84,9 @@ ACCOUNTS_DATA = [
 ]
 
 
-def generate_accounts(fixtures_dir: Path = ROOT / "data" / "fixtures", output_path: Path = OUTPUT_PATH):
+def generate_accounts(
+    fixtures_dir: Path = ROOT / "data" / "fixtures", output_path: Path = OUTPUT_PATH
+):
     with (fixtures_dir / "orders.csv").open(encoding="utf-8", newline="") as f:
         orders = sorted(csv.DictReader(f), key=lambda r: r["order_id"])
     mappings = {}

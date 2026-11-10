@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import ClassVar
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +15,7 @@ from order_care.db.models import Principal
 from order_care.quotes.service import QuoteService
 
 
-class UserIntent(str, Enum):
+class UserIntent(StrEnum):
     LOOKUP = "lookup"  # Tra cứu đơn, mốc giao, mặt hàng
     POLICY_INQUIRY = "policy_inquiry"  # Hỏi chính sách, quy định, điều khoản
     LATE_DELIVERY = "late_delivery"  # Báo giao trễ, chậm đơn

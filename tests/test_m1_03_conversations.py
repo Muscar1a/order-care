@@ -4,7 +4,7 @@ import asyncio
 import sys
 import uuid
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -575,7 +575,7 @@ async def test_api_ownership_roles_and_csrf(conversation_api, db_session):
 async def test_api_invalid_session(conversation_api, db_session, state):
     client, _, user_session, _ = conversation_api
     if state == "expired":
-        user_session.expires_at_utc = datetime.now(timezone.utc) - timedelta(seconds=1)
+        user_session.expires_at_utc = datetime.now(UTC) - timedelta(seconds=1)
     else:
         user_session.is_revoked = True
     await db_session.commit()

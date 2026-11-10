@@ -199,7 +199,9 @@ async def run_rag_benchmark(
             version=policy_version,
             limit=5,
         )
-        results = await search_policies(session, query_obj, embedding_service=emb_service)
+        results = await search_policies(
+            session, query_obj, embedding_service=emb_service
+        )
         latency = (time.monotonic() - start) * 1000
         latencies_ms.append(latency)
 
@@ -223,14 +225,16 @@ async def run_rag_benchmark(
         else:
             reciprocal_ranks.append(0.0)
 
-        details.append({
-            "query": t_case.query,
-            "expected": t_case.expected_clause_id,
-            "rank": rank,
-            "top_retrieved": retrieved_ids,
-            "score": score,
-            "latency_ms": round(latency, 2),
-        })
+        details.append(
+            {
+                "query": t_case.query,
+                "expected": t_case.expected_clause_id,
+                "rank": rank,
+                "top_retrieved": retrieved_ids,
+                "score": score,
+                "latency_ms": round(latency, 2),
+            }
+        )
 
     hit_1_pct = (hits_at_1 / total_queries) * 100
     recall_3_pct = (recall_at_3 / total_queries) * 100

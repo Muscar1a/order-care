@@ -1,6 +1,6 @@
 """Unit tests for M3-03: Policy clause drawer and citation lookup — PRD §10.2, §12.1."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -44,8 +44,8 @@ def sample_clause_vi():
         title="Hủy đơn khi chưa bàn giao vận chuyển",
         text_content="Khách hàng được quyền yêu cầu hủy đơn hàng nếu đơn hàng chưa bàn giao cho bên vận chuyển.",
         policy_version="DEMO-1.0",
-        effective_from=datetime(2016, 1, 1, tzinfo=timezone.utc),
-        effective_to=datetime(2018, 12, 31, tzinfo=timezone.utc),
+        effective_from=datetime(2016, 1, 1, tzinfo=UTC),
+        effective_to=datetime(2018, 12, 31, tzinfo=UTC),
         score=1.0,
     )
 
@@ -60,8 +60,8 @@ def sample_clause_en():
         title="Order Cancellation Prior to Carrier Handover",
         text_content="Customers are entitled to request order cancellation before the order is handed over to the carrier.",
         policy_version="DEMO-1.0",
-        effective_from=datetime(2016, 1, 1, tzinfo=timezone.utc),
-        effective_to=datetime(2018, 12, 31, tzinfo=timezone.utc),
+        effective_from=datetime(2016, 1, 1, tzinfo=UTC),
+        effective_to=datetime(2018, 12, 31, tzinfo=UTC),
         score=1.0,
     )
 
@@ -76,7 +76,9 @@ async def test_policy_clause_unauthorized_requires_auth():
 
 
 @pytest.mark.anyio
-async def test_policy_clause_authenticated_success_vi(mock_customer, mock_session, sample_clause_vi):
+async def test_policy_clause_authenticated_success_vi(
+    mock_customer, mock_session, sample_clause_vi
+):
     """Kiểm tra đọc điều khoản tiếng Việt khi đã đăng nhập trả về đúng tên, phiên bản và nội dung."""
     transport = ASGITransport(app=app)
     async with AsyncClient(
@@ -84,8 +86,16 @@ async def test_policy_clause_authenticated_success_vi(mock_customer, mock_sessio
         base_url="http://test",
         cookies={"order_care_session": "raw_session_token_123"},
     ) as client:
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_session, mock_customer))), \
-             patch("order_care.app.get_clause_by_id", AsyncMock(return_value=sample_clause_vi)):
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_session, mock_customer)),
+            ),
+            patch(
+                "order_care.app.get_clause_by_id",
+                AsyncMock(return_value=sample_clause_vi),
+            ),
+        ):
             res = await client.get("/policies/DEMO-1.0/clauses/CANC-01?language=vi")
             assert res.status_code == 200
             data = res.json()
@@ -98,7 +108,9 @@ async def test_policy_clause_authenticated_success_vi(mock_customer, mock_sessio
 
 
 @pytest.mark.anyio
-async def test_policy_clause_bilingual_en(mock_customer, mock_session, sample_clause_en):
+async def test_policy_clause_bilingual_en(
+    mock_customer, mock_session, sample_clause_en
+):
     """Kiểm tra đọc điều khoản với language=en trả về văn bản tiếng Anh."""
     transport = ASGITransport(app=app)
     async with AsyncClient(
@@ -106,8 +118,16 @@ async def test_policy_clause_bilingual_en(mock_customer, mock_session, sample_cl
         base_url="http://test",
         cookies={"order_care_session": "raw_session_token_123"},
     ) as client:
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_session, mock_customer))), \
-             patch("order_care.app.get_clause_by_id", AsyncMock(return_value=sample_clause_en)):
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_session, mock_customer)),
+            ),
+            patch(
+                "order_care.app.get_clause_by_id",
+                AsyncMock(return_value=sample_clause_en),
+            ),
+        ):
             res = await client.get("/policies/DEMO-1.0/clauses/CANC-01?language=en")
             assert res.status_code == 200
             data = res.json()
@@ -124,8 +144,13 @@ async def test_policy_clause_not_found(mock_customer, mock_session):
         base_url="http://test",
         cookies={"order_care_session": "raw_session_token_123"},
     ) as client:
-        with patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_session, mock_customer))), \
-             patch("order_care.app.get_clause_by_id", AsyncMock(return_value=None)):
+        with (
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_session, mock_customer)),
+            ),
+            patch("order_care.app.get_clause_by_id", AsyncMock(return_value=None)),
+        ):
             res = await client.get("/policies/DEMO-1.0/clauses/NON_EXISTENT_999")
             assert res.status_code == 404
             data = res.json()

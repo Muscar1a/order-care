@@ -7,7 +7,6 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from order_care.app import app
-from order_care.catalog.service import catalog_service
 from order_care.db.models import Principal, UserSession
 
 
@@ -93,8 +92,13 @@ async def test_customer_checkout_success(mock_customer, mock_customer_session):
         res_cat = await client.get("/products")
         prod_id = res_cat.json()["products"][0]["product_id"]
 
-        with patch("order_care.app.transaction_scope", mock_tx_scope), \
-             patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_customer_session, mock_customer))):
+        with (
+            patch("order_care.app.transaction_scope", mock_tx_scope),
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_customer_session, mock_customer)),
+            ),
+        ):
             res_checkout = await client.post(
                 "/customer/checkout",
                 json={
@@ -136,18 +140,32 @@ async def test_non_customer_cannot_checkout():
         base_url="http://test",
         cookies={"order_care_session": "raw_token_agent"},
     ) as client:
-        with patch("order_care.app.transaction_scope", mock_tx_scope), \
-             patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(agent_session, agent_principal))):
+        with (
+            patch("order_care.app.transaction_scope", mock_tx_scope),
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(agent_session, agent_principal)),
+            ),
+        ):
             res = await client.post(
                 "/customer/checkout",
-                json={"items": [{"product_id": "01bacce2c74317ed2524bcaabae2e9d4", "quantity": 1}]},
+                json={
+                    "items": [
+                        {
+                            "product_id": "01bacce2c74317ed2524bcaabae2e9d4",
+                            "quantity": 1,
+                        }
+                    ]
+                },
                 headers={"X-CSRF-Token": agent_session.csrf_token},
             )
             assert res.status_code == 403
 
 
 @pytest.mark.anyio
-async def test_checkout_nonexistent_product_returns_404(mock_customer, mock_customer_session):
+async def test_checkout_nonexistent_product_returns_404(
+    mock_customer, mock_customer_session
+):
     """Đặt hàng với mã sản phẩm không tồn tại trả về 404."""
     transport = ASGITransport(app=app)
     async with AsyncClient(
@@ -155,11 +173,18 @@ async def test_checkout_nonexistent_product_returns_404(mock_customer, mock_cust
         base_url="http://test",
         cookies={"order_care_session": "raw_token_cust"},
     ) as client:
-        with patch("order_care.app.transaction_scope", mock_tx_scope), \
-             patch("order_care.app.auth.get_session_by_token", AsyncMock(return_value=(mock_customer_session, mock_customer))):
+        with (
+            patch("order_care.app.transaction_scope", mock_tx_scope),
+            patch(
+                "order_care.app.auth.get_session_by_token",
+                AsyncMock(return_value=(mock_customer_session, mock_customer)),
+            ),
+        ):
             res = await client.post(
                 "/customer/checkout",
-                json={"items": [{"product_id": "nonexistent_prod_12345", "quantity": 1}]},
+                json={
+                    "items": [{"product_id": "nonexistent_prod_12345", "quantity": 1}]
+                },
                 headers={"X-CSRF-Token": mock_customer_session.csrf_token},
             )
             assert res.status_code == 404

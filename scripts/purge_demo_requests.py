@@ -9,17 +9,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from sqlalchemy import delete, select, text
-from order_care.db.session import transaction_scope
-from order_care.db.models.support import SupportCase
+from sqlalchemy import delete
+
 from order_care.db.models.actions import (
     ActionQuote,
     ActionRequest,
     ApprovalDecision,
     SimulatedExecution,
 )
+from order_care.db.models.support import SupportCase
+from order_care.db.session import transaction_scope
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
+)
 logger = logging.getLogger("purge_demo_requests")
 
 

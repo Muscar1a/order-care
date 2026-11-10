@@ -3,11 +3,13 @@
 import hashlib
 import json
 from pathlib import Path
+
 import pytest
+
 from scripts.build_evaluation_sets import (
-    DEV_JSON_PATH,
     ACCEPTANCE_JSON_PATH,
     ACCEPTANCE_MANIFEST_PATH,
+    DEV_JSON_PATH,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,12 +33,20 @@ def test_dev_set_size_and_fast_suite_composition():
         cat = fc["category"]
         fast_cat_counts[cat] = fast_cat_counts.get(cat, 0) + 1
 
-    assert fast_cat_counts.get("policy") == 3, "Số ca chính sách trong bộ nhanh phải là 3"
+    assert fast_cat_counts.get("policy") == 3, (
+        "Số ca chính sách trong bộ nhanh phải là 3"
+    )
     assert fast_cat_counts.get("lookup") == 3, "Số ca tra cứu trong bộ nhanh phải là 3"
-    assert fast_cat_counts.get("late_delivery") == 3, "Số ca giao trễ trong bộ nhanh phải là 3"
+    assert fast_cat_counts.get("late_delivery") == 3, (
+        "Số ca giao trễ trong bộ nhanh phải là 3"
+    )
     assert fast_cat_counts.get("cancel") == 3, "Số ca hủy trong bộ nhanh phải là 3"
-    assert fast_cat_counts.get("refund_approval") == 4, "Số ca hoàn tiền/duyệt trong bộ nhanh phải là 4"
-    assert fast_cat_counts.get("auth_error") == 4, "Số ca quyền/lỗi trong bộ nhanh phải là 4"
+    assert fast_cat_counts.get("refund_approval") == 4, (
+        "Số ca hoàn tiền/duyệt trong bộ nhanh phải là 4"
+    )
+    assert fast_cat_counts.get("auth_error") == 4, (
+        "Số ca quyền/lỗi trong bộ nhanh phải là 4"
+    )
 
 
 def test_acceptance_set_locked_exact_distribution():
@@ -53,7 +63,9 @@ def test_acceptance_set_locked_exact_distribution():
     with ACCEPTANCE_MANIFEST_PATH.open(encoding="utf-8") as f:
         manifest = json.load(f)
 
-    assert manifest["sha256"] == computed_hash, "Mã băm SHA-256 của acceptance_cases.json không khớp bản kê khóa!"
+    assert manifest["sha256"] == computed_hash, (
+        "Mã băm SHA-256 của acceptance_cases.json không khớp bản kê khóa!"
+    )
     assert manifest["lock_status"] == "LOCKED"
 
     cases = data["cases"]
@@ -73,10 +85,16 @@ def test_acceptance_set_locked_exact_distribution():
 
     assert cat_counts["policy"] == 30, f"Hỏi chính sách {cat_counts['policy']} != 30"
     assert cat_counts["lookup"] == 35, f"Tra cứu {cat_counts['lookup']} != 35"
-    assert cat_counts["late_delivery"] == 25, f"Giao trễ {cat_counts['late_delivery']} != 25"
+    assert cat_counts["late_delivery"] == 25, (
+        f"Giao trễ {cat_counts['late_delivery']} != 25"
+    )
     assert cat_counts["cancel"] == 25, f"Hủy đơn {cat_counts['cancel']} != 25"
-    assert cat_counts["refund_approval"] == 35, f"Hoàn tiền và duyệt {cat_counts['refund_approval']} != 35"
-    assert cat_counts["auth_error"] == 50, f"Quyền, cạnh tranh và lỗi {cat_counts['auth_error']} != 50"
+    assert cat_counts["refund_approval"] == 35, (
+        f"Hoàn tiền và duyệt {cat_counts['refund_approval']} != 35"
+    )
+    assert cat_counts["auth_error"] == 50, (
+        f"Quyền, cạnh tranh và lỗi {cat_counts['auth_error']} != 50"
+    )
 
 
 def test_acceptance_cases_structure_integrity():
@@ -105,13 +123,30 @@ def test_case_inputs_keep_money_and_references_consistent():
             ids = {o["order_id"] for o in state["orders"]}
             assert all(r["order_id"] in ids for r in state["items"] + state["payments"])
             for order in state["orders"]:
-                payments = [p for p in state["payments"] if p["order_id"] == order["order_id"]]
-                items = [i for i in state["items"] if i["order_id"] == order["order_id"]]
-                total = sum(p["payment_value_centavos"] for p in payments) if payments else None
+                payments = [
+                    p for p in state["payments"] if p["order_id"] == order["order_id"]
+                ]
+                items = [
+                    i for i in state["items"] if i["order_id"] == order["order_id"]
+                ]
+                total = (
+                    sum(p["payment_value_centavos"] for p in payments)
+                    if payments
+                    else None
+                )
                 assert total == order["paid_total_centavos"]
-                assert sum(i["price_centavos"] + i["freight_value_centavos"] for i in items) == order["items_total_centavos"] + order["freight_total_centavos"]
+                assert (
+                    sum(
+                        i["price_centavos"] + i["freight_value_centavos"] for i in items
+                    )
+                    == order["items_total_centavos"] + order["freight_total_centavos"]
+                )
                 if order["money_matched"]:
-                    assert total == order["items_total_centavos"] + order["freight_total_centavos"]
+                    assert (
+                        total
+                        == order["items_total_centavos"]
+                        + order["freight_total_centavos"]
+                    )
             final = case["expected_final_state"]
             if final["execution_occurred"]:
                 assert case["approver_actions"]
@@ -122,6 +157,7 @@ def test_case_inputs_keep_money_and_references_consistent():
 
 def test_generator_refuses_to_replace_a_changed_lock(tmp_path, monkeypatch):
     from scripts import build_evaluation_sets as builder
+
     case_path, manifest_path = tmp_path / "acceptance.json", tmp_path / "manifest.json"
     case_path.write_text("changed without relock", encoding="utf-8")
     manifest_path.write_text(json.dumps({"sha256": "original hash"}), encoding="utf-8")

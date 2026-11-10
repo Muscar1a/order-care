@@ -8,11 +8,8 @@ from fastapi import HTTPException
 
 from order_care.db.models import (
     Order,
-    OrderItem,
-    PaymentComponent,
     Principal,
     Scenario,
-    SupportCase,
 )
 from order_care.support.schemas import SupportCaseCreateInput
 from order_care.support.service import SupportCaseService

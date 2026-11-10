@@ -314,9 +314,7 @@ class OrderService:
             statement = statement.where(Order.order_id > after)
 
         rows = (
-            await session.execute(
-                statement.order_by(Order.order_id).limit(limit + 1)
-            )
+            await session.execute(statement.order_by(Order.order_id).limit(limit + 1))
         ).all()
 
         return OrderPage(

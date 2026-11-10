@@ -239,4 +239,3 @@ async def test_get_embedding_cloudflare_http_error(monkeypatch):
     with pytest.raises(RuntimeError) as exc_info:
         await service.get_embedding("Kiểm tra token lỗi")
     assert "Cloudflare Workers AI HTTP 401" in str(exc_info.value)
-

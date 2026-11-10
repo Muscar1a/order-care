@@ -10,7 +10,6 @@ from order_care.app import app
 from order_care.auth.service import (
     InvalidEmailError,
     UserAlreadyExistsError,
-    WeakPasswordError,
 )
 from order_care.db.models import Principal, UserSession
 
@@ -36,7 +35,9 @@ async def test_register_new_customer_success():
             is_revoked=False,
         )
 
-        valid_digest = hashlib.sha256(b"order_care_auth_v1:SecurePass@2026!").hexdigest()
+        valid_digest = hashlib.sha256(
+            b"order_care_auth_v1:SecurePass@2026!"
+        ).hexdigest()
 
         with patch(
             "order_care.app.auth.register_user",
@@ -66,11 +67,15 @@ async def test_register_duplicate_email_conflict():
     """Kiểm tra đăng ký trùng email trả về mã lỗi 409 Conflict."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        valid_digest = hashlib.sha256(b"order_care_auth_v1:SecurePass@2026!").hexdigest()
+        valid_digest = hashlib.sha256(
+            b"order_care_auth_v1:SecurePass@2026!"
+        ).hexdigest()
 
         with patch(
             "order_care.app.auth.register_user",
-            AsyncMock(side_effect=UserAlreadyExistsError("Địa chỉ email này đã được đăng ký.")),
+            AsyncMock(
+                side_effect=UserAlreadyExistsError("Địa chỉ email này đã được đăng ký.")
+            ),
         ):
             res = await client.post(
                 "/auth/register",
@@ -90,11 +95,17 @@ async def test_register_invalid_email_format():
     """Kiểm tra đăng ký với định dạng email không hợp lệ trả về 422."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        valid_digest = hashlib.sha256(b"order_care_auth_v1:SecurePass@2026!").hexdigest()
+        valid_digest = hashlib.sha256(
+            b"order_care_auth_v1:SecurePass@2026!"
+        ).hexdigest()
 
         with patch(
             "order_care.app.auth.register_user",
-            AsyncMock(side_effect=InvalidEmailError("Địa chỉ email không đúng định dạng chuẩn RFC 5322.")),
+            AsyncMock(
+                side_effect=InvalidEmailError(
+                    "Địa chỉ email không đúng định dạng chuẩn RFC 5322."
+                )
+            ),
         ):
             res = await client.post(
                 "/auth/register",
@@ -130,8 +141,16 @@ async def test_login_success():
             is_revoked=False,
         )
 
-        with patch("order_care.app.auth.authenticate", AsyncMock(return_value=mock_principal)), \
-             patch("order_care.app.auth.create_session", AsyncMock(return_value=(mock_user_session, "raw_token_xyz"))):
+        with (
+            patch(
+                "order_care.app.auth.authenticate",
+                AsyncMock(return_value=mock_principal),
+            ),
+            patch(
+                "order_care.app.auth.create_session",
+                AsyncMock(return_value=(mock_user_session, "raw_token_xyz")),
+            ),
+        ):
             res = await client.post(
                 "/auth/login",
                 json={"email": "ana.silva@example.com", "password": "mock_hex_digest"},

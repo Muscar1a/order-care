@@ -1,18 +1,14 @@
 """Kiểm thử tách ngày nghiệp vụ khỏi đồng hồ máy chủ UTC — M0-10."""
 
-from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
-import pytest
+from datetime import UTC, datetime, timedelta
 
 from order_care.core.time_context import (
     SAO_PAULO_TZ,
-    to_sao_paulo,
-    to_utc,
-    is_order_late_local,
-    overdue_days,
-    mask_future_milestones,
-    is_confirmation_expired,
     is_approval_expired,
+    is_confirmation_expired,
+    is_order_late_local,
+    mask_future_milestones,
+    overdue_days,
 )
 
 
@@ -67,7 +63,7 @@ def test_mask_future_milestones():
 
 def test_utc_server_clock_operational_timeouts():
     """Hạn xác nhận 15 phút và duyệt 24 giờ dùng đồng hồ máy chủ UTC."""
-    now_utc = datetime(2026, 10, 25, 12, 0, 0, tzinfo=timezone.utc)
+    now_utc = datetime(2026, 10, 25, 12, 0, 0, tzinfo=UTC)
 
     # 1. Xác nhận 15 phút (900 giây)
     t_14m59s_ago = now_utc - timedelta(minutes=14, seconds=59)

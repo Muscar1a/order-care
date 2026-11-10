@@ -4,13 +4,12 @@ import json
 import sqlite3
 from datetime import datetime
 from pathlib import Path
-import pytest
+
 from order_care.core.time_context import SAO_PAULO_TZ
 from order_care.rules.amazon import AmazonPolicyEngine
 from scripts.init_fixtures import (
     FIXTURES_DIR,
     MANIFEST_PATH,
-    DEFAULT_FIXTURES_DB,
     init_fixtures_database,
 )
 
@@ -81,7 +80,9 @@ def test_business_rules_and_accounts_work_on_fixtures(tmp_path):
     # Kiểm tra đọc đơn từ fixtures và đánh giá qua AmazonPolicyEngine
     conn = sqlite3.connect(str(test_db))
     cursor = conn.cursor()
-    cursor.execute("SELECT order_id, customer_id, order_status, order_delivered_carrier_date, order_delivered_customer_date, order_estimated_delivery_date FROM orders WHERE order_status = 'shipped' LIMIT 1")
+    cursor.execute(
+        "SELECT order_id, customer_id, order_status, order_delivered_carrier_date, order_delivered_customer_date, order_estimated_delivery_date FROM orders WHERE order_status = 'shipped' LIMIT 1"
+    )
     row = cursor.fetchone()
     conn.close()
 
@@ -102,7 +103,9 @@ def test_business_rules_and_accounts_work_on_fixtures(tmp_path):
     b_time = datetime(2018, 5, 20, 12, 0, 0, tzinfo=SAO_PAULO_TZ)
 
     # Đơn shipped không được tự hủy
-    eval_cancel = engine.evaluate_action_eligibility(order_dict, "cancel", b_time, requester_customer_id=row[1])
+    eval_cancel = engine.evaluate_action_eligibility(
+        order_dict, "cancel", b_time, requester_customer_id=row[1]
+    )
     assert eval_cancel.status == "ineligible"
 
 

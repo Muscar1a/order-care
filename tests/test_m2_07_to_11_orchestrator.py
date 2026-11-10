@@ -7,7 +7,6 @@ from fastapi import HTTPException
 
 from order_care.agent.orchestrator import (
     MAX_MODEL_CALLS_PER_TURN,
-    MAX_TOOL_CALLS_PER_TURN,
     MAX_TRANSIENT_RETRIES,
     MAX_USER_MESSAGE_CHARS,
     AgentOrchestrator,
@@ -16,10 +15,8 @@ from order_care.agent.orchestrator import (
 from order_care.agent.tools import AgentToolExecutor
 from order_care.auth.guard import AccessGuard
 from order_care.conversations.context import ConversationContextManager
-from order_care.conversations.intent import IntentClassifier, MultiIntentCoordinator
 from order_care.db.models import Conversation, Order, Principal
 from order_care.llm.types import (
-    LLMMessage,
     LLMResponse,
     ProviderUnavailableError,
     TokenUsage,
@@ -27,7 +24,9 @@ from order_care.llm.types import (
 )
 
 
-def _make_principal(role: str = "customer", principal_id: str = "prin_cust_1") -> Principal:
+def _make_principal(
+    role: str = "customer", principal_id: str = "prin_cust_1"
+) -> Principal:
     p = MagicMock(spec=Principal)
     p.principal_id = principal_id
     p.role = role
@@ -35,7 +34,9 @@ def _make_principal(role: str = "customer", principal_id: str = "prin_cust_1") -
     return p
 
 
-def _make_order(order_id: str = "dev_ord_027", customer_id: str = "cust_olist_1") -> Order:
+def _make_order(
+    order_id: str = "dev_ord_027", customer_id: str = "cust_olist_1"
+) -> Order:
     o = MagicMock(spec=Order)
     o.order_id = order_id
     o.customer_id = customer_id
@@ -72,7 +73,9 @@ async def test_m2_07_react_loop_tool_execution():
     # Lần 1: LLM yêu cầu gọi get_order. Lần 2: LLM trả câu trả lời hoàn tất
     resp_call = LLMResponse(
         content=None,
-        tool_calls=[ToolCall(id="c1", name="get_order", arguments={"order_id": "dev_ord_027"})],
+        tool_calls=[
+            ToolCall(id="c1", name="get_order", arguments={"order_id": "dev_ord_027"})
+        ],
         usage=TokenUsage(input_tokens=100, output_tokens=20),
     )
     resp_finish = LLMResponse(
@@ -91,10 +94,20 @@ async def test_m2_07_react_loop_tool_execution():
 
     with (
         patch("order_care.agent.orchestrator.get_llm_client", return_value=mock_llm),
-        patch.object(AccessGuard, "get_accessible_conversation", AsyncMock(return_value=conv)),
-        patch.object(AccessGuard, "get_accessible_order", AsyncMock(return_value=_make_order())),
-        patch.object(ConversationContextManager, "get_customer_orders", AsyncMock(return_value=["dev_ord_027"])),
-        patch.object(ConversationContextManager, "build_llm_messages", AsyncMock(return_value=[])),
+        patch.object(
+            AccessGuard, "get_accessible_conversation", AsyncMock(return_value=conv)
+        ),
+        patch.object(
+            AccessGuard, "get_accessible_order", AsyncMock(return_value=_make_order())
+        ),
+        patch.object(
+            ConversationContextManager,
+            "get_customer_orders",
+            AsyncMock(return_value=["dev_ord_027"]),
+        ),
+        patch.object(
+            ConversationContextManager, "build_llm_messages", AsyncMock(return_value=[])
+        ),
     ):
         result = await orchestrator.run_turn(
             session=session,
@@ -152,11 +165,25 @@ async def test_m2_08_turn_limits_max_model_calls():
 
     with (
         patch("order_care.agent.orchestrator.get_llm_client", return_value=mock_llm),
-        patch.object(AccessGuard, "get_accessible_conversation", AsyncMock(return_value=conv)),
-        patch.object(AccessGuard, "get_accessible_order", AsyncMock(return_value=_make_order())),
-        patch.object(ConversationContextManager, "get_customer_orders", AsyncMock(return_value=["dev_ord_027"])),
-        patch.object(ConversationContextManager, "build_llm_messages", AsyncMock(return_value=[])),
-        patch.object(AgentToolExecutor, "execute", AsyncMock(return_value={"status": "success", "orders": []})),
+        patch.object(
+            AccessGuard, "get_accessible_conversation", AsyncMock(return_value=conv)
+        ),
+        patch.object(
+            AccessGuard, "get_accessible_order", AsyncMock(return_value=_make_order())
+        ),
+        patch.object(
+            ConversationContextManager,
+            "get_customer_orders",
+            AsyncMock(return_value=["dev_ord_027"]),
+        ),
+        patch.object(
+            ConversationContextManager, "build_llm_messages", AsyncMock(return_value=[])
+        ),
+        patch.object(
+            AgentToolExecutor,
+            "execute",
+            AsyncMock(return_value={"status": "success", "orders": []}),
+        ),
     ):
         result = await orchestrator.run_turn(
             session=session,
@@ -198,10 +225,20 @@ async def test_m2_08_transient_retry_success():
     with (
         patch("order_care.agent.orchestrator.get_llm_client", return_value=mock_llm),
         patch("asyncio.sleep", AsyncMock()),
-        patch.object(AccessGuard, "get_accessible_conversation", AsyncMock(return_value=conv)),
-        patch.object(AccessGuard, "get_accessible_order", AsyncMock(return_value=_make_order())),
-        patch.object(ConversationContextManager, "get_customer_orders", AsyncMock(return_value=["dev_ord_027"])),
-        patch.object(ConversationContextManager, "build_llm_messages", AsyncMock(return_value=[])),
+        patch.object(
+            AccessGuard, "get_accessible_conversation", AsyncMock(return_value=conv)
+        ),
+        patch.object(
+            AccessGuard, "get_accessible_order", AsyncMock(return_value=_make_order())
+        ),
+        patch.object(
+            ConversationContextManager,
+            "get_customer_orders",
+            AsyncMock(return_value=["dev_ord_027"]),
+        ),
+        patch.object(
+            ConversationContextManager, "build_llm_messages", AsyncMock(return_value=[])
+        ),
     ):
         result = await orchestrator.run_turn(
             session=session,
@@ -232,10 +269,20 @@ async def test_m2_08_transient_retry_exhausted():
     with (
         patch("order_care.agent.orchestrator.get_llm_client", return_value=mock_llm),
         patch("asyncio.sleep", AsyncMock()),
-        patch.object(AccessGuard, "get_accessible_conversation", AsyncMock(return_value=conv)),
-        patch.object(AccessGuard, "get_accessible_order", AsyncMock(return_value=_make_order())),
-        patch.object(ConversationContextManager, "get_customer_orders", AsyncMock(return_value=["dev_ord_027"])),
-        patch.object(ConversationContextManager, "build_llm_messages", AsyncMock(return_value=[])),
+        patch.object(
+            AccessGuard, "get_accessible_conversation", AsyncMock(return_value=conv)
+        ),
+        patch.object(
+            AccessGuard, "get_accessible_order", AsyncMock(return_value=_make_order())
+        ),
+        patch.object(
+            ConversationContextManager,
+            "get_customer_orders",
+            AsyncMock(return_value=["dev_ord_027"]),
+        ),
+        patch.object(
+            ConversationContextManager, "build_llm_messages", AsyncMock(return_value=[])
+        ),
     ):
         result = await orchestrator.run_turn(
             session=session,
@@ -387,7 +434,6 @@ async def test_m2_11_record_turn_audit_models():
 def test_system_prompt_loading_and_customization(tmp_path):
     """Kiểm tra nạp system prompt từ tệp ngoài và cơ chế tùy biến."""
     from order_care.agent.prompts import (
-        DEFAULT_SYSTEM_PROMPT_PATH,
         load_system_prompt,
     )
 
@@ -397,11 +443,12 @@ def test_system_prompt_loading_and_customization(tmp_path):
 
     # 2. Nạp từ tệp tùy chỉnh do người dùng tạo
     custom_file = tmp_path / "custom_prompt.md"
-    custom_file.write_text("Prompt tùy chỉnh cho chương trình khuyến mãi.", encoding="utf-8")
+    custom_file.write_text(
+        "Prompt tùy chỉnh cho chương trình khuyến mãi.", encoding="utf-8"
+    )
     loaded = load_system_prompt(custom_file)
     assert loaded == "Prompt tùy chỉnh cho chương trình khuyến mãi."
 
     # 3. Khởi tạo Orchestrator với prompt tùy biến
     orchestrator = AgentOrchestrator(system_prompt="Prompt khởi tạo trực tiếp")
     assert orchestrator.system_prompt == "Prompt khởi tạo trực tiếp"
-

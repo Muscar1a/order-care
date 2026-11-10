@@ -9,9 +9,7 @@ Phân loại 99.441 đơn Olist theo các luồng nghiệp vụ trong PRD:
 6. Chuyển nhân viên / Cần xem xét (FR-07, FR-17, POL-08, POL-09)
 """
 
-import csv
 import json
-import platform
 import sys
 from collections import Counter
 from datetime import datetime
@@ -101,13 +99,22 @@ SYNTHETIC_SCENARIO_REQUIREMENTS = [
     {
         "scenario_type": "active_late_delivery_sla",
         "description": "Giao trễ đang xảy ra với các mốc ranh giới ngày hẹn",
-        "boundaries": ["business_time = est_date", "business_time = est_date + 1", "business_time = est_date + 6", "business_time = est_date + 7"],
+        "boundaries": [
+            "business_time = est_date",
+            "business_time = est_date + 1",
+            "business_time = est_date + 6",
+            "business_time = est_date + 7",
+        ],
         "why_synthetic": "Olist là tập dữ liệu lịch sử đóng năm 2018; cần ngày nghiệp vụ giả lập để kiểm thử SLA giao trễ",
     },
     {
         "scenario_type": "disputed_delivery",
         "description": "Đơn ghi đã giao nhưng khách báo chưa nhận hàng (POL-08)",
-        "boundaries": ["status = delivered", "delivered_customer_date present", "customer_claim = not_received"],
+        "boundaries": [
+            "status = delivered",
+            "delivered_customer_date present",
+            "customer_claim = not_received",
+        ],
         "why_synthetic": "Olist không có luồng khiếu nại chưa nhận hàng theo thời gian thực",
     },
     {
@@ -212,7 +219,7 @@ def classify_flows(manifest_path: Path):
         "needs_review_status_unavailable": 0,
     }
 
-    for oid, rec in order_records.items():
+    for _oid, rec in order_records.items():
         st = rec["order_status"]
         status_counts[st] += 1
 
@@ -299,49 +306,51 @@ def write_documentation(report: dict, doc_path: Path):
         rat = meta.get("rationale", "")
         lines.append(f"| `{st}` | {count} | `{norm}` | `{stage}` | `{elig}` | {rat} |")
 
-    lines.extend([
-        "",
-        "## 2. Số lượng đơn dùng được cho từng luồng nghiệp vụ",
-        "",
-        "Bảng phân loại 99.441 đơn nguồn theo trạng thái và số học tiền.",
-        "Đây là số ứng viên, chưa xác nhận đủ điều kiện hành động. Các kiểm tra",
-        "thời gian, phương thức thanh toán và dòng cách ly vẫn áp dụng trước khi dùng đơn.",
-        "Bản nhập hợp lệ có thể thiếu dòng hàng đã cách ly; không dùng tổng nguồn thay cho tổng bản nhập.",
-        "",
-        "| Luồng nghiệp vụ | Số đơn Olist thực tế | Tỷ lệ | Ghi chú điều kiện |",
-        "| --- | ---: | ---: | --- |",
-        f"| Tra cứu đơn (Toàn bộ) | {counts['lookup_all']} | 100% | Tất cả đơn Olist đều có thể tra cứu theo quyền chủ đơn (FR-04) |",
-        f"| Tra cứu đơn (Tiền khớp, không phải unavailable) | {counts['lookup_clean']} | {counts['lookup_clean']/counts['lookup_all']*100:.2f}% | Chưa kết luận mốc thời gian hoặc toàn bộ dữ liệu hợp lệ |",
-        f"| Ứng viên gửi đề nghị hủy (POL-05) | {counts['self_service_cancel_eligible']} | {counts['self_service_cancel_eligible']/counts['lookup_all']*100:.2f}% | Đơn ở `approved` hoặc `processing`, chưa bàn giao vận chuyển, tiền khớp; vẫn cần xác nhận và người duyệt |",
-        f"| Không thuộc hủy tự phục vụ (POL-06) | {counts['cannot_self_cancel']} | {counts['cannot_self_cancel']/counts['lookup_all']*100:.2f}% | Đơn `shipped` ({status_dist.get('shipped', 0)}) hoặc `delivered` ({status_dist.get('delivered', 0)}); cần chuyển nhân viên nếu muốn can thiệp |",
-        f"| Ứng viên đề nghị hoàn sau hủy (POL-07) | {counts['canceled_refund_eligible']} | {counts['canceled_refund_eligible']/counts['lookup_all']*100:.2f}% | Đơn đã hủy (`canceled`), tiền nguồn khớp; cần kiểm tra chất lượng và sổ tiền trước đề nghị |",
-        f"| Đơn đang vận chuyển (Ứng viên giao trễ) | {counts['shipped_in_transit']} | {counts['shipped_in_transit']/counts['lookup_all']*100:.2f}% | Đơn đã gửi (`shipped`), chưa có ngày giao khách hàng |",
-        f"| Đơn đã giao chuẩn (POL-02) | {counts['delivered_standard']} | {counts['delivered_standard']/counts['lookup_all']*100:.2f}% | Đơn đã giao (`delivered`) có tiền đối chiếu khớp |",
-        f"| Tổng đơn cần nhân viên xem xét (`needs_review` / POL-09) | {counts['needs_review_total']} | {counts['needs_review_total']/counts['lookup_all']*100:.2f}% | Lệch tiền, thiếu dòng hàng, thiếu thanh toán hoặc trạng thái `unavailable` |",
-        "",
-        "### 2.1. Phân rã các trường hợp cần nhân viên xem xét (`needs_review`)",
-        "",
-        "| Nguyên nhân cần xem xét | Số đơn Olist | Điều khoản áp dụng | Xử lý nghiệp vụ |",
-        "| --- | ---: | --- | --- |",
-        f"| Lệch tiền (mismatched) | {counts['needs_review_money_mismatch']} | POL-09, PRD §6.3 | Chuyển nhân viên; chặn tạo đề nghị hoàn tự động |",
-        f"| Thiếu dòng hàng (missing items) | {counts['needs_review_missing_items']} | POL-09, PRD §6.3 | Chuyển nhân viên xác minh giỏ hàng |",
-        f"| Thiếu bản ghi thanh toán | {counts['needs_review_missing_payments']} | POL-09, PRD §6.3 | Chuyển nhân viên kiểm tra cổng thanh toán |",
-        f"| Trạng thái bất thường (`unavailable`) | {counts['needs_review_status_unavailable']} | POL-09, PRD §8.1 | Chuyển nhân viên; hàng không khả dụng |",
-        "",
-        "## 3. Các tình huống bắt buộc dùng dữ liệu giả lập",
-        "",
-        "Do Olist là dữ liệu lịch sử đóng (kết thúc năm 2018), các tình huống nghiệp vụ động dưới đây bắt buộc phải tạo qua dữ liệu giả lập có nhãn (`source_type=synthetic`):",
-        "",
-        "1. **SLA Giao trễ theo thời gian thực (POL-03, POL-04):** Đơn đang giao (`shipped`) với `business_time` được đặt tại các điểm ranh giới: đúng ngày hẹn, ngày hẹn + 1 ngày, ngày hẹn + 6 ngày, và ngày hẹn + 7 ngày (đủ điều kiện hoàn tiền).",
-        "2. **Tranh chấp giao hàng (POL-08):** Đơn ghi nhận `delivered` nhưng khách báo chưa nhận được hàng, cần tạo ca hỗ trợ xác minh với hãng vận chuyển.",
-        "3. **Hàng lỗi, bể vỡ hoặc thiếu phụ kiện (POL-08):** Khách báo hàng lỗi sau khi nhận hàng, hệ thống ghi nhận bằng chứng và chuyển nhân viên.",
-        "4. **Cạnh tranh yêu cầu và xung đột (POL-10):** Hai yêu cầu hủy/hoàn gửi đồng thời từ hai thẻ trình duyệt hoặc trùng khóa yêu cầu.",
-        "5. **Hết hạn xác nhận (15 phút) và hết hạn duyệt (24 giờ):** Kiểm tra thời hạn theo đồng hồ máy chủ UTC.",
-        "6. **Từ chối đề nghị duyệt:** Người duyệt từ chối đề nghị hoàn tiền kèm lý do bắt buộc.",
-        "7. **Lỗi thực thi và khôi phục:** Giả lập sự cố trong giao dịch hoàn tiền mô phỏng để chứng minh tính nguyên tố (ACID).",
-        "",
-        "Toàn bộ tình huống giả lập được ghi rõ nguồn gốc, mã đơn gốc (nếu biến đổi), phiên bản bộ sinh và giá trị khởi tạo ngẫu nhiên.",
-    ])
+    lines.extend(
+        [
+            "",
+            "## 2. Số lượng đơn dùng được cho từng luồng nghiệp vụ",
+            "",
+            "Bảng phân loại 99.441 đơn nguồn theo trạng thái và số học tiền.",
+            "Đây là số ứng viên, chưa xác nhận đủ điều kiện hành động. Các kiểm tra",
+            "thời gian, phương thức thanh toán và dòng cách ly vẫn áp dụng trước khi dùng đơn.",
+            "Bản nhập hợp lệ có thể thiếu dòng hàng đã cách ly; không dùng tổng nguồn thay cho tổng bản nhập.",
+            "",
+            "| Luồng nghiệp vụ | Số đơn Olist thực tế | Tỷ lệ | Ghi chú điều kiện |",
+            "| --- | ---: | ---: | --- |",
+            f"| Tra cứu đơn (Toàn bộ) | {counts['lookup_all']} | 100% | Tất cả đơn Olist đều có thể tra cứu theo quyền chủ đơn (FR-04) |",
+            f"| Tra cứu đơn (Tiền khớp, không phải unavailable) | {counts['lookup_clean']} | {counts['lookup_clean'] / counts['lookup_all'] * 100:.2f}% | Chưa kết luận mốc thời gian hoặc toàn bộ dữ liệu hợp lệ |",
+            f"| Ứng viên gửi đề nghị hủy (POL-05) | {counts['self_service_cancel_eligible']} | {counts['self_service_cancel_eligible'] / counts['lookup_all'] * 100:.2f}% | Đơn ở `approved` hoặc `processing`, chưa bàn giao vận chuyển, tiền khớp; vẫn cần xác nhận và người duyệt |",
+            f"| Không thuộc hủy tự phục vụ (POL-06) | {counts['cannot_self_cancel']} | {counts['cannot_self_cancel'] / counts['lookup_all'] * 100:.2f}% | Đơn `shipped` ({status_dist.get('shipped', 0)}) hoặc `delivered` ({status_dist.get('delivered', 0)}); cần chuyển nhân viên nếu muốn can thiệp |",
+            f"| Ứng viên đề nghị hoàn sau hủy (POL-07) | {counts['canceled_refund_eligible']} | {counts['canceled_refund_eligible'] / counts['lookup_all'] * 100:.2f}% | Đơn đã hủy (`canceled`), tiền nguồn khớp; cần kiểm tra chất lượng và sổ tiền trước đề nghị |",
+            f"| Đơn đang vận chuyển (Ứng viên giao trễ) | {counts['shipped_in_transit']} | {counts['shipped_in_transit'] / counts['lookup_all'] * 100:.2f}% | Đơn đã gửi (`shipped`), chưa có ngày giao khách hàng |",
+            f"| Đơn đã giao chuẩn (POL-02) | {counts['delivered_standard']} | {counts['delivered_standard'] / counts['lookup_all'] * 100:.2f}% | Đơn đã giao (`delivered`) có tiền đối chiếu khớp |",
+            f"| Tổng đơn cần nhân viên xem xét (`needs_review` / POL-09) | {counts['needs_review_total']} | {counts['needs_review_total'] / counts['lookup_all'] * 100:.2f}% | Lệch tiền, thiếu dòng hàng, thiếu thanh toán hoặc trạng thái `unavailable` |",
+            "",
+            "### 2.1. Phân rã các trường hợp cần nhân viên xem xét (`needs_review`)",
+            "",
+            "| Nguyên nhân cần xem xét | Số đơn Olist | Điều khoản áp dụng | Xử lý nghiệp vụ |",
+            "| --- | ---: | --- | --- |",
+            f"| Lệch tiền (mismatched) | {counts['needs_review_money_mismatch']} | POL-09, PRD §6.3 | Chuyển nhân viên; chặn tạo đề nghị hoàn tự động |",
+            f"| Thiếu dòng hàng (missing items) | {counts['needs_review_missing_items']} | POL-09, PRD §6.3 | Chuyển nhân viên xác minh giỏ hàng |",
+            f"| Thiếu bản ghi thanh toán | {counts['needs_review_missing_payments']} | POL-09, PRD §6.3 | Chuyển nhân viên kiểm tra cổng thanh toán |",
+            f"| Trạng thái bất thường (`unavailable`) | {counts['needs_review_status_unavailable']} | POL-09, PRD §8.1 | Chuyển nhân viên; hàng không khả dụng |",
+            "",
+            "## 3. Các tình huống bắt buộc dùng dữ liệu giả lập",
+            "",
+            "Do Olist là dữ liệu lịch sử đóng (kết thúc năm 2018), các tình huống nghiệp vụ động dưới đây bắt buộc phải tạo qua dữ liệu giả lập có nhãn (`source_type=synthetic`):",
+            "",
+            "1. **SLA Giao trễ theo thời gian thực (POL-03, POL-04):** Đơn đang giao (`shipped`) với `business_time` được đặt tại các điểm ranh giới: đúng ngày hẹn, ngày hẹn + 1 ngày, ngày hẹn + 6 ngày, và ngày hẹn + 7 ngày (đủ điều kiện hoàn tiền).",
+            "2. **Tranh chấp giao hàng (POL-08):** Đơn ghi nhận `delivered` nhưng khách báo chưa nhận được hàng, cần tạo ca hỗ trợ xác minh với hãng vận chuyển.",
+            "3. **Hàng lỗi, bể vỡ hoặc thiếu phụ kiện (POL-08):** Khách báo hàng lỗi sau khi nhận hàng, hệ thống ghi nhận bằng chứng và chuyển nhân viên.",
+            "4. **Cạnh tranh yêu cầu và xung đột (POL-10):** Hai yêu cầu hủy/hoàn gửi đồng thời từ hai thẻ trình duyệt hoặc trùng khóa yêu cầu.",
+            "5. **Hết hạn xác nhận (15 phút) và hết hạn duyệt (24 giờ):** Kiểm tra thời hạn theo đồng hồ máy chủ UTC.",
+            "6. **Từ chối đề nghị duyệt:** Người duyệt từ chối đề nghị hoàn tiền kèm lý do bắt buộc.",
+            "7. **Lỗi thực thi và khôi phục:** Giả lập sự cố trong giao dịch hoàn tiền mô phỏng để chứng minh tính nguyên tố (ACID).",
+            "",
+            "Toàn bộ tình huống giả lập được ghi rõ nguồn gốc, mã đơn gốc (nếu biến đổi), phiên bản bộ sinh và giá trị khởi tạo ngẫu nhiên.",
+        ]
+    )
 
     doc_path.write_text("\n".join(lines), encoding="utf-8")
 

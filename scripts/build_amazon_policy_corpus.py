@@ -17,7 +17,7 @@ Bao gồm:
 import hashlib
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
@@ -586,24 +586,26 @@ DOCUMENTS = [
     },
 ]
 
+
 def compute_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
 
 def build_corpus():
     print(f"=== BẮT ĐẦU XUẤT BẢN KHO CHÍNH SÁCH {POLICY_VERSION} ===")
     all_clauses = []
-    
+
     for doc in DOCUMENTS:
         doc_id = doc["doc_id"]
         title_vi = doc["title_vi"]
         title_en = doc["title_en"]
-        
+
         vi_markdown_lines = [f"# {title_vi}", ""]
         en_markdown_lines = [f"# {title_en}", ""]
-        
+
         for clause in doc["clauses"]:
             cid = clause["clause_id"]
-            
+
             clause_record = {
                 "document_id": doc_id,
                 "clause_id": cid,
@@ -617,28 +619,36 @@ def build_corpus():
                 "text_en": clause["text_en"],
             }
             all_clauses.append(clause_record)
-            
-            vi_markdown_lines.extend([
-                f"## {clause['title_vi']} (`{cid}`)",
-                f"**Mã quy tắc đối soát:** `{clause['rule_ref']}`  ",
-                f"**Hiệu lực:** {EFFECTIVE_FROM[:10]} đến {EFFECTIVE_TO[:10]}",
-                "",
-                clause["text_vi"],
-                "",
-            ])
-            
-            en_markdown_lines.extend([
-                f"## {clause['title_en']} (`{cid}`)",
-                f"**Rule Reference:** `{clause['rule_ref']}`  ",
-                f"**Effective:** {EFFECTIVE_FROM[:10]} to {EFFECTIVE_TO[:10]}",
-                "",
-                clause["text_en"],
-                "",
-            ])
-            
+
+            vi_markdown_lines.extend(
+                [
+                    f"## {clause['title_vi']} (`{cid}`)",
+                    f"**Mã quy tắc đối soát:** `{clause['rule_ref']}`  ",
+                    f"**Hiệu lực:** {EFFECTIVE_FROM[:10]} đến {EFFECTIVE_TO[:10]}",
+                    "",
+                    clause["text_vi"],
+                    "",
+                ]
+            )
+
+            en_markdown_lines.extend(
+                [
+                    f"## {clause['title_en']} (`{cid}`)",
+                    f"**Rule Reference:** `{clause['rule_ref']}`  ",
+                    f"**Effective:** {EFFECTIVE_FROM[:10]} to {EFFECTIVE_TO[:10]}",
+                    "",
+                    clause["text_en"],
+                    "",
+                ]
+            )
+
         # Ghi các file Markdown theo nhóm tài liệu
-        (VI_DIR / f"overview_{doc_id}.md").write_text("\n".join(vi_markdown_lines), encoding="utf-8")
-        (EN_DIR / f"overview_{doc_id}.md").write_text("\n".join(en_markdown_lines), encoding="utf-8")
+        (VI_DIR / f"overview_{doc_id}.md").write_text(
+            "\n".join(vi_markdown_lines), encoding="utf-8"
+        )
+        (EN_DIR / f"overview_{doc_id}.md").write_text(
+            "\n".join(en_markdown_lines), encoding="utf-8"
+        )
 
         # Ghi từng điều khoản thành một tệp Markdown độc lập
         for clause in doc["clauses"]:
@@ -667,29 +677,36 @@ def build_corpus():
                 "",
                 clause["text_en"],
             ]
-            (VI_DIR / f"{cid}.md").write_text("\n".join(vi_clause_doc), encoding="utf-8")
-            (EN_DIR / f"{cid}.md").write_text("\n".join(en_clause_doc), encoding="utf-8")
+            (VI_DIR / f"{cid}.md").write_text(
+                "\n".join(vi_clause_doc), encoding="utf-8"
+            )
+            (EN_DIR / f"{cid}.md").write_text(
+                "\n".join(en_clause_doc), encoding="utf-8"
+            )
 
-        print(f"- Đã xuất bản nhóm '{doc_id}': {len(doc['clauses'])} tệp điều khoản độc lập.")
-        
+        print(
+            f"- Đã xuất bản nhóm '{doc_id}': {len(doc['clauses'])} tệp điều khoản độc lập."
+        )
+
     master_corpus = {
         "policy_version": POLICY_VERSION,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "total_documents": len(DOCUMENTS),
         "total_clauses": len(all_clauses),
         "clauses": all_clauses,
     }
-    
+
     corpus_json_path = POLICIES_DIR / "policy_corpus.json"
     with open(corpus_json_path, "w", encoding="utf-8") as f:
         json.dump(master_corpus, f, ensure_ascii=False, indent=2)
-        
+
     print(f"\n=== HOÀN TẤT XUẤT BẢN KHO CHÍNH SÁCH {POLICY_VERSION} ===")
     print(f"- Tổng số nhóm tài liệu: {len(DOCUMENTS)}")
     print(f"- Tổng số điều khoản (Chunks): {len(all_clauses)} điều khoản song ngữ")
     print(f"- Tệp JSON tổng thể: {corpus_json_path}")
     print(f"- Thư mục văn bản tiếng Việt: {VI_DIR}")
     print(f"- Thư mục văn bản tiếng Anh: {EN_DIR}")
+
 
 if __name__ == "__main__":
     build_corpus()

@@ -3,7 +3,7 @@
 import asyncio
 import sys
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
@@ -33,7 +33,7 @@ def uid(prefix: str = "id") -> str:
 async def create_base_order(
     session: AsyncSession, order_id: str | None = None, customer_id: str | None = None
 ):
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     p_id = customer_id or uid("cust")
     o_id = order_id or uid("ord")
 
@@ -97,7 +97,7 @@ async def test_order_and_items_foreign_key(db_session: AsyncSession):
 @pytest.mark.anyio
 async def test_invariant_2_single_active_request_per_order(db_session: AsyncSession):
     """Bất biến 2: Chỉ một đề nghị nhạy cảm đang hoạt động trên một đơn."""
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     principal, order, quote = await create_base_order(db_session)
 
     # Đề nghị thứ nhất đang active
@@ -173,7 +173,7 @@ async def test_invariant_3_single_approval_decision_per_version(
     db_session: AsyncSession,
 ):
     """Bất biến 3: Mỗi phiên bản đề nghị chỉ có một quyết định duyệt có hiệu lực."""
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     principal, order, quote = await create_base_order(db_session)
 
     approver = Principal(

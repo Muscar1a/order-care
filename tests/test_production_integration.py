@@ -2,12 +2,11 @@
 
 import hashlib
 import uuid
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from order_care.app import app
-from order_care.db.models import Principal
-from order_care.db.session import async_session_factory
 
 
 def hash_transit(pwd: str) -> str:

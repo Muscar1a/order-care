@@ -27,7 +27,7 @@ if sys.stdout and hasattr(sys.stdout, "reconfigure"):
 if sys.stderr and hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
-from sqlalchemy import delete, select, func
+from sqlalchemy import delete, func, select
 
 from order_care.db.models.actions import ActionRequest, SimulatedExecution
 from order_care.db.models.orders import Order, OrderItem, PaymentComponent
@@ -38,14 +38,21 @@ from order_care.db.session import async_session_factory
 async def cleanup_demo_orders() -> None:
     async with async_session_factory() as session:
         # 1. Đếm số lượng trước khi xóa
-        count_execs = await session.scalar(select(func.count(SimulatedExecution.execution_id))) or 0
-        count_actions = await session.scalar(select(func.count(ActionRequest.request_id))) or 0
+        count_execs = (
+            await session.scalar(select(func.count(SimulatedExecution.execution_id)))
+            or 0
+        )
+        count_actions = (
+            await session.scalar(select(func.count(ActionRequest.request_id))) or 0
+        )
         count_cases = await session.scalar(select(func.count(SupportCase.case_id))) or 0
         count_items = await session.scalar(select(func.count(OrderItem.order_id))) or 0
-        count_payments = await session.scalar(select(func.count(PaymentComponent.order_id))) or 0
+        count_payments = (
+            await session.scalar(select(func.count(PaymentComponent.order_id))) or 0
+        )
         count_orders = await session.scalar(select(func.count(Order.order_id))) or 0
 
-        print(f"Trạng thái trước khi dọn dẹp:")
+        print("Trạng thái trước khi dọn dẹp:")
         print(f"  - Simulated Executions: {count_execs}")
         print(f"  - Action Requests: {count_actions}")
         print(f"  - Support Cases: {count_cases}")

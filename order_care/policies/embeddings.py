@@ -64,10 +64,7 @@ class EmbeddingService:
         self._explicit_local_model: Any = _UNSET
 
         # 1. Google GenAI Client (khi truyền api_key và cần tương thích ngược)
-        if (
-            self.api_key
-            and ("gemini" in self.model or "text-embedding" in self.model)
-        ):
+        if self.api_key and ("gemini" in self.model or "text-embedding" in self.model):
             try:
                 from google import genai
 
@@ -79,7 +76,9 @@ class EmbeddingService:
         if self._client is not None:
             logger.info("EmbeddingService sử dụng Google GenAI (%s)", self.model)
         elif self.service_url:
-            logger.info("EmbeddingService sử dụng Remote AI Worker (%s)", self.service_url)
+            logger.info(
+                "EmbeddingService sử dụng Remote AI Worker (%s)", self.service_url
+            )
         elif self.is_cloudflare_enabled:
             logger.info(
                 "EmbeddingService sử dụng Cloudflare Workers AI (%s) — Tối ưu RAM < 70MB.",
@@ -103,7 +102,11 @@ class EmbeddingService:
     @property
     def _local_model(self) -> Any:
         """Mock model phục vụ kiểm thử."""
-        return self._explicit_local_model if self._explicit_local_model is not _UNSET else None
+        return (
+            self._explicit_local_model
+            if self._explicit_local_model is not _UNSET
+            else None
+        )
 
     @_local_model.setter
     def _local_model(self, value: Any) -> None:
@@ -127,7 +130,9 @@ class EmbeddingService:
                     resp = await client.post(url, headers=headers, json={"text": chunk})
                 except Exception as exc:  # noqa: BLE001
                     logger.error("Lỗi kết nối Cloudflare Workers AI: %s", exc)
-                    raise RuntimeError(f"Lỗi kết nối Cloudflare Workers AI: {exc}") from exc
+                    raise RuntimeError(
+                        f"Lỗi kết nối Cloudflare Workers AI: {exc}"
+                    ) from exc
 
                 if resp.status_code != 200:
                     raise RuntimeError(
@@ -153,7 +158,9 @@ class EmbeddingService:
         vecs = await self._embed_cloudflare_batch([text])
         if vecs and len(vecs[0]) == self.dimension:
             return vecs[0]
-        raise RuntimeError(f"Cloudflare Workers AI không trả về vector {self.dimension} chiều.")
+        raise RuntimeError(
+            f"Cloudflare Workers AI không trả về vector {self.dimension} chiều."
+        )
 
     async def get_embedding(self, text: str) -> list[float]:
         """Tính toán vector 768 chiều cho một chuỗi văn bản."""
@@ -161,13 +168,18 @@ class EmbeddingService:
             return [0.0] * self.dimension
 
         # 1. Override trực tiếp qua _local_model nếu được gán tường minh trong test
-        if self._explicit_local_model is not _UNSET and self._explicit_local_model is not None:
+        if (
+            self._explicit_local_model is not _UNSET
+            and self._explicit_local_model is not None
+        ):
             try:
                 vecs = list(self._explicit_local_model.embed([text]))
                 if vecs:
                     return vecs[0].tolist()
             except Exception as exc:  # noqa: BLE001
-                raise RuntimeError(f"Lỗi suy luận vector FastEmbed mock: {exc}") from exc
+                raise RuntimeError(
+                    f"Lỗi suy luận vector FastEmbed mock: {exc}"
+                ) from exc
 
         # 2. Google GenAI (khi cấu hình Gemini)
         if self._client is not None:
@@ -198,9 +210,13 @@ class EmbeddingService:
                         embeddings = data.get("embeddings", [])
                         if embeddings and len(embeddings[0]) == self.dimension:
                             return embeddings[0]
-                raise RuntimeError(f"Không thể lấy vector từ AI Worker tại {self.service_url}")
+                raise RuntimeError(
+                    f"Không thể lấy vector từ AI Worker tại {self.service_url}"
+                )
             except Exception as exc:
-                raise RuntimeError(f"Lỗi kết nối tới AI Worker ({self.service_url}): {exc}") from exc
+                raise RuntimeError(
+                    f"Lỗi kết nối tới AI Worker ({self.service_url}): {exc}"
+                ) from exc
 
         # 4. Cloudflare Workers AI (chuẩn sản xuất, tiết kiệm RAM)
         if self.is_cloudflare_enabled:
@@ -216,7 +232,10 @@ class EmbeddingService:
             return []
 
         # 1. Override trực tiếp qua _local_model nếu được gán tường minh trong test
-        if self._explicit_local_model is not _UNSET and self._explicit_local_model is not None:
+        if (
+            self._explicit_local_model is not _UNSET
+            and self._explicit_local_model is not None
+        ):
             sanitized = [t if t.strip() else " " for t in texts]
             vecs = list(self._explicit_local_model.embed(sanitized))
             return [v.tolist() for v in vecs]
@@ -243,4 +262,6 @@ class EmbeddingService:
         if self.is_cloudflare_enabled:
             return await self._embed_cloudflare_batch(texts)
 
-        raise RuntimeError("Không có embedding provider hợp lệ để tính toán vector theo lô.")
+        raise RuntimeError(
+            "Không có embedding provider hợp lệ để tính toán vector theo lô."
+        )

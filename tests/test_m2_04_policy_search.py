@@ -1,6 +1,6 @@
 """Unit tests for M2-04 policy corpus loading and RAG retrieval — PRD §6.2, FR-06."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -30,8 +30,8 @@ def _make_mock_clause(
     release = MagicMock(spec=PolicyRelease)
     release.release_id = f"rel_{version.lower().replace('.', '_')}"
     release.version = version
-    release.effective_from = datetime(2016, 1, 1, 0, 0, 0, tzinfo=timezone.utc)
-    release.effective_to = datetime(2018, 12, 31, 23, 59, 59, tzinfo=timezone.utc)
+    release.effective_from = datetime(2016, 1, 1, 0, 0, 0, tzinfo=UTC)
+    release.effective_to = datetime(2018, 12, 31, 23, 59, 59, tzinfo=UTC)
 
     clause = MagicMock(spec=PolicyClause)
     clause.clause_pk = f"{version}_{clause_id}_{language}"
@@ -246,7 +246,9 @@ async def test_get_clause_by_id():
     mock_res.first.return_value = (c, r)
     session.execute.return_value = mock_res
 
-    clause = await get_clause_by_id(session, version="DEMO-1.0", clause_id="STAT-01", language="vi")
+    clause = await get_clause_by_id(
+        session, version="DEMO-1.0", clause_id="STAT-01", language="vi"
+    )
     assert clause is not None
     assert clause.clause_id == "STAT-01"
     assert clause.rule_id == "POL-02"
@@ -261,5 +263,7 @@ async def test_get_clause_by_id_not_found():
     mock_res.first.return_value = None
     session.execute.return_value = mock_res
 
-    clause = await get_clause_by_id(session, version="DEMO-1.0", clause_id="NON_EXISTENT", language="vi")
+    clause = await get_clause_by_id(
+        session, version="DEMO-1.0", clause_id="NON_EXISTENT", language="vi"
+    )
     assert clause is None

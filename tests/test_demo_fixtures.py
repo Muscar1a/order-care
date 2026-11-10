@@ -3,12 +3,11 @@
 import json
 import sqlite3
 from pathlib import Path
-import pytest
+
 from scripts.generate_demo_fixtures import (
-    SCENARIOS_JSON_PATH,
     APPROVALS_JSON_PATH,
-    DEMO_DB_PATH,
     CATEGORIES,
+    SCENARIOS_JSON_PATH,
     generate_fixtures,
 )
 
@@ -44,10 +43,20 @@ def test_synthetic_metadata_lineage():
         order = sc["initial_order"]
         assert len(sc["initial_items"]) == order["items_count"]
         assert len(sc["initial_payments"]) == order["payments_count"]
-        total = sum(p["payment_value_centavos"] for p in sc["initial_payments"]) if sc["initial_payments"] else None
+        total = (
+            sum(p["payment_value_centavos"] for p in sc["initial_payments"])
+            if sc["initial_payments"]
+            else None
+        )
         assert total == order["paid_total_centavos"]
         if sc["money_matched"]:
-            assert sum(i["price_centavos"] + i["freight_value_centavos"] for i in sc["initial_items"]) == total
+            assert (
+                sum(
+                    i["price_centavos"] + i["freight_value_centavos"]
+                    for i in sc["initial_items"]
+                )
+                == total
+            )
 
 
 def test_sample_approvals_count_and_states():
@@ -60,7 +69,13 @@ def test_sample_approvals_count_and_states():
     assert len(approvals) >= 12, f"Số hồ sơ duyệt {len(approvals)} < 12"
 
     statuses_found = {a["status"] for a in approvals}
-    expected_statuses = {"pending_approval", "approved", "rejected", "expired", "needs_reconfirmation"}
+    expected_statuses = {
+        "pending_approval",
+        "approved",
+        "rejected",
+        "expired",
+        "needs_reconfirmation",
+    }
     for st in expected_statuses:
         assert st in statuses_found, f"Thiếu trạng thái duyệt mẫu: {st}"
     assert any(a["execution_status"] == "simulated_succeeded" for a in approvals)
@@ -69,6 +84,7 @@ def test_sample_approvals_count_and_states():
 def test_demo_database_loaded_fixtures(tmp_path):
     """Dữ liệu tình huống được nạp thành công vào cơ sở dữ liệu order_care_demo.db."""
     from scripts.generate_demo_accounts import generate_accounts
+
     demo_dir = tmp_path / "demo"
     demo_db = tmp_path / "demo.db"
     generate_accounts(output_path=demo_dir / "accounts.json")
@@ -84,6 +100,11 @@ def test_demo_database_loaded_fixtures(tmp_path):
     count_requests = cursor.fetchone()[0]
     assert count_requests >= 12
     assert cursor.execute("SELECT COUNT(*) FROM scenario_orders").fetchone()[0] == 43
-    assert cursor.execute("SELECT COUNT(*) FROM scenario_orders o LEFT JOIN principals p ON p.customer_id_mapping=o.customer_id WHERE p.principal_id IS NULL").fetchone()[0] == 0
+    assert (
+        cursor.execute(
+            "SELECT COUNT(*) FROM scenario_orders o LEFT JOIN principals p ON p.customer_id_mapping=o.customer_id WHERE p.principal_id IS NULL"
+        ).fetchone()[0]
+        == 0
+    )
 
     conn.close()
