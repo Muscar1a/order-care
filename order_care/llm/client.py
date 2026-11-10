@@ -240,6 +240,9 @@ class GoogleGenAIClient(BaseLLMClient):
 
 logger = logging.getLogger(__name__)
 
+# Tập hợp lưu trữ các mô hình không hỗ trợ cơ chế tùy chỉnh temperature
+_unsupported_temperature_models: set[str] = set()
+
 
 class OpenAIClient(BaseLLMClient):
     """Client kết nối OpenAI API (hoặc dịch vụ tương thích) sử dụng httpx."""
@@ -327,8 +330,10 @@ class OpenAIClient(BaseLLMClient):
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": formatted_messages,
-            "temperature": 0.0,
         }
+        # Nếu mô hình có hỗ trợ cơ chế temperature thì truyền 0.0, ngược lại không dùng
+        if self.model not in _unsupported_temperature_models:
+            payload["temperature"] = 0.0
         if formatted_tools:
             payload["tools"] = formatted_tools
 
@@ -345,6 +350,26 @@ class OpenAIClient(BaseLLMClient):
                     headers=headers,
                     json=payload,
                 )
+                # Kiểm tra cơ chế hỗ trợ temperature: nếu mô hình từ chối tham số temperature, tự động loại bỏ và gọi lại
+                if resp.status_code == 400 and "temperature" in payload:
+                    try:
+                        err_data = resp.json().get("error", {})
+                        param_name = str(err_data.get("param", ""))
+                        err_msg = str(err_data.get("message", "")).lower()
+                        if param_name == "temperature" or "temperature" in err_msg:
+                            logger.info(
+                                "Mô hình %s không hỗ trợ tham số temperature. Chuyển sang chế độ không dùng temperature.",
+                                self.model,
+                            )
+                            _unsupported_temperature_models.add(self.model)
+                            del payload["temperature"]
+                            resp = await http_client.post(
+                                f"{self.base_url}/chat/completions",
+                                headers=headers,
+                                json=payload,
+                            )
+                    except Exception as parse_exc:
+                        logger.debug("Không thể phân tích phản hồi lỗi từ OpenAI: %s", parse_exc)
         except httpx.TimeoutException as exc:
             raise ProviderUnavailableError("openai", f"Hết thời gian chờ (timeout): {exc}") from exc
         except httpx.RequestError as exc:

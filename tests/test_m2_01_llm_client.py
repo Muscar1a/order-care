@@ -320,3 +320,75 @@ async def test_openai_client_complete_with_mock_httpx(monkeypatch):
     assert res.usage.output_tokens == 20
     assert res.model == "gpt-5-nano"
 
+
+@pytest.mark.anyio
+async def test_openai_client_adaptive_temperature_detection(monkeypatch):
+    """Kiểm tra cơ chế tự thích ứng: bỏ temperature khi mô hình không hỗ trợ."""
+    from order_care.llm.client import OpenAIClient, _unsupported_temperature_models
+    import httpx
+
+    test_model = "custom-test-reasoning-model"
+    _unsupported_temperature_models.discard(test_model)
+
+    settings = LLMSettings(
+        llm_provider="openai",
+        openai_api_key="sk-mock-key",
+        openai_model=test_model,
+    )
+    client = OpenAIClient(settings=settings)
+
+    captured_payloads = []
+
+    class MockResponse:
+        def __init__(self, status_code, data):
+            self.status_code = status_code
+            self.text = "mock error" if status_code != 200 else "ok"
+            self._data = data
+
+        def json(self):
+            return self._data
+
+    async def mock_post(*args, **kwargs):
+        payload = kwargs.get("json", {})
+        captured_payloads.append(dict(payload))
+
+        # Lần 1: Nếu có temperature -> Trả về lỗi 400 Unsupported value
+        if "temperature" in payload:
+            return MockResponse(
+                400,
+                {
+                    "error": {
+                        "message": "Unsupported value: 'temperature' does not support 0.0 with this model.",
+                        "type": "invalid_request_error",
+                        "param": "temperature",
+                        "code": "unsupported_value",
+                    }
+                },
+            )
+        # Lần 2 (hoặc không có temperature) -> Thành công 200
+        return MockResponse(
+            200,
+            {
+                "choices": [{"message": {"role": "assistant", "content": "Thành công"}}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", mock_post)
+
+    # Lượt 1: Thử có temperature = 0.0 -> nhận lỗi 400 -> tự retry không có temperature -> thành công
+    res1 = await client.complete([LLMMessage(role="user", content="Test lượt 1")])
+    assert res1.content == "Thành công"
+    assert len(captured_payloads) == 2
+    assert captured_payloads[0].get("temperature") == 0.0
+    assert "temperature" not in captured_payloads[1]
+    assert test_model in _unsupported_temperature_models
+
+    # Lượt 2: Mô hình đã được ghi nhận không hỗ trợ -> gửi thẳng không có temperature
+    captured_payloads.clear()
+    res2 = await client.complete([LLMMessage(role="user", content="Test lượt 2")])
+    assert res2.content == "Thành công"
+    assert len(captured_payloads) == 1
+    assert "temperature" not in captured_payloads[0]
+
+
