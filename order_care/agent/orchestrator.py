@@ -198,6 +198,7 @@ class AgentOrchestrator:
                         continue
 
             if response is None:
+                logger.error("Lỗi gọi mô hình AI thất bại trong lượt thoại %s: %s", conversation_id, last_exc)
                 err_code = (
                     "ERR_RATE_LIMIT_EXCEEDED"
                     if isinstance(last_exc, RateLimitExceededError)
