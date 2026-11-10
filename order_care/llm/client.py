@@ -1,9 +1,14 @@
 """Client gọi mô hình ngôn ngữ với bộ theo dõi ngân sách và xử lý lỗi."""
 
+import json
+import logging
+import os
 import re
 import uuid
 from abc import ABC, abstractmethod
 from typing import Any
+
+import httpx
 
 from order_care.llm.config import LLMSettings, llm_settings
 from order_care.llm.types import (
@@ -74,7 +79,11 @@ class BaseLLMClient(ABC):
         """Tính chi phí ước tính dựa trên đơn giá của mô hình."""
         if "gemma" in model.lower():
             return 0.0
-        if "gpt-6-luna" in model.lower():
+        if (
+            "gpt-6-luna" in model.lower()
+            or "gpt-5-nano" in model.lower()
+            or "gpt" in model.lower()
+        ):
             in_cost = (input_tokens / 1_000_000) * 0.10
             out_cost = (output_tokens / 1_000_000) * 0.50
             return round(in_cost + out_cost, 6)
@@ -229,7 +238,174 @@ class GoogleGenAIClient(BaseLLMClient):
         )
 
 
-def get_llm_client(settings: LLMSettings | None = None) -> GoogleGenAIClient:
+logger = logging.getLogger(__name__)
+
+
+class OpenAIClient(BaseLLMClient):
+    """Client kết nối OpenAI API (hoặc dịch vụ tương thích) sử dụng httpx."""
+
+    def __init__(self, settings: LLMSettings | None = None):
+        super().__init__(settings)
+        self.api_key = (
+            self.settings.openai_api_key
+            or os.getenv("OPENAI_KEY")
+            or os.getenv("OPENAI_API_KEY")
+            or os.getenv("openai_key")
+            or os.getenv("openai_api_key")
+            or os.getenv("OPENAI_Key")
+        )
+        if not self.api_key:
+            raise MissingAPIKeyError("openai")
+
+        self.base_url = (
+            self.settings.openai_base_url
+            or os.getenv("OPENAI_BASE_URL")
+            or "https://api.openai.com/v1"
+        ).rstrip("/")
+        self.model = self.settings.openai_model or "gpt-5-nano"
+
+    async def complete(
+        self,
+        messages: list[LLMMessage],
+        tools: list[ToolDefinition] | None = None,
+    ) -> LLMResponse:
+        self.check_budget()
+
+        formatted_messages: list[dict[str, Any]] = []
+        for msg in messages:
+            if msg.role == "system":
+                formatted_messages.append({
+                    "role": "system",
+                    "content": msg.content or "",
+                })
+            elif msg.role == "user":
+                formatted_messages.append({
+                    "role": "user",
+                    "content": msg.content or "",
+                })
+            elif msg.role == "assistant":
+                item: dict[str, Any] = {
+                    "role": "assistant",
+                    "content": msg.content or None,
+                }
+                if msg.tool_calls:
+                    item["tool_calls"] = [
+                        {
+                            "id": tc.id,
+                            "type": "function",
+                            "function": {
+                                "name": tc.name,
+                                "arguments": json.dumps(tc.arguments, ensure_ascii=False)
+                                if isinstance(tc.arguments, dict)
+                                else str(tc.arguments),
+                            },
+                        }
+                        for tc in msg.tool_calls
+                    ]
+                formatted_messages.append(item)
+            elif msg.role == "tool":
+                formatted_messages.append({
+                    "role": "tool",
+                    "tool_call_id": msg.tool_call_id or f"call_{uuid.uuid4().hex[:8]}",
+                    "content": msg.content or "",
+                })
+
+        formatted_tools = None
+        if tools:
+            formatted_tools = [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": t.name,
+                        "description": t.description,
+                        "parameters": t.parameters,
+                    },
+                }
+                for t in tools
+            ]
+
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": formatted_messages,
+            "temperature": 0.0,
+        }
+        if formatted_tools:
+            payload["tools"] = formatted_tools
+
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+
+        timeout = httpx.Timeout(self.settings.timeout_seconds, connect=10.0)
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as http_client:
+                resp = await http_client.post(
+                    f"{self.base_url}/chat/completions",
+                    headers=headers,
+                    json=payload,
+                )
+        except httpx.TimeoutException as exc:
+            raise ProviderUnavailableError("openai", f"Hết thời gian chờ (timeout): {exc}") from exc
+        except httpx.RequestError as exc:
+            raise ProviderUnavailableError("openai", f"Lỗi mạng khi kết nối OpenAI: {exc}") from exc
+
+        if resp.status_code == 429:
+            raise RateLimitExceededError("openai", resp.text)
+        if resp.status_code != 200:
+            raise ProviderUnavailableError("openai", f"HTTP {resp.status_code}: {resp.text}")
+
+        data = resp.json()
+        choices = data.get("choices", [])
+        if not choices:
+            raise ProviderUnavailableError("openai", "Không có lựa chọn trả về từ OpenAI API.")
+
+        choice = choices[0]
+        choice_msg = choice.get("message", {})
+        raw_text = choice_msg.get("content")
+        thought = choice_msg.get("reasoning_content")
+
+        tool_calls: list[ToolCall] = []
+        raw_tool_calls = choice_msg.get("tool_calls") or []
+        for tc in raw_tool_calls:
+            fn = tc.get("function", {})
+            name = fn.get("name", "")
+            args_raw = fn.get("arguments", "{}")
+            try:
+                args = json.loads(args_raw) if isinstance(args_raw, str) else dict(args_raw)
+            except Exception:
+                args = {}
+            tool_calls.append(
+                ToolCall(
+                    id=tc.get("id") or f"call_{uuid.uuid4().hex[:8]}",
+                    name=name,
+                    arguments=args,
+                )
+            )
+
+        clean_content, final_thought = extract_and_clean_thoughts(raw_text, thought)
+
+        usage = data.get("usage", {})
+        in_tokens = usage.get("prompt_tokens", 0)
+        out_tokens = usage.get("completion_tokens", 0)
+
+        cost = self.estimate_cost(in_tokens, out_tokens, self.model)
+        self.record_spend(cost)
+
+        return LLMResponse(
+            content=clean_content,
+            thought=final_thought,
+            tool_calls=tool_calls,
+            usage=TokenUsage(input_tokens=in_tokens, output_tokens=out_tokens),
+            estimated_cost_usd=cost,
+            model=self.model,
+        )
+
+
+def get_llm_client(settings: LLMSettings | None = None) -> BaseLLMClient:
     """Hàm khởi tạo client phù hợp với cấu hình môi trường."""
     active_settings = settings or llm_settings
-    return GoogleGenAIClient(settings=active_settings)
+    provider = (active_settings.llm_provider or "openai").strip().lower()
+    if provider == "google":
+        return GoogleGenAIClient(settings=active_settings)
+    return OpenAIClient(settings=active_settings)

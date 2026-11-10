@@ -235,3 +235,88 @@ def test_yaml_config_nested_block(tmp_path):
 
     assert settings.llm_provider == "google"
     assert settings.google_model == "gemini-2.5-flash"
+
+
+def test_openai_client_missing_key():
+    """Kiểm tra khởi tạo OpenAIClient khi thiếu API key sẽ báo lỗi."""
+    empty_settings = LLMSettings(
+        llm_provider="openai",
+        openai_api_key=None,
+    )
+    with patch.dict("os.environ", {}, clear=True):
+        with pytest.raises(MissingAPIKeyError) as exc_openai:
+            from order_care.llm.client import OpenAIClient
+            OpenAIClient(settings=empty_settings)
+    assert "openai" in str(exc_openai.value)
+
+
+@pytest.mark.anyio
+async def test_openai_client_complete_with_mock_httpx(monkeypatch):
+    """Kiểm tra OpenAIClient hoàn thành hội thoại và xử lý tool calls qua HTTP."""
+    from order_care.llm.client import OpenAIClient
+    import httpx
+
+    settings = LLMSettings(
+        llm_provider="openai",
+        openai_api_key="sk-mock-key",
+        openai_model="gpt-5-nano",
+    )
+    client = OpenAIClient(settings=settings)
+
+    mock_resp_data = {
+        "choices": [
+            {
+                "message": {
+                    "role": "assistant",
+                    "content": "Xin chào! Tôi có thể giúp gì?",
+                    "reasoning_content": "Suy luận logic...",
+                    "tool_calls": [
+                        {
+                            "id": "call_12345",
+                            "type": "function",
+                            "function": {
+                                "name": "get_order",
+                                "arguments": "{\"order_id\": \"ord_123\"}",
+                            },
+                        }
+                    ],
+                }
+            }
+        ],
+        "usage": {
+            "prompt_tokens": 50,
+            "completion_tokens": 20,
+        },
+    }
+
+    class MockResponse:
+        status_code = 200
+        text = "ok"
+
+        def json(self):
+            return mock_resp_data
+
+    async def mock_post(*args, **kwargs):
+        return MockResponse()
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", mock_post)
+
+    messages = [LLMMessage(role="user", content="Kiểm tra đơn hàng")]
+    tools = [
+        ToolDefinition(
+            name="get_order",
+            description="Lấy thông tin đơn hàng",
+            parameters={"type": "object", "properties": {"order_id": {"type": "string"}}},
+        )
+    ]
+
+    res = await client.complete(messages, tools=tools)
+    assert res.content == "Xin chào! Tôi có thể giúp gì?"
+    assert res.thought == "Suy luận logic..."
+    assert len(res.tool_calls) == 1
+    assert res.tool_calls[0].name == "get_order"
+    assert res.tool_calls[0].arguments == {"order_id": "ord_123"}
+    assert res.usage.input_tokens == 50
+    assert res.usage.output_tokens == 20
+    assert res.model == "gpt-5-nano"
+

@@ -3,14 +3,14 @@
 # Lưu ý: Các khóa API bí mật (API key, mật khẩu DB) lưu trong .env, KHÔNG lưu ở đây.
 # ==============================================================================
 
-# Nhà cung cấp mô hình chính: "google"
-llm_provider: google
-
-# Cấu hình Google AI Studio
-google_model: gemma-4-26b-a4b-it
+# Nhà cung cấp mô hình chính: "openai"
+llm_provider: openai
 
 # Cấu hình OpenAI (khi chuyển sang nhà cung cấp openai)
 openai_model: gpt-5-nano
+
+# Cấu hình Google AI Studio (dự phòng)
+google_model: gemma-4-26b-a4b-it
 
 # Cấu hình mô hình tạo vector nhúng (Policy Search / RAG / AI Worker)
 embedding_model: BAAI/bge-base-en-v1.5

@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -38,15 +38,18 @@ class LLMSettings(BaseSettings):
     """Cấu hình kết nối và giới hạn chi phí của mô hình."""
 
     llm_provider: str = Field(
-        default="google",
-        description="Nhà cung cấp mô hình: google (mặc định).",
+        default="openai",
+        validation_alias=AliasChoices("llm_provider", "LLM_PROVIDER", "provider"),
+        description="Nhà cung cấp mô hình: openai (mặc định), google.",
     )
     google_api_key: str | None = Field(
         default=None,
+        validation_alias=AliasChoices("google_api_key", "GOOGLE_API_KEY", "GEMINI_API_KEY"),
         description="Khóa API của Google AI Studio (lấy từ .env).",
     )
     google_model: str = Field(
         default="gemma-4-26b-a4b-it",
+        validation_alias=AliasChoices("google_model", "GOOGLE_MODEL"),
         description="Mã mô hình Google / Gemma.",
     )
     embedding_model: str = Field(
@@ -63,14 +66,24 @@ class LLMSettings(BaseSettings):
     )
     openai_api_key: str | None = Field(
         default=None,
+        validation_alias=AliasChoices(
+            "openai_api_key",
+            "OPENAI_API_KEY",
+            "OPENAI_KEY",
+            "openai_key",
+            "OPENAI_Key",
+            "openai_api_key",
+        ),
         description="Khóa API OpenAI (lấy từ .env).",
     )
     openai_model: str = Field(
-        default="gpt-6-luna",
+        default="gpt-5-nano",
+        validation_alias=AliasChoices("openai_model", "OPENAI_MODEL"),
         description="Mã mô hình OpenAI.",
     )
     openai_base_url: str | None = Field(
         default=None,
+        validation_alias=AliasChoices("openai_base_url", "OPENAI_BASE_URL"),
         description="URL gốc tùy chỉnh cho OpenAI hoặc dịch vụ tương thích.",
     )
 
