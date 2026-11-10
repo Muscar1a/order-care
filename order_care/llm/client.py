@@ -234,6 +234,22 @@ logger = logging.getLogger(__name__)
 
 # Tập hợp lưu trữ các mô hình không hỗ trợ cơ chế tùy chỉnh temperature
 _unsupported_temperature_models: set[str] = set()
+_shared_openai_client: httpx.AsyncClient | None = None
+
+
+def get_shared_openai_client(timeout_seconds: float = 30.0) -> httpx.AsyncClient:
+    """Trả về phiên HTTP dùng chung hỗ trợ Keep-Alive kết nối tới OpenAI API."""
+    global _shared_openai_client
+    if _shared_openai_client is None or _shared_openai_client.is_closed:
+        _shared_openai_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(timeout_seconds, connect=10.0),
+            limits=httpx.Limits(
+                max_keepalive_connections=5,
+                max_connections=15,
+                keepalive_expiry=60.0,
+            ),
+        )
+    return _shared_openai_client
 
 
 class OpenAIClient(BaseLLMClient):
@@ -343,36 +359,35 @@ class OpenAIClient(BaseLLMClient):
             "Content-Type": "application/json",
         }
 
-        timeout = httpx.Timeout(self.settings.timeout_seconds, connect=10.0)
+        http_client = get_shared_openai_client(self.settings.timeout_seconds)
         try:
-            async with httpx.AsyncClient(timeout=timeout) as http_client:
-                resp = await http_client.post(
-                    f"{self.base_url}/chat/completions",
-                    headers=headers,
-                    json=payload,
-                )
-                # Kiểm tra cơ chế hỗ trợ temperature: nếu mô hình từ chối tham số temperature, tự động loại bỏ và gọi lại
-                if resp.status_code == 400 and "temperature" in payload:
-                    try:
-                        err_data = resp.json().get("error", {})
-                        param_name = str(err_data.get("param", ""))
-                        err_msg = str(err_data.get("message", "")).lower()
-                        if param_name == "temperature" or "temperature" in err_msg:
-                            logger.info(
-                                "Mô hình %s không hỗ trợ tham số temperature. Chuyển sang chế độ không dùng temperature.",
-                                self.model,
-                            )
-                            _unsupported_temperature_models.add(self.model)
-                            del payload["temperature"]
-                            resp = await http_client.post(
-                                f"{self.base_url}/chat/completions",
-                                headers=headers,
-                                json=payload,
-                            )
-                    except Exception as parse_exc:
-                        logger.debug(
-                            "Không thể phân tích phản hồi lỗi từ OpenAI: %s", parse_exc
+            resp = await http_client.post(
+                f"{self.base_url}/chat/completions",
+                headers=headers,
+                json=payload,
+            )
+            # Kiểm tra cơ chế hỗ trợ temperature: nếu mô hình từ chối tham số temperature, tự động loại bỏ và gọi lại
+            if resp.status_code == 400 and "temperature" in payload:
+                try:
+                    err_data = resp.json().get("error", {})
+                    param_name = str(err_data.get("param", ""))
+                    err_msg = str(err_data.get("message", "")).lower()
+                    if param_name == "temperature" or "temperature" in err_msg:
+                        logger.info(
+                            "Mô hình %s không hỗ trợ tham số temperature. Chuyển sang chế độ không dùng temperature.",
+                            self.model,
                         )
+                        _unsupported_temperature_models.add(self.model)
+                        del payload["temperature"]
+                        resp = await http_client.post(
+                            f"{self.base_url}/chat/completions",
+                            headers=headers,
+                            json=payload,
+                        )
+                except Exception as parse_exc:
+                    logger.debug(
+                        "Không thể phân tích phản hồi lỗi từ OpenAI: %s", parse_exc
+                    )
         except httpx.TimeoutException as exc:
             raise ProviderUnavailableError(
                 "openai", f"Hết thời gian chờ (timeout): {exc}"

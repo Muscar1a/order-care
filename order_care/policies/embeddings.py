@@ -10,6 +10,7 @@ Tuyệt đối không sử dụng vector giả lập (mock embedding) trong môi
 
 import logging
 import os
+from collections import OrderedDict
 from collections.abc import Sequence
 from typing import Any
 
@@ -20,6 +21,62 @@ from order_care.llm.config import llm_settings
 logger = logging.getLogger(__name__)
 
 _UNSET = object()
+
+
+class LRUVectorCache:
+    """Bộ nhớ đệm LRU lưu vector nhúng 768 chiều trong bộ nhớ RAM."""
+
+    def __init__(self, maxsize: int = 1024):
+        self._maxsize = maxsize
+        self._cache: OrderedDict[str, list[float]] = OrderedDict()
+
+    def get(self, key: str) -> list[float] | None:
+        if key not in self._cache:
+            return None
+        self._cache.move_to_end(key)
+        return self._cache[key]
+
+    def set(self, key: str, value: list[float]) -> None:
+        if key in self._cache:
+            self._cache.move_to_end(key)
+            self._cache[key] = value
+            return
+        if len(self._cache) >= self._maxsize:
+            self._cache.popitem(last=False)
+        self._cache[key] = value
+
+    def clear(self) -> None:
+        self._cache.clear()
+
+    def __len__(self) -> int:
+        return len(self._cache)
+
+
+_global_vector_cache = LRUVectorCache(maxsize=1024)
+_shared_cf_client: httpx.AsyncClient | None = None
+
+
+def get_shared_cf_client() -> httpx.AsyncClient:
+    """Trả về phiên kết nối HTTP dùng chung hỗ trợ Keep-Alive và Connection Pool."""
+    global _shared_cf_client
+    if _shared_cf_client is None or _shared_cf_client.is_closed:
+        _shared_cf_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(30.0, connect=5.0),
+            limits=httpx.Limits(
+                max_keepalive_connections=10,
+                max_connections=20,
+                keepalive_expiry=60.0,
+            ),
+        )
+    return _shared_cf_client
+
+
+async def close_shared_cf_client() -> None:
+    """Đóng phiên HTTP dùng chung khi tắt ứng dụng."""
+    global _shared_cf_client
+    if _shared_cf_client is not None and not _shared_cf_client.is_closed:
+        await _shared_cf_client.aclose()
+        _shared_cf_client = None
 
 
 class EmbeddingService:
@@ -123,33 +180,33 @@ class EmbeddingService:
         batch_size = getattr(llm_settings, "embedding_batch_size", 50)
         all_vecs: list[list[float]] = []
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            for i in range(0, len(sanitized), batch_size):
-                chunk = sanitized[i : i + batch_size]
-                try:
-                    resp = await client.post(url, headers=headers, json={"text": chunk})
-                except Exception as exc:  # noqa: BLE001
-                    logger.error("Lỗi kết nối Cloudflare Workers AI: %s", exc)
-                    raise RuntimeError(
-                        f"Lỗi kết nối Cloudflare Workers AI: {exc}"
-                    ) from exc
+        client = get_shared_cf_client()
+        for i in range(0, len(sanitized), batch_size):
+            chunk = sanitized[i : i + batch_size]
+            try:
+                resp = await client.post(url, headers=headers, json={"text": chunk})
+            except Exception as exc:  # noqa: BLE001
+                logger.error("Lỗi kết nối Cloudflare Workers AI: %s", exc)
+                raise RuntimeError(
+                    f"Lỗi kết nối Cloudflare Workers AI: {exc}"
+                ) from exc
 
-                if resp.status_code != 200:
-                    raise RuntimeError(
-                        f"Cloudflare Workers AI HTTP {resp.status_code}: {resp.text}"
-                    )
-                data = resp.json()
-                if not data.get("success"):
-                    errors = data.get("errors", [])
-                    raise RuntimeError(f"Cloudflare Workers AI trả về lỗi: {errors}")
+            if resp.status_code != 200:
+                raise RuntimeError(
+                    f"Cloudflare Workers AI HTTP {resp.status_code}: {resp.text}"
+                )
+            data = resp.json()
+            if not data.get("success"):
+                errors = data.get("errors", [])
+                raise RuntimeError(f"Cloudflare Workers AI trả về lỗi: {errors}")
 
-                result = data.get("result", {})
-                vecs = result.get("data", [])
-                if not isinstance(vecs, list) or len(vecs) != len(chunk):
-                    raise RuntimeError(
-                        f"Cloudflare Workers AI trả về {len(vecs)} vectors, kỳ vọng {len(chunk)}"
-                    )
-                all_vecs.extend(vecs)
+            result = data.get("result", {})
+            vecs = result.get("data", [])
+            if not isinstance(vecs, list) or len(vecs) != len(chunk):
+                raise RuntimeError(
+                    f"Cloudflare Workers AI trả về {len(vecs)} vectors, kỳ vọng {len(chunk)}"
+                )
+            all_vecs.extend(vecs)
 
         return all_vecs
 
@@ -163,9 +220,14 @@ class EmbeddingService:
         )
 
     async def get_embedding(self, text: str) -> list[float]:
-        """Tính toán vector 768 chiều cho một chuỗi văn bản."""
+        """Tính toán vector 768 chiều cho một chuỗi văn bản có hỗ trợ LRU Cache."""
         if not text.strip():
             return [0.0] * self.dimension
+
+        cache_key = f"{self.cf_model_slug}:{text.strip()}"
+        cached = _global_vector_cache.get(cache_key)
+        if cached is not None:
+            return cached
 
         # 1. Override trực tiếp qua _local_model nếu được gán tường minh trong test
         if (
@@ -175,7 +237,9 @@ class EmbeddingService:
             try:
                 vecs = list(self._explicit_local_model.embed([text]))
                 if vecs:
-                    return vecs[0].tolist()
+                    vec = vecs[0].tolist()
+                    _global_vector_cache.set(cache_key, vec)
+                    return vec
             except Exception as exc:  # noqa: BLE001
                 raise RuntimeError(
                     f"Lỗi suy luận vector FastEmbed mock: {exc}"
@@ -194,22 +258,26 @@ class EmbeddingService:
                 config={"output_dimensionality": self.dimension},
             )
             if res.embeddings and res.embeddings[0].values:
-                return res.embeddings[0].values
+                vec = res.embeddings[0].values
+                _global_vector_cache.set(cache_key, vec)
+                return vec
             raise RuntimeError("Google GenAI không trả về vector nhúng hợp lệ.")
 
         # 3. Dịch vụ AI Worker ngoài (khi cấu hình service_url)
         if self.service_url:
             try:
-                async with httpx.AsyncClient(timeout=10.0) as client:
-                    resp = await client.post(
-                        f"{self.service_url}/embed",
-                        json={"texts": text},
-                    )
-                    if resp.status_code == 200:
-                        data = resp.json()
-                        embeddings = data.get("embeddings", [])
-                        if embeddings and len(embeddings[0]) == self.dimension:
-                            return embeddings[0]
+                client = get_shared_cf_client()
+                resp = await client.post(
+                    f"{self.service_url}/embed",
+                    json={"texts": text},
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    embeddings = data.get("embeddings", [])
+                    if embeddings and len(embeddings[0]) == self.dimension:
+                        vec = embeddings[0]
+                        _global_vector_cache.set(cache_key, vec)
+                        return vec
                 raise RuntimeError(
                     f"Không thể lấy vector từ AI Worker tại {self.service_url}"
                 )
@@ -220,48 +288,78 @@ class EmbeddingService:
 
         # 4. Cloudflare Workers AI (chuẩn sản xuất, tiết kiệm RAM)
         if self.is_cloudflare_enabled:
-            return await self._embed_cloudflare_single(text)
+            vec = await self._embed_cloudflare_single(text)
+            _global_vector_cache.set(cache_key, vec)
+            return vec
 
         raise RuntimeError(
             f"Dịch vụ vector embedding chưa được cấu hình cho văn bản: {text[:50]}..."
         )
 
     async def get_embeddings(self, texts: Sequence[str]) -> list[list[float]]:
-        """Tính toán vector cho danh sách chuỗi văn bản."""
+        """Tính toán vector cho danh sách chuỗi văn bản có hỗ trợ LRU Cache."""
         if not texts:
             return []
+
+        results: list[list[float] | None] = [None] * len(texts)
+        missing_indices: list[int] = []
+        missing_texts: list[str] = []
+
+        for idx, t in enumerate(texts):
+            clean_t = t.strip()
+            if not clean_t:
+                results[idx] = [0.0] * self.dimension
+                continue
+            cache_key = f"{self.cf_model_slug}:{clean_t}"
+            cached = _global_vector_cache.get(cache_key)
+            if cached is not None:
+                results[idx] = cached
+            else:
+                missing_indices.append(idx)
+                missing_texts.append(t)
+
+        if not missing_texts:
+            return [r for r in results if r is not None]
+
+        computed_vecs: list[list[float]] = []
 
         # 1. Override trực tiếp qua _local_model nếu được gán tường minh trong test
         if (
             self._explicit_local_model is not _UNSET
             and self._explicit_local_model is not None
         ):
-            sanitized = [t if t.strip() else " " for t in texts]
+            sanitized = [t if t.strip() else " " for t in missing_texts]
             vecs = list(self._explicit_local_model.embed(sanitized))
-            return [v.tolist() for v in vecs]
-
+            computed_vecs = [v.tolist() for v in vecs]
         # 2. Google GenAI
-        if self._client is not None:
-            return [await self.get_embedding(t) for t in texts]
-
+        elif self._client is not None:
+            computed_vecs = [await self.get_embedding(t) for t in missing_texts]
         # 3. Dịch vụ AI Worker ngoài
-        if self.service_url:
-            sanitized = [t if t.strip() else " " for t in texts]
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                resp = await client.post(
-                    f"{self.service_url}/embed",
-                    json={"texts": sanitized},
-                )
-                if resp.status_code == 200:
-                    data = resp.json()
-                    embeddings = data.get("embeddings", [])
-                    if len(embeddings) == len(texts):
-                        return embeddings
-
+        elif self.service_url:
+            sanitized = [t if t.strip() else " " for t in missing_texts]
+            client = get_shared_cf_client()
+            resp = await client.post(
+                f"{self.service_url}/embed",
+                json={"texts": sanitized},
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                embeddings = data.get("embeddings", [])
+                if len(embeddings) == len(missing_texts):
+                    computed_vecs = embeddings
+            if not computed_vecs:
+                raise RuntimeError("Dịch vụ AI Worker không trả về đủ vector.")
         # 4. Cloudflare Workers AI
-        if self.is_cloudflare_enabled:
-            return await self._embed_cloudflare_batch(texts)
+        elif self.is_cloudflare_enabled:
+            computed_vecs = await self._embed_cloudflare_batch(missing_texts)
+        else:
+            raise RuntimeError(
+                "Không có embedding provider hợp lệ để tính toán vector theo lô."
+            )
 
-        raise RuntimeError(
-            "Không có embedding provider hợp lệ để tính toán vector theo lô."
-        )
+        for idx, vec in zip(missing_indices, computed_vecs, strict=False):
+            results[idx] = vec
+            cache_key = f"{self.cf_model_slug}:{texts[idx].strip()}"
+            _global_vector_cache.set(cache_key, vec)
+
+        return [r for r in results if r is not None]
