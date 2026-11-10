@@ -194,6 +194,18 @@ async def http_exception_handler(request: Request, exc: HTTPException):
     )
 
 
+@app.get("/")
+@app.head("/")
+async def root():
+    """Endpoint gốc trả về trạng thái dịch vụ."""
+    return {
+        "service": "order-care-backend",
+        "status": "running",
+        "health": "/health",
+        "docs": "/docs",
+    }
+
+
 @app.get("/health")
 async def health_check():
     """Kiểm tra trạng thái sẵn sàng của dịch vụ (Health check endpoint cho Cloud)."""
