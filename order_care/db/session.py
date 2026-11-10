@@ -18,11 +18,17 @@ from sqlalchemy.ext.asyncio import (
 
 from order_care.db.config import db_settings
 
+connect_args = {}
+if "psycopg" in db_settings.database_url:
+    # Disable prepared statements for compatibility with PgBouncer / Supabase transaction pooler (port 6543)
+    connect_args["prepare_threshold"] = None
+
 async_engine: AsyncEngine = create_async_engine(
     db_settings.database_url,
     echo=db_settings.db_echo,
     pool_size=db_settings.db_pool_size,
     max_overflow=db_settings.db_max_overflow,
+    connect_args=connect_args,
 )
 
 async_session_factory = async_sessionmaker(
