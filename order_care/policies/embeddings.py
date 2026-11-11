@@ -187,9 +187,7 @@ class EmbeddingService:
                 resp = await client.post(url, headers=headers, json={"text": chunk})
             except Exception as exc:  # noqa: BLE001
                 logger.error("Lỗi kết nối Cloudflare Workers AI: %s", exc)
-                raise RuntimeError(
-                    f"Lỗi kết nối Cloudflare Workers AI: {exc}"
-                ) from exc
+                raise RuntimeError(f"Lỗi kết nối Cloudflare Workers AI: {exc}") from exc
 
             if resp.status_code != 200:
                 raise RuntimeError(

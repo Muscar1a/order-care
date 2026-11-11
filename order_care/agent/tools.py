@@ -251,7 +251,9 @@ class AgentToolExecutor:
                     "policy_clause_id": getattr(quote, "policy_clause_id", ""),
                     "policy_version": getattr(quote, "policy_version", ""),
                     "confirmation_token": getattr(quote, "confirmation_token", ""),
-                    "expires_at_utc": expires_at_val.isoformat() if expires_at_val else "",
+                    "expires_at_utc": expires_at_val.isoformat()
+                    if expires_at_val
+                    else "",
                     "status": getattr(quote, "status", "issued"),
                 }
             quote_info["expires_at"] = quote_info.get("expires_at_utc") or ""
