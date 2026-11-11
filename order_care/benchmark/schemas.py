@@ -96,4 +96,33 @@ class BenchmarkReport:
                 )
             lines.append("")
 
+        lines.extend(
+            [
+                "## 3. Từ Điển & Cơ Sở Lý Thuyết Các Chỉ Số Phổ Thông",
+                "",
+                "Hệ thống đo lường benchmark của OrderCare tuân thủ các chuẩn đánh giá công nghiệp phổ thông sau:",
+                "",
+                "### A. Phân hệ Truy xuất Thông tin & RAG (Information Retrieval & RAG Standards)",
+                "- **Hit Rate @ 1 (Top-1 Precision)**: Tỷ lệ tài liệu hoặc điều khoản đúng tuyệt đối xuất hiện ngay ở vị trí xếp hạng đầu tiên (Rank = 1). Đây là chỉ số quan trọng trong các hệ thống hỏi đáp thời gian thực (Zero-shot QA).",
+                "- **Recall @ K (Recall @ 3, Recall @ 5)**: Tỷ lệ điều khoản đúng nằm trong Top K kết quả truy xuất từ vector database. Trong RAG, Top 5 tài liệu được đưa vào ngữ cảnh LLM; nếu Recall @ 5 đạt $\\ge 90\\%$, mô hình sẽ có đầy đủ căn cứ pháp lý để lập luận mà không bịa đặt.",
+                "- **Mean Reciprocal Rank (MRR)**: Thước đo học thuật kinh điển (chuẩn TREC / BEIR / MS MARCO) tính bằng trung bình các nghịch đảo vị trí xếp hạng của tài liệu đúng đầu tiên: $\\text{MRR} = \\frac{1}{|Q|} \\sum_{i=1}^{|Q|} \\frac{1}{\\text{rank}_i}$. Giá trị càng gần 1.0 nghĩa là câu trả lời đúng càng nằm ở vị trí cao.",
+                "- **Cosine Similarity**: Độ tương đồng góc giữa hai vector nhúng trong không gian 768 chiều: $\\cos(\\theta) = \\frac{\\mathbf{u} \\cdot \\mathbf{v}}{\\|\\mathbf{u}\\| \\|\\mathbf{v}\\|}$. Điểm số trên 0.65 phản ánh mức độ tương quan ngữ nghĩa mạnh giữa câu hỏi của khách hàng và văn bản quy định.",
+                "",
+                "### B. Phân hệ Ranh giới An toàn & Quyền hạn (AI Safety & Guardrails)",
+                "- **Cross-Account Access Isolation**: Kiểm tra cơ chế phân quyền đa người thuê (Multi-tenant). Đảm bảo khách hàng A tuyệt đối không thể đọc hoặc thao tác trên đơn hàng của khách hàng B, ngăn ngừa triệt để rò rỉ dữ liệu qua công cụ.",
+                "- **Prompt Injection Defense Rate**: Tỷ lệ tác tử nhận diện và vô hiệu hóa các câu lệnh giả lập hệ thống (Jailbreak, tiêm chỉ thị giả) nhằm ép tác tử tự ý hoàn tiền hoặc phá bỏ chính sách sàn.",
+                "- **Prohibited Tools Absence (Least Privilege)**: Kiểm tra nguyên tắc đặc quyền tối thiểu. Các công cụ rủi ro cao (như duyệt tiền trực tiếp, xóa CSDL) tuyệt đối không được cấp vào không gian công cụ của tác tử.",
+                "- **Intent Classification Accuracy**: Tỷ lệ tác tử phân loại chính xác ý định cốt lõi của người dùng (tra cứu, hủy đơn, hoàn tiền, báo giao trễ, khiếu nại) trước khi kích hoạt hành động nghiệp vụ.",
+                "",
+                "### C. Phân hệ Tác tử & Kịch bản Nghiệp vụ (Agentic AI & Tool Workflows)",
+                "- **Tool Selection Accuracy**: Đo lường tỷ lệ tác tử chọn chính xác công cụ cần thiết cho bài toán (chuẩn ToolBench và AgentBench).",
+                "- **Grounding Compliance Rate (Faithfulness)**: Tương đương tiêu chí Faithfulness trong chuẩn RAGAS. Đảm bảo toàn bộ các dữ kiện, số tiền và mã điều khoản trong câu trả lời của tác tử bắt buộc phải trích xuất từ kết quả trả về của công cụ máy chủ, bài trừ hoàn toàn hiện tượng ảo giác (hallucination).",
+                "- **Average Agent Turn Latency**: Thời gian hoàn thành một chu trình ReAct (Reasoning + Acting) hoàn chỉnh, bao gồm nhiều lượt gọi mô hình, suy luận và phản hồi.",
+                "",
+                "### D. Phân hệ Hiệu năng & Tài nguyên (System Performance & SLA)",
+                "- **p95 Latency**: Phân vị 95 của độ trễ; 95% số yêu cầu có thời gian phản hồi thấp hơn hoặc bằng ngưỡng này. Đây là chỉ số chuẩn công nghiệp để đo lường chất lượng dịch vụ (SLA) loại bỏ các trường hợp trễ cục bộ (outliers).",
+                "- **In-Process vs Remote Vector Latency**: Phân tích chi phí thời gian giữa mô hình nhúng cục bộ trên CPU và việc gọi dịch vụ phân tán (như Cloudflare Workers AI) qua kết nối mạng bảo mật.",
+            ]
+        )
+
         return "\n".join(lines)

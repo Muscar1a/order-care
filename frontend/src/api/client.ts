@@ -92,7 +92,8 @@ export async function apiFetch<T>(
       // Use fallback
     }
 
-    throw new ApiError(response.status, errorCode, message || response.statusText || 'Request failed', detail);
+    const cleanMsg = typeof message === 'string' ? message : JSON.stringify(message);
+    throw new ApiError(response.status, errorCode, cleanMsg || response.statusText || 'Request failed', detail);
   }
 
   return response.json();

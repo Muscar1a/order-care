@@ -252,7 +252,15 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
       setActiveQuote(null);
       await reloadOrders();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err || 'Lỗi xác nhận đề nghị.');
+      let msg = 'Lỗi xác nhận đề nghị.';
+      if (err instanceof Error) {
+        msg = err.message;
+      } else if (typeof err === 'object' && err !== null) {
+        const anyErr = err as any;
+        msg = anyErr.message || anyErr.detail || JSON.stringify(err);
+      } else if (typeof err === 'string') {
+        msg = err;
+      }
       alert(msg);
     } finally {
       setIsConfirmingQuote(false);
@@ -372,10 +380,10 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div className="w-full max-w-screen-2xl 2xl:max-w-(--breakpoint-2xl) mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-6 items-start">
         {/* Left Column: Order Selector & Order Detail Card (FR-24) */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 xl:col-span-4 space-y-4">
           {/* Support Cases & Requests Tracker Link (M3-05) */}
           <div className="flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-100 shadow-2xs">
             <div className="flex items-center space-x-2.5">
@@ -589,7 +597,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         </div>
 
         {/* Center Column: Chat Conversation Stream (M3-02) */}
-        <div className="lg:col-span-7 flex flex-col bg-white rounded-2xl shadow-xs border border-slate-200 h-[680px]">
+        <div className="lg:col-span-7 xl:col-span-8 flex flex-col bg-white rounded-2xl shadow-xs border border-slate-200 h-[calc(100vh-8rem)] min-h-[620px] max-h-[880px] sticky top-20">
           {/* Header */}
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 rounded-t-2xl">
             <div className="flex items-center space-x-3">

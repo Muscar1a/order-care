@@ -267,7 +267,10 @@ async def register(payload: RegisterInput, request: Request, response: Response)
         except UserAlreadyExistsError as e:
             raise HTTPException(409, str(e))
 
-        is_https = request.url.scheme == "https"
+        is_https = (
+            request.url.scheme == "https"
+            or request.headers.get("x-forwarded-proto") == "https"
+        )
         response.set_cookie(
             key="order_care_session",
             value=raw_token,
@@ -322,7 +325,10 @@ async def login(payload: LoginInput, request: Request, response: Response):
         user_session, raw_token = await auth.create_session(
             session, principal.principal_id
         )
-        is_https = request.url.scheme == "https"
+        is_https = (
+            request.url.scheme == "https"
+            or request.headers.get("x-forwarded-proto") == "https"
+        )
         response.set_cookie(
             key="order_care_session",
             value=raw_token,
