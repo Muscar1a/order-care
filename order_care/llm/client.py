@@ -1,5 +1,6 @@
 """Client gọi mô hình ngôn ngữ với bộ theo dõi ngân sách và xử lý lỗi."""
 
+import asyncio
 import json
 import logging
 import os
@@ -234,14 +235,20 @@ logger = logging.getLogger(__name__)
 
 # Tập hợp lưu trữ các mô hình không hỗ trợ cơ chế tùy chỉnh temperature
 _unsupported_temperature_models: set[str] = set()
-_shared_openai_client: httpx.AsyncClient | None = None
+_shared_openai_clients: dict[int, httpx.AsyncClient] = {}
 
 
 def get_shared_openai_client(timeout_seconds: float = 30.0) -> httpx.AsyncClient:
     """Trả về phiên HTTP dùng chung hỗ trợ Keep-Alive kết nối tới OpenAI API."""
-    global _shared_openai_client
-    if _shared_openai_client is None or _shared_openai_client.is_closed:
-        _shared_openai_client = httpx.AsyncClient(
+    try:
+        loop = asyncio.get_running_loop()
+        loop_id = id(loop)
+    except RuntimeError:
+        loop_id = 0
+
+    client = _shared_openai_clients.get(loop_id)
+    if client is None or client.is_closed:
+        client = httpx.AsyncClient(
             timeout=httpx.Timeout(timeout_seconds, connect=10.0),
             limits=httpx.Limits(
                 max_keepalive_connections=5,
@@ -249,7 +256,16 @@ def get_shared_openai_client(timeout_seconds: float = 30.0) -> httpx.AsyncClient
                 keepalive_expiry=60.0,
             ),
         )
-    return _shared_openai_client
+        _shared_openai_clients[loop_id] = client
+    return client
+
+
+async def close_shared_openai_client() -> None:
+    """Đóng toàn bộ phiên OpenAI HTTP khi tắt ứng dụng."""
+    for client in list(_shared_openai_clients.values()):
+        if not client.is_closed:
+            await client.aclose()
+    _shared_openai_clients.clear()
 
 
 class OpenAIClient(BaseLLMClient):

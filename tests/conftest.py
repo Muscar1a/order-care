@@ -43,6 +43,17 @@ def reset_rate_limit_store():
         pass
 
 
+@pytest.fixture(autouse=True)
+def reset_vector_cache():
+    """Xóa bộ đệm LRU vector nhúng trước mỗi ca kiểm thử."""
+    try:
+        from order_care.policies.embeddings import _global_vector_cache
+
+        _global_vector_cache.clear()
+    except (ImportError, AttributeError):
+        pass
+
+
 @asynccontextmanager
 async def _postgres_schema():
     if not HAS_DB_FIXTURES:
